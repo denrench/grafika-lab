@@ -1,3 +1,7 @@
 serve.ps1
 backups/
 .env
+.env.example
+booklet.html
+scripts/
+data/
