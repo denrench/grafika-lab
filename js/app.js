@@ -1187,15 +1187,20 @@
 
     if (aboutBtn && infoModal) {
       aboutBtn.addEventListener('click', () => {
+        const t = (k, fb) => (window.GrafikaI18n && window.GrafikaI18n.t ? window.GrafikaI18n.t(k) : fb);
         openAuthInfoModal(
-          'О ПРОЕКТЕ // GRAFIX LAB',
-          'GRAFIX LAB — 3D-платформа инженерной графики',
-          '<p class="modal-desc"><strong>GRAFIX LAB</strong> — современная интерактивная 3D-платформа инженерной графики, ортогональных проекций и пространственного моделирования.</p>' +
-          '<ul class="auth-info-list">' +
-          '<li><strong>Электронный учебник и практика:</strong> теоретические главы по ГОСТ 2.305-2008 и 36 практических заданий с проверкой.</li>' +
-          '<li><strong>3D-лаборатория проекций и конструктор:</strong> интерактивные ортогональные проекции и пошаговое 3D-моделирование.</li>' +
-          '<li><strong>Альбом чертежей и кабинет преподавателя:</strong> объёмный 3D-альбом, электронный журнал, аналитика и управление группами.</li>' +
-          '</ul>'
+          t('credits_kicker', 'О ПРОЕКТЕ // GRAFIX LAB'),
+          'GRAFIX LAB',
+          `<p class="modal-desc">${t('credits_desc', 'Образовательный проект по изучению инженерной графики, черчения, проекций и 3D-моделирования.')}</p>` +
+          `<div class="pc-modal-college">` +
+            `<div class="pc-college-logo-wrap pc-logo-sm"><img src="assets/amk-logo.jpg" alt="Алматинский Многопрофильный Колледж" class="amk-logo-img" /></div>` +
+            `<div class="pc-college-text"><span class="pc-meta-label">${t('credits_college_lbl', 'Колледж')}</span><strong class="pc-college-name">${t('credits_college_name', 'Алматинский Многопрофильный Колледж')}</strong></div>` +
+          `</div>` +
+          `<ul class="auth-info-list" style="margin-top:12px;">` +
+            `<li><strong>${t('credits_devs_lbl', 'Разработчики сайта')}:</strong> <span data-i18n-ignore>Узякова Диана, Скобилева Вероника</span></li>` +
+            `<li><strong>${t('credits_teacher_lbl', 'Преподаватель')}:</strong> <span data-i18n-ignore>Китуева Сауле Сериковна</span></li>` +
+            `<li><strong>${t('credits_group_lbl', 'Группа')}:</strong> <span data-i18n-ignore>ПО25-2Б</span></li>` +
+          `</ul>`
         );
       });
     }

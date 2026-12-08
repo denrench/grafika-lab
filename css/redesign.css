@@ -6310,3 +6310,176 @@ html[data-mode="dark"] .topbar-login-btn {
     font-size: 11.5px;
   }
 }
+
+/* ==========================================================================
+   27. PROJECT CREDITS & ALMATY MULTIDISCIPLINARY COLLEGE BRANDING CARD
+   ========================================================================== */
+.project-credits-card {
+  margin-top: 24px;
+  padding: 22px 24px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  border-top: 3px solid var(--theme-primary, var(--deep-accent, #4F46E5));
+}
+
+.pc-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.pc-brand-col {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.pc-project-title {
+  margin: 4px 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+}
+
+.pc-project-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  max-width: 580px;
+}
+
+.pc-college-badge,
+.pc-modal-college {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 14px;
+  background: var(--surface-secondary, #F8FAFC);
+  border: 1px solid var(--border, #E2E8F0);
+}
+
+html[data-mode="dark"] .pc-college-badge,
+html[data-mode="dark"] .pc-modal-college {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.pc-college-logo-wrap {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+}
+
+.pc-college-logo-wrap.pc-logo-sm {
+  width: 50px;
+  height: 50px;
+}
+
+.amk-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.pc-college-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pc-college-name {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.pc-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border, #E2E8F0);
+}
+
+html[data-mode="dark"] .pc-meta-grid {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+.pc-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-secondary, #F8FAFC);
+  border: 1px solid var(--border, #E2E8F0);
+}
+
+html[data-mode="dark"] .pc-meta-item {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.09);
+}
+
+.pc-meta-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.pc-meta-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pc-devs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pc-group-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--theme-primary, #4F46E5) 14%, transparent);
+  color: var(--theme-primary, var(--deep-accent, #4F46E5));
+  font-family: var(--font-mono, monospace);
+}
+
+@media (max-width: 780px) {
+  .project-credits-card {
+    padding: 16px !important;
+  }
+  .pc-meta-grid {
+    grid-template-columns: 1fr;
+  }
+  .pc-college-badge {
+    width: 100%;
+  }
+}
