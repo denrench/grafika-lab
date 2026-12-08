@@ -22,157 +22,321 @@ window.GrafikaAlbumAndTheme = (function () {
   'use strict';
 
   // ==========================================================================
-  // 1. DYNAMIC LIGHT ATMOSPHERE PALETTES (REFINED SOFT PASTEL EDITION)
+  // 1. UNIFIED 7-PALETTE × 2-MODE (LIGHT / DARK) THEME ENGINE
+  //    Independent axes: selectedColorTheme (data-theme) + colorMode (data-mode)
   // ==========================================================================
+  const LEGACY_THEME_MAP = {
+    'pink-graphite': 'digital-lavender',
+    'fresh-sage': 'neo-mint',
+    'warm-paper': 'digital-lavender',
+    'sandstone': 'digital-lavender',
+    'arctic': 'digital-lavender',
+    'midnight-graphite': 'digital-lavender',
+    'royal-blue': 'digital-lavender'
+  };
+
+  function normalizeThemeId(id) {
+    if (!id) return 'obsidian-gold';
+    const mapped = LEGACY_THEME_MAP[id] || id;
+    return THEMES[mapped] ? mapped : 'obsidian-gold';
+  }
+
+  function normalizeColorMode(m) {
+    return m === 'light' ? 'light' : 'dark';
+  }
+
   const THEMES = {
-    'warm-paper': {
-      id: 'warm-paper',
-      name: 'Warm Paper',
-      ruName: 'Светлая бумага',
-      desc: 'Нежная чертёжная бумага, мягкий свет и пастельный уют',
-      swatches: ['#FAF7F1', '#FFFDF9', '#F1EAE0', '#E3D0BA', '#B49779'],
+    'obsidian-gold': {
+      id: 'obsidian-gold', name: 'Obsidian Gold', ruName: 'Obsidian CAD — Чёрный и золото',
+      swatches: ['#0B0D10', '#161A20', '#D4AF37'],
       canvas: {
-        meshPrimary: '#E3D0BA',
-        meshSecondary: '#D6BFA6',
-        meshAccent: '#B49779',
-        meshSelected: '#B49779',
-        edgeVisible: '#625244',
-        edgeHidden: '#B49779',
-        gridLine: 'rgba(180, 151, 121, 0.13)',
-        orthoGrid: 'rgba(180, 151, 121, 0.08)',
-        axisX: '#C47A72',
-        axisY: '#7A9A78',
-        axisZ: '#B49779',
-        dimColor: '#B49779',
-        paperBg: '#FFFDF9',
-        paperGrid: 'rgba(180, 151, 121, 0.08)',
-        inkMain: '#625244',
-        inkAccent: '#9C8063',
-        inkHidden: '#C7AE94',
-        inkMuted: '#A09285',
-        frameBorder: '#DECBB6'
+        meshPrimary: '#C8CFD8', meshSecondary: '#94A3B8', meshAccent: '#D4AF37', meshSelected: '#D4AF37',
+        edgeVisible: '#1E242E', edgeHidden: '#B8912A', gridLine: 'rgba(212, 175, 55, 0.12)', orthoGrid: 'rgba(0, 0, 0, 0.05)',
+        axisX: '#EF4444', axisY: '#10B981', axisZ: '#D4AF37', dimColor: '#D4AF37',
+        paperBg: '#FFFFFF', paperGrid: 'rgba(0, 0, 0, 0.045)', inkMain: '#181B20', inkAccent: '#B8912A', inkHidden: '#94A3B8', inkMuted: '#64748B', frameBorder: '#DCDCDC'
       }
     },
-    'arctic': {
-      id: 'arctic',
-      name: 'Arctic',
-      ruName: 'Мягкая арктика',
-      desc: 'Нежный лёд, свет, воздушность и мягкие голубые оттенки',
-      swatches: ['#F4F8FA', '#FCFDFE', '#EAF1F5', '#B8D2DF', '#7F9EAF'],
+    'digital-lavender': {
+      id: 'digital-lavender', name: 'Digital Lavender', ruName: 'Digital Lavender — Лаванда',
+      swatches: ['#FFFFFF', '#A99AE8', '#8170CE'],
       canvas: {
-        meshPrimary: '#CBE0EA',
-        meshSecondary: '#B8D2DF',
-        meshAccent: '#96B8C8',
-        meshSelected: '#7F9EAF',
-        edgeVisible: '#425766',
-        edgeHidden: '#8FAEC0',
-        gridLine: 'rgba(127, 158, 175, 0.13)',
-        orthoGrid: 'rgba(127, 158, 175, 0.08)',
-        axisX: '#C27D85',
-        axisY: '#6E9E8D',
-        axisZ: '#7F9EAF',
-        dimColor: '#7F9EAF',
-        paperBg: '#FCFDFE',
-        paperGrid: 'rgba(127, 158, 175, 0.08)',
-        inkMain: '#425766',
-        inkAccent: '#6E8E9F',
-        inkHidden: '#9EBAC9',
-        inkMuted: '#8C9CA6',
-        frameBorder: '#C6D9E3'
+        meshPrimary: '#CFC5F4', meshSecondary: '#A99AE8', meshAccent: '#8170CE', meshSelected: '#8170CE',
+        edgeVisible: '#222222', edgeHidden: '#9687DC', gridLine: 'rgba(0, 0, 0, 0.06)', orthoGrid: 'rgba(0, 0, 0, 0.05)',
+        axisX: '#C76D82', axisY: '#4F9A84', axisZ: '#8170CE', dimColor: '#8170CE',
+        paperBg: '#FFFFFF', paperGrid: 'rgba(0, 0, 0, 0.045)', inkMain: '#222222', inkAccent: '#8170CE', inkHidden: '#A99AE8', inkMuted: '#777777', frameBorder: '#EAEAEA'
       }
     },
-    'pink-graphite': {
-      id: 'pink-graphite',
-      name: 'Pink Graphite',
-      ruName: 'Пудровый розовый',
-      desc: 'Пудровый розовый, нежность и мягкая дизайнерская эстетика',
-      swatches: ['#FAF5F7', '#FFFCFD', '#F2E7EC', '#DCC1CF', '#AC899D'],
+    'neo-mint': {
+      id: 'neo-mint', name: 'Neo Mint', ruName: 'Neo Mint — Нео-мята',
+      swatches: ['#FFFFFF', '#91C8B0', '#4F9D80'],
       canvas: {
-        meshPrimary: '#E8D3DE',
-        meshSecondary: '#DCC1CF',
-        meshAccent: '#C4A3B5',
-        meshSelected: '#AC899D',
-        edgeVisible: '#594853',
-        edgeHidden: '#B897AA',
-        gridLine: 'rgba(172, 137, 157, 0.13)',
-        orthoGrid: 'rgba(172, 137, 157, 0.08)',
-        axisX: '#C27A8E',
-        axisY: '#769989',
-        axisZ: '#AC899D',
-        dimColor: '#AC899D',
-        paperBg: '#FFFCFD',
-        paperGrid: 'rgba(172, 137, 157, 0.08)',
-        inkMain: '#594853',
-        inkAccent: '#9A788B',
-        inkHidden: '#C4A6B7',
-        inkMuted: '#A08D98',
-        frameBorder: '#DEC8D4'
+        meshPrimary: '#B8DEC9', meshSecondary: '#91C8B0', meshAccent: '#4F9D80', meshSelected: '#4F9D80',
+        edgeVisible: '#222222', edgeHidden: '#6FB599', gridLine: 'rgba(0, 0, 0, 0.06)', orthoGrid: 'rgba(0, 0, 0, 0.05)',
+        axisX: '#C46F6B', axisY: '#3E8E6E', axisZ: '#4F9D80', dimColor: '#4F9D80',
+        paperBg: '#FFFFFF', paperGrid: 'rgba(0, 0, 0, 0.045)', inkMain: '#222222', inkAccent: '#4F9D80', inkHidden: '#91C8B0', inkMuted: '#777777', frameBorder: '#EAEAEA'
       }
     },
-    'fresh-sage': {
-      id: 'fresh-sage',
-      name: 'Fresh Sage',
-      ruName: 'Пастельная зелень',
-      desc: 'Нежный шалфей, свежесть, природа и комфорт',
-      swatches: ['#F5F8F3', '#FCFDFB', '#EAF0E7', '#C8D9C3', '#91AA8C'],
+    'bordeaux': {
+      id: 'bordeaux', name: 'Bordeaux', ruName: 'Бордо',
+      swatches: ['#6B122E', '#A97582', '#481426'],
       canvas: {
-        meshPrimary: '#D5E3D0',
-        meshSecondary: '#C8D9C3',
-        meshAccent: '#ACC2A6',
-        meshSelected: '#91AA8C',
-        edgeVisible: '#4B5C49',
-        edgeHidden: '#9BB396',
-        gridLine: 'rgba(145, 170, 140, 0.13)',
-        orthoGrid: 'rgba(145, 170, 140, 0.08)',
-        axisX: '#C27F76',
-        axisY: '#6E9975',
-        axisZ: '#91AA8C',
-        dimColor: '#91AA8C',
-        paperBg: '#FCFDFB',
-        paperGrid: 'rgba(145, 170, 140, 0.08)',
-        inkMain: '#4B5C49',
-        inkAccent: '#7C9677',
-        inkHidden: '#A8BEA3',
-        inkMuted: '#929E8D',
-        frameBorder: '#C8D8C3'
+        meshPrimary: '#D4ABB6', meshSecondary: '#A97582', meshAccent: '#6B122E', meshSelected: '#481426',
+        edgeVisible: '#222222', edgeHidden: '#A97582', gridLine: 'rgba(0, 0, 0, 0.06)', orthoGrid: 'rgba(0, 0, 0, 0.05)',
+        axisX: '#6B122E', axisY: '#5B8C6B', axisZ: '#A97582', dimColor: '#6B122E',
+        paperBg: '#FFFFFF', paperGrid: 'rgba(0, 0, 0, 0.045)', inkMain: '#222222', inkAccent: '#6B122E', inkHidden: '#A97582', inkMuted: '#777777', frameBorder: '#EAEAEA'
+      }
+    },
+    'navy': {
+      id: 'navy', name: 'Navy', ruName: 'Тёмно-синяя',
+      swatches: ['#1B263E', '#A7A7B9', '#E7E1D8'],
+      canvas: {
+        meshPrimary: '#C6C8D6', meshSecondary: '#A7A7B9', meshAccent: '#1B263E', meshSelected: '#1B263E',
+        edgeVisible: '#222222', edgeHidden: '#75798E', gridLine: 'rgba(0, 0, 0, 0.06)', orthoGrid: 'rgba(0, 0, 0, 0.05)',
+        axisX: '#B35E5B', axisY: '#4E826C', axisZ: '#1B263E', dimColor: '#1B263E',
+        paperBg: '#FFFFFF', paperGrid: 'rgba(0, 0, 0, 0.045)', inkMain: '#222222', inkAccent: '#1B263E', inkHidden: '#A7A7B9', inkMuted: '#777777', frameBorder: '#EAEAEA'
       }
     }
   };
 
-  let currentThemeId = localStorage.getItem('grafika_theme_v2') || 'warm-paper';
-  if (!THEMES[currentThemeId]) currentThemeId = 'warm-paper';
+  const THEME_ORDER = ['obsidian-gold', 'digital-lavender', 'neo-mint', 'bordeaux', 'navy'];
+  const THEME_UI_META = {
+    'obsidian-gold': {
+      code: 'PRO CAD', title: 'Obsidian Gold', ru: 'Obsidian CAD (Золото)', kz: 'Obsidian CAD (Алтын)',
+      descRu: 'Чёрный, матовый графит, белый и золото', descKz: 'Қара, графит, ақ және алтын стиль', descEn: 'Obsidian black, matte graphite, white & gold',
+      swatches: ['#0B0D10', '#161A20', '#D4AF37'],
+      light: { bg: '#FFFFFF', surf: '#FFFFFF', sec: '#F8F8F8', acc: '#D4AF37', deep: '#B8912A', txt: '#181B20', txtSec: '#64748B', brd: '#EAEAEA', btnTxt: '#FFFFFF' },
+      dark:  { bg: '#0B0D10', surf: '#14181F', sec: '#1B2029', acc: '#D4AF37', deep: '#E5C158', txt: '#FFFFFF', txtSec: '#A1A8B3', brd: '#252B36', btnTxt: '#0B0D10' }
+    },
+    'digital-lavender': {
+      code: 'THEME 01', title: 'Digital Lavender', ru: 'Digital Lavender', kz: 'Digital Lavender',
+      descRu: 'Современные лавандовые акценты', descKz: 'Заманауи лаванда екпіндері', descEn: 'Modern lavender accents',
+      swatches: ['#FFFFFF', '#A99AE8', '#8170CE'],
+      light: { bg: '#FFFFFF', surf: '#FFFFFF', sec: '#F8F8F8', acc: '#A99AE8', deep: '#8170CE', txt: '#222222', txtSec: '#777777', brd: '#EAEAEA', btnTxt: '#FFFFFF' },
+      dark:  { bg: '#000000', surf: '#101010', sec: '#171717', acc: '#B6A8F4', deep: '#A99AE8', txt: '#FFFFFF', txtSec: '#B8B8B8', brd: '#292929', btnTxt: '#000000' }
+    },
+    'neo-mint': {
+      code: 'THEME 02', title: 'Neo Mint', ru: 'Neo Mint', kz: 'Neo Mint',
+      descRu: 'Свежие мятные инженерные акценты', descKz: 'Балғын жалбыз инженерлік екпіндері', descEn: 'Fresh technological mint accents',
+      swatches: ['#FFFFFF', '#91C8B0', '#4F9D80'],
+      light: { bg: '#FFFFFF', surf: '#FFFFFF', sec: '#F8F8F8', acc: '#91C8B0', deep: '#4F9D80', txt: '#222222', txtSec: '#777777', brd: '#EAEAEA', btnTxt: '#FFFFFF' },
+      dark:  { bg: '#000000', surf: '#101010', sec: '#171717', acc: '#91C8B0', deep: '#6CC09E', txt: '#FFFFFF', txtSec: '#B8B8B8', brd: '#292929', btnTxt: '#000000' }
+    },
+    'bordeaux': {
+      code: 'THEME 03', title: 'Bordeaux', ru: 'Бордо', kz: 'Бордо',
+      descRu: 'Глубокий бордовый, розовый и тёмный винный', descKz: 'Қанық бордо, қызғылт және қою шарап түсі', descEn: 'Deep bordeaux, dusty rose & dark wine',
+      swatches: ['#6B122E', '#A97582', '#481426'],
+      light: { bg: '#FFFFFF', surf: '#FFFFFF', sec: '#F8F8F8', acc: '#A97582', deep: '#6B122E', txt: '#222222', txtSec: '#777777', brd: '#EAEAEA', btnTxt: '#FFFFFF' },
+      dark:  { bg: '#000000', surf: '#101010', sec: '#171717', acc: '#A97582', deep: '#B33A5E', txt: '#FFFFFF', txtSec: '#B8B8B8', brd: '#292929', btnTxt: '#FFFFFF' }
+    },
+    'navy': {
+      code: 'THEME 04', title: 'Navy', ru: 'Тёмно-синяя', kz: 'Қою көк',
+      descRu: 'Строгий тёмно-синий, серебристый и светлый', descKz: 'Қою көк, күміс және ақшыл реңктер', descEn: 'Classic navy, silver mist & warm ivory',
+      swatches: ['#1B263E', '#A7A7B9', '#E7E1D8'],
+      light: { bg: '#FFFFFF', surf: '#FFFFFF', sec: '#F8F8F8', acc: '#4B5B7D', deep: '#1B263E', txt: '#222222', txtSec: '#777777', brd: '#EAEAEA', btnTxt: '#FFFFFF' },
+      dark:  { bg: '#000000', surf: '#101010', sec: '#171717', acc: '#A7A7B9', deep: '#5D78B0', txt: '#FFFFFF', txtSec: '#B8B8B8', brd: '#292929', btnTxt: '#FFFFFF' }
+    }
+  };
+
+  let selectedColorTheme = normalizeThemeId(
+    localStorage.getItem('selectedColorTheme') || localStorage.getItem('grafika_theme_v2') || 'obsidian-gold'
+  );
+  let colorMode = normalizeColorMode(localStorage.getItem('colorMode') || 'dark');
+
+  function renderThemePreviewCards() {
+    const lang = (window.GrafikaI18n && window.GrafikaI18n.getLang) ? window.GrafikaI18n.getLang() : 'ru';
+    const activeBadgeTxt = lang === 'en' ? '✓ Active' : lang === 'kz' ? '✓ Белсенді' : '✓ Активна';
+    const applyTxt = lang === 'en' ? 'Apply' : lang === 'kz' ? 'Қолдану' : 'Применить';
+    const appliedTxt = lang === 'en' ? 'Applied ✓' : lang === 'kz' ? 'Қолданылды ✓' : 'Применена ✓';
+    const previewCta = lang === 'en' ? 'Open Lab' : lang === 'kz' ? 'Ашу' : 'Открыть';
+    const previewTitle = lang === 'en' ? '3D Projections' : lang === 'kz' ? '3D Проекция' : '3D-Проекции';
+
+    const html = THEME_ORDER.map(id => {
+      const meta = THEME_UI_META[id];
+      const m = colorMode === 'dark' ? meta.dark : meta.light;
+      const isActive = selectedColorTheme === id;
+      const dispName = lang === 'en' ? meta.title : lang === 'kz' ? meta.kz : meta.ru;
+      const dispDesc = lang === 'en' ? meta.descEn : lang === 'kz' ? meta.descKz : meta.descRu;
+      return `
+        <div class="theme-preview-card ${isActive ? 'is-active' : ''}" data-theme-card="${id}">
+          <div class="tpc-header">
+            <div class="tpc-title-group">
+              <span class="tpc-code">${meta.code}</span>
+              <div class="tpc-name">${dispName}</div>
+              <div class="tpc-sub">${dispDesc}</div>
+            </div>
+            ${isActive ? `<span class="tpc-active-badge">${activeBadgeTxt}</span>` : ''}
+          </div>
+          <div class="tpc-mockup" style="background:${m.bg};border-color:${m.brd};color:${m.txt};background-image:linear-gradient(to right,${m.brd}55 1px,transparent 1px),linear-gradient(to bottom,${m.brd}55 1px,transparent 1px);background-size:16px 16px;">
+            <div class="tpc-mockup-bar" style="border-color:${m.brd};">
+              <span class="tpc-mockup-brand" style="color:${m.txt};">
+                <span class="tpc-mockup-dot" style="background:${m.acc};"></span>
+                GRAFIX LAB
+              </span>
+              <span class="tpc-mockup-pill" style="background:${m.sec};color:${m.deep};">${colorMode.toUpperCase()}</span>
+            </div>
+            <div class="tpc-mockup-body">
+              <div class="tpc-mockup-card" style="background:${m.surf};border-color:${m.brd};">
+                <div>
+                  <div class="tpc-mockup-heading" style="color:${m.txt};">${previewTitle}</div>
+                  <div class="tpc-mockup-text" style="color:${m.txtSec};">X · Y · Z Studio</div>
+                </div>
+                <div class="tpc-mockup-actions">
+                  <span class="tpc-mockup-btn" style="background:${m.deep};color:${m.btnTxt};">${previewCta}</span>
+                  <span class="tpc-mockup-tag" style="background:${m.sec};color:${m.txt};border-color:${m.brd};">3D</span>
+                </div>
+              </div>
+              <div class="tpc-mockup-side" style="background:${m.sec};border-color:${m.brd};">
+                <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+                  <polygon points="20,4 35,12 35,28 20,36 5,28 5,12" fill="${m.acc}38" stroke="${m.deep}" stroke-width="1.6"/>
+                  <polyline points="5,12 20,20 35,12" fill="none" stroke="${m.deep}" stroke-width="1.4"/>
+                  <line x1="20" y1="20" x2="20" y2="36" stroke="${m.deep}" stroke-width="1.4"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="tpc-swatches">
+            ${meta.swatches.map(hex => `<span class="tpc-swatch" style="background:${hex}" title="${hex}"></span>`).join('')}
+          </div>
+          <button type="button" class="tpc-apply-btn" data-apply-theme="${id}" ${isActive ? 'disabled' : ''}>
+            ${isActive ? appliedTxt : applyTxt}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    ['modal-theme-cards-root', 'account-appearance-grid'].forEach(rootId => {
+      const el = document.getElementById(rootId);
+      if (!el) return;
+      el.innerHTML = html;
+      el.querySelectorAll('[data-apply-theme]').forEach(btn => {
+        btn.addEventListener('click', () => applyTheme(btn.dataset.applyTheme, true));
+      });
+    });
+  }
 
   function getActiveTheme() {
-    return THEMES[currentThemeId] || THEMES['warm-paper'];
+    const base = THEMES[selectedColorTheme] || THEMES['digital-lavender'];
+    if (colorMode !== 'dark') return base;
+    const dm = (THEME_UI_META[selectedColorTheme] || THEME_UI_META['digital-lavender']).dark;
+    return Object.assign({}, base, {
+      mode: 'dark',
+      canvas: Object.assign({}, base.canvas, {
+        meshPrimary: '#636B82',
+        meshSecondary: '#4E566B',
+        meshAccent: dm.deep,
+        meshSelected: dm.deep,
+        edgeVisible: '#F3F4F6',
+        edgeHidden: '#F59E0B',
+        gridLine: 'rgba(255, 255, 255, 0.09)',
+        orthoGrid: 'rgba(255, 255, 255, 0.07)',
+        axisX: '#F87171',
+        axisY: '#34D399',
+        axisZ: '#60A5FA',
+        dimColor: '#60A5FA',
+        paperBg: '#12131A',
+        paperGrid: 'rgba(255, 255, 255, 0.08)',
+        inkMain: '#F3F4F6',
+        inkAccent: dm.deep,
+        inkHidden: '#F59E0B',
+        inkMuted: '#A1A8B8',
+        frameBorder: '#2D3242'
+      })
+    });
+  }
+
+  function syncModeToggleUI() {
+    const lang = (window.GrafikaI18n && window.GrafikaI18n.getLang) ? window.GrafikaI18n.getLang() : 'ru';
+    const lbl = colorMode === 'dark'
+      ? (lang === 'en' ? 'Dark' : lang === 'kz' ? 'Қараңғы' : 'Тёмная')
+      : (lang === 'en' ? 'Light' : lang === 'kz' ? 'Ашық' : 'Светлая');
+    document.querySelectorAll('[data-toggle-color-mode]').forEach(btn => {
+      btn.setAttribute('aria-pressed', colorMode === 'dark' ? 'true' : 'false');
+      const txtEl = btn.querySelector('.mode-label-text');
+      if (txtEl) txtEl.textContent = lbl;
+    });
+  }
+
+  function persistThemeSettings() {
+    localStorage.setItem('selectedColorTheme', selectedColorTheme);
+    localStorage.setItem('grafika_theme_v2', selectedColorTheme);
+    localStorage.setItem('colorMode', colorMode);
+    if (window.GrafikaAuth && window.GrafikaAuth.getCurrentUser) {
+      const u = window.GrafikaAuth.getCurrentUser();
+      if (u && (u.selectedColorTheme !== selectedColorTheme || u.colorMode !== colorMode || u.theme !== selectedColorTheme)) {
+        u.selectedColorTheme = selectedColorTheme;
+        u.theme = selectedColorTheme;
+        u.colorMode = colorMode;
+        window.GrafikaAuth.saveCurrentUser(u);
+      }
+    }
   }
 
   function applyTheme(themeId, announce) {
-    if (!THEMES[themeId]) return;
-    currentThemeId = themeId;
-    localStorage.setItem('grafika_theme_v2', themeId);
+    const resolvedId = normalizeThemeId(themeId);
+    if (!THEMES[resolvedId]) return;
+    selectedColorTheme = resolvedId;
+    document.documentElement.setAttribute('data-theme', resolvedId);
+    document.documentElement.setAttribute('data-mode', colorMode);
+    persistThemeSettings();
 
-    document.documentElement.setAttribute('data-theme', themeId);
-
-    // Sync all theme switcher buttons & radio items
     document.querySelectorAll('[data-theme-pick]').forEach(btn => {
-      const active = btn.dataset.themePick === themeId;
+      const active = normalizeThemeId(btn.dataset.themePick) === resolvedId;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-checked', active ? 'true' : 'false');
     });
 
-    const labelEls = document.querySelectorAll('.current-theme-label');
-    labelEls.forEach(el => {
-      el.textContent = THEMES[themeId].name;
+    const meta = THEME_UI_META[resolvedId] || THEME_UI_META['digital-lavender'];
+    const lang = (window.GrafikaI18n && window.GrafikaI18n.getLang) ? window.GrafikaI18n.getLang() : 'ru';
+    const dispLabel = lang === 'en' ? meta.title : lang === 'kz' ? meta.kz : meta.ru;
+    document.querySelectorAll('.current-theme-label').forEach(el => {
+      el.textContent = dispLabel;
     });
 
-    // Trigger redraw of 3D viewports, ortho canvases, and drawing album
-    window.dispatchEvent(new CustomEvent('grafika:themechange', { detail: THEMES[themeId] }));
+    syncModeToggleUI();
+    renderThemePreviewCards();
+
+    window.dispatchEvent(new CustomEvent('grafika:themechange', { detail: getActiveTheme() }));
     renderAlbumView();
 
     if (announce && window.GrafikaShowToast) {
-      window.GrafikaShowToast(`Атмосфера: ${THEMES[themeId].name} (${THEMES[themeId].ruName})`);
+      const msg = lang === 'en' ? `Palette applied: ${meta.title}` : lang === 'kz' ? `Палитра қолданылды: ${meta.kz}` : `Палитра применена: ${meta.ru}`;
+      window.GrafikaShowToast(msg);
     }
   }
+
+  function applyColorMode(mode, announce) {
+    colorMode = normalizeColorMode(mode);
+    document.documentElement.setAttribute('data-theme', selectedColorTheme);
+    document.documentElement.setAttribute('data-mode', colorMode);
+    persistThemeSettings();
+
+    syncModeToggleUI();
+    renderThemePreviewCards();
+
+    window.dispatchEvent(new CustomEvent('grafika:themechange', { detail: getActiveTheme() }));
+    renderAlbumView();
+
+    if (announce && window.GrafikaShowToast) {
+      const lang = (window.GrafikaI18n && window.GrafikaI18n.getLang) ? window.GrafikaI18n.getLang() : 'ru';
+      const msg = colorMode === 'dark'
+        ? (lang === 'en' ? 'Dark mode enabled' : lang === 'kz' ? 'Қараңғы режим қосылды' : 'Включён тёмный режим')
+        : (lang === 'en' ? 'Light mode enabled' : lang === 'kz' ? 'Ашық режим қосылды' : 'Включён светлый режим');
+      window.GrafikaShowToast(msg);
+    }
+  }
+
+  function toggleColorMode(announce) {
+    applyColorMode(colorMode === 'dark' ? 'light' : 'dark', announce);
+  }
+
+  window.addEventListener('grafika:langchange', () => {
+    renderThemePreviewCards();
+    syncModeToggleUI();
+    const meta = THEME_UI_META[selectedColorTheme] || THEME_UI_META['digital-lavender'];
+    const lang = (window.GrafikaI18n && window.GrafikaI18n.getLang) ? window.GrafikaI18n.getLang() : 'ru';
+    const dispLabel = lang === 'en' ? meta.title : lang === 'kz' ? meta.kz : meta.ru;
+    document.querySelectorAll('.current-theme-label').forEach(el => { el.textContent = dispLabel; });
+  });
 
   // ==========================================================================
   // 2. 12 HIGH-PRECISION TECHNICAL DRAWINGS FOR THE ALBUM
@@ -652,7 +816,7 @@ window.GrafikaAlbumAndTheme = (function () {
           <div class="sheet-eskd-stamp">
             <div class="stamp-cell stamp-inst">
               <span class="stamp-lbl">КАФЕДРА // ЛАБОРАТОРИЯ</span>
-              <strong>ГРАФИКА LAB • ЕСКД</strong>
+              <strong>GRAFIX LAB • ЕСКД</strong>
             </div>
             <div class="stamp-cell stamp-dims">
               <span class="stamp-lbl">ГАБАРИТЫ / ПАРАМЕТРЫ</span>
@@ -692,14 +856,38 @@ window.GrafikaAlbumAndTheme = (function () {
     localStorage.setItem('grafika_album_bookmarks', JSON.stringify(albumState.bookmarks));
   }
 
+  function saveLastAlbumPage(idx) {
+    const safeIdx = Math.max(0, Math.min(ALBUM_PAGES.length - 1, idx || 0));
+    try { localStorage.setItem('grafika_album_last_page', String(safeIdx)); } catch (e) {}
+    const u = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+    if (u && u.lastAlbumPage !== safeIdx) {
+      u.lastAlbumPage = safeIdx;
+      window.GrafikaAuth.saveCurrentUser(u);
+    }
+    const sel = document.getElementById('album-page-select');
+    if (sel) sel.value = String(safeIdx);
+  }
+
+  function getFlipDurationMs() {
+    const sel = document.getElementById('album-speed-select');
+    const val = sel ? parseInt(sel.value, 10) : 780;
+    return (val >= 500 && val <= 1200) ? val : 780;
+  }
+
+  function isReducedMotionActive() {
+    return (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+           document.body.classList.contains('reduced-motion');
+  }
+
   function updateAlbumPaginationReadout() {
     const total = ALBUM_PAGES.length;
-    const totalStr = String(total).padStart(2, '0');
     const readout = document.getElementById('album-page-counter');
-    const prevBtn = document.getElementById('album-prev-btn');
-    const nextBtn = document.getElementById('album-next-btn');
-    const prevFloat = document.getElementById('album-arrow-left');
-    const nextFloat = document.getElementById('album-arrow-right');
+    const homeBtn = document.getElementById('album-home-btn');
+    const edgeLeft = document.getElementById('album-edge-left');
+    const edgeRight = document.getElementById('album-edge-right');
+    const stackL = document.getElementById('book-stack-left');
+    const stackR = document.getElementById('book-stack-right');
+    const lang = (window.GrafikaI18n && window.GrafikaI18n.getLang) ? window.GrafikaI18n.getLang() : 'ru';
 
     let currentStr = '';
     let atStart = false;
@@ -707,20 +895,31 @@ window.GrafikaAlbumAndTheme = (function () {
 
     if (albumState.mode === 'single') {
       const pNum = albumState.leftPageIdx + 1;
-      currentStr = `${String(pNum).padStart(2, '0')} / ${totalStr}`;
+      currentStr = lang === 'en' ? `Page ${pNum} of ${total}` : lang === 'kz' ? `${pNum} / ${total} бет` : `Страница ${pNum} из ${total}`;
       atStart = albumState.leftPageIdx <= 0;
       atEnd = albumState.leftPageIdx >= total - 1;
     } else {
       const pLeft = albumState.leftPageIdx + 1;
       const pRight = Math.min(total, albumState.leftPageIdx + 2);
-      currentStr = `${String(pLeft).padStart(2, '0')}–${String(pRight).padStart(2, '0')} / ${totalStr}`;
+      currentStr = lang === 'en' ? `Pages ${pLeft}–${pRight} of ${total}` : lang === 'kz' ? `${pLeft}–${pRight} / ${total} бет` : `Страницы ${pLeft}–${pRight} из ${total}`;
       atStart = albumState.leftPageIdx <= 0;
       atEnd = albumState.leftPageIdx >= total - 2;
     }
 
     if (readout) readout.textContent = currentStr;
-    [prevBtn, prevFloat].forEach(b => { if (b) b.disabled = atStart || albumState.isFlipping; });
-    [nextBtn, nextFloat].forEach(b => { if (b) b.disabled = atEnd || albumState.isFlipping; });
+    if (homeBtn) homeBtn.disabled = atStart || albumState.isFlipping;
+
+    // Show/hide wide side-edge click zones based on book bounds & active flip state
+    if (edgeLeft) edgeLeft.classList.toggle('is-hidden', atStart || albumState.isFlipping);
+    if (edgeRight) edgeRight.classList.toggle('is-hidden', atEnd || albumState.isFlipping);
+
+    // Dynamic physical page-stack thickness (left grows, right shrinks as you read)
+    const ratio = total > 2 ? albumState.leftPageIdx / (total - 2) : 0.5;
+    if (stackL) stackL.style.width = `${Math.round(5 + ratio * 11)}px`;
+    if (stackR) stackR.style.width = `${Math.round(16 - ratio * 11)}px`;
+
+    const sel = document.getElementById('album-page-select');
+    if (sel) sel.value = String(albumState.leftPageIdx);
 
     // Bookmark count pill
     const bmCount = document.getElementById('album-bm-count');
@@ -781,46 +980,177 @@ window.GrafikaAlbumAndTheme = (function () {
     updateAlbumPaginationReadout();
   }
 
-  // Physics-inspired 3D Page Flip Animation (Right or Left across central spine)
-  function flipAlbumPage(direction) {
+  // ==========================================================================
+  // 8-STRIP CHAINED 3D CURVED PAPER ENGINE (PIXEL-LOCKED, ZERO BLEED-THROUGH)
+  // ==========================================================================
+  const NUM_STRIPS = 8;
+
+  function buildCurvedLeafDOM(flipLeaf, dir, frontHTML, backHTML) {
+    flipLeaf.innerHTML = '';
+    flipLeaf.className = `album-flip-leaf is-active-curved ${dir === 'next' ? 'dir-next' : 'dir-prev'}`;
+
+    const refSlot = document.getElementById(dir === 'next' ? 'album-page-right' : 'album-page-left');
+    const pageW = (refSlot && refSlot.offsetWidth > 100) ? refSlot.offsetWidth : (flipLeaf.offsetWidth || 440);
+    const stripW = pageW / NUM_STRIPS;
+
+    const strips = [];
+    let parent = flipLeaf;
+
+    for (let i = 0; i < NUM_STRIPS; i++) {
+      const strip = document.createElement('div');
+      strip.className = 'flip-strip';
+
+      const frontOffsetPx = dir === 'next' ? (-i * stripW) : (-(NUM_STRIPS - 1 - i) * stripW);
+      const backOffsetPx = dir === 'next' ? (-(NUM_STRIPS - 1 - i) * stripW) : (-i * stripW);
+
+      const frontFace = document.createElement('div');
+      frontFace.className = 'flip-strip-face front';
+      const frontContent = document.createElement('div');
+      frontContent.className = 'flip-strip-content';
+      frontContent.style.width = `${pageW}px`;
+      frontContent.style.left = `${frontOffsetPx.toFixed(2)}px`;
+      frontContent.innerHTML = frontHTML;
+      const frontShade = document.createElement('div');
+      frontShade.className = 'flip-strip-shade';
+      frontFace.appendChild(frontContent);
+      frontFace.appendChild(frontShade);
+
+      const backFace = document.createElement('div');
+      backFace.className = 'flip-strip-face back';
+      const backContent = document.createElement('div');
+      backContent.className = 'flip-strip-content';
+      backContent.style.width = `${pageW}px`;
+      backContent.style.left = `${backOffsetPx.toFixed(2)}px`;
+      backContent.innerHTML = backHTML;
+      const backShade = document.createElement('div');
+      backShade.className = 'flip-strip-shade';
+      backFace.appendChild(backContent);
+      backFace.appendChild(backShade);
+
+      strip.appendChild(frontFace);
+      strip.appendChild(backFace);
+      parent.appendChild(strip);
+
+      strips.push({ el: strip, frontShade, backShade });
+      parent = strip;
+    }
+    return strips;
+  }
+
+  function applyCurvedLeafPose(strips, castShadowEl, dir, progress, cornerPos, dragYFactor) {
+    const p = Math.max(0, Math.min(1, progress));
+    const sign = dir === 'next' ? -1 : 1;
+    const bell = Math.sin(p * Math.PI); // 0 when flat, 1.0 at mid-turn peak arch
+    const cornerSign = cornerPos === 'top' ? 1 : (cornerPos === 'bottom' ? -1 : 0);
+    const yPull = (typeof dragYFactor === 'number') ? Math.max(-1, Math.min(1, dragYFactor)) : 0;
+
+    // 8-segment outer-edge-first parabolic paper arch distribution
+    const totalDeg = p * 180;
+    const earlyPeel = Math.sin(Math.min(1, p * 2.1) * Math.PI);
+    const archWeights = [0, 5.0, 7.2, 8.8, 8.8, 7.6, 6.2, 4.8];
+    const totalArch = archWeights.reduce((a, b) => a + b, 0) * bell;
+    const baseDeg = Math.max(0, Math.min(180, totalDeg - totalArch * 0.72));
+
+    strips.forEach((st, i) => {
+      const outerBoost = (i >= 4) ? (earlyPeel * (i - 3) * 1.45) : 0;
+      const deg = (i === 0) ? (sign * baseDeg) : (sign * (archWeights[i] * bell + outerBoost));
+      const baseTwist = (cornerSign * 1.05 + yPull * 0.9) * sign * bell;
+      const twist = (i === 0) ? baseTwist : (baseTwist * 0.22);
+      st.el.style.transform = `rotateY(${deg.toFixed(2)}deg) rotateZ(${twist.toFixed(2)}deg)`;
+
+      // Realistic curved paper lighting: spine crease shadow -> specular ridge -> outer soft shadow
+      if (i === 0) {
+        st.frontShade.style.background = `linear-gradient(${dir === 'next' ? 'to right' : 'to left'}, rgba(0,0,0,${(0.20 * bell).toFixed(3)}), transparent)`;
+        st.backShade.style.background = `linear-gradient(${dir === 'next' ? 'to left' : 'to right'}, rgba(0,0,0,${(0.20 * bell).toFixed(3)}), transparent)`;
+      } else if (i >= 3 && i <= 5) {
+        const spec = (bell * (i === 4 ? 0.24 : 0.14)).toFixed(3);
+        st.frontShade.style.background = `rgba(255,255,255,${spec})`;
+        st.backShade.style.background = `rgba(255,255,255,${(spec * 0.65).toFixed(3)})`;
+      } else {
+        const dim = (bell * (0.05 + i * 0.022)).toFixed(3);
+        st.frontShade.style.background = `rgba(0,0,0,${dim})`;
+        st.backShade.style.background = `rgba(0,0,0,${(dim * 0.9).toFixed(3)})`;
+      }
+    });
+
+    if (castShadowEl) {
+      const shiftPct = dir === 'next' ? (38 - p * 76) : (-38 + p * 76);
+      castShadowEl.style.opacity = (bell * 0.92).toFixed(3);
+      castShadowEl.style.transform = `translateX(${shiftPct.toFixed(1)}%) scaleX(${(0.32 + bell * 0.56).toFixed(3)})`;
+    }
+  }
+
+  function animateCurvedFlip(fromP, toP, durationMs, dir, cornerPos, strips, castShadowEl, onDone, fromYFactor) {
+    const startTime = performance.now();
+    const dur = Math.max(180, durationMs);
+    const startY = typeof fromYFactor === 'number' ? fromYFactor : 0;
+
+    function step(now) {
+      const rawT = Math.min(1, (now - startTime) / dur);
+      const eased = rawT < 0.5
+        ? 4 * rawT * rawT * rawT
+        : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+      const curP = fromP + (toP - fromP) * eased;
+      const curY = startY * (1 - eased);
+      applyCurvedLeafPose(strips, castShadowEl, dir, curP, cornerPos, curY);
+      if (rawT < 1) {
+        requestAnimationFrame(step);
+      } else if (onDone) {
+        onDone();
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  // Physics-inspired 5-Strip Curved 3D Page Flip Animation
+  function flipAlbumPage(direction, targetOverrideIdx, cornerPos) {
     if (albumState.isFlipping) return;
     const total = ALBUM_PAGES.length;
 
     if (albumState.mode === 'thumbnails') {
       albumState.mode = 'album';
+      renderAlbumView();
     }
+
+    const durationMs = getFlipDurationMs();
 
     // In Single Page mode: smooth 3D card turn
     if (albumState.mode === 'single') {
-      const nextIdx = albumState.leftPageIdx + (direction === 'next' ? 1 : -1);
-      if (nextIdx < 0 || nextIdx >= total) return;
+      const nextIdx = (typeof targetOverrideIdx === 'number')
+        ? Math.max(0, Math.min(total - 1, targetOverrideIdx))
+        : albumState.leftPageIdx + (direction === 'next' ? 1 : -1);
+      if (nextIdx < 0 || nextIdx >= total || nextIdx === albumState.leftPageIdx) return;
+      if (isReducedMotionActive()) {
+        albumState.leftPageIdx = nextIdx;
+        saveLastAlbumPage(nextIdx);
+        renderAlbumView();
+        return;
+      }
       const singleWrap = document.getElementById('album-single-wrap');
       albumState.isFlipping = true;
       updateAlbumPaginationReadout();
-
-      if (singleWrap) {
-        singleWrap.classList.add(direction === 'next' ? 'single-flip-next' : 'single-flip-prev');
-      }
+      if (singleWrap) singleWrap.classList.add(direction === 'next' ? 'single-flip-next' : 'single-flip-prev');
       setTimeout(() => {
         albumState.leftPageIdx = nextIdx;
+        saveLastAlbumPage(nextIdx);
         renderAlbumView();
-        if (singleWrap) {
-          singleWrap.classList.remove('single-flip-next', 'single-flip-prev');
-        }
+        if (singleWrap) singleWrap.classList.remove('single-flip-next', 'single-flip-prev');
         albumState.isFlipping = false;
         updateAlbumPaginationReadout();
       }, 420);
       return;
     }
 
-    // In 2-Page Spread ALBUM mode: realistic 3D two-sided leaf flip around spine
+    // In 2-Page Spread ALBUM mode: 5-strip curved 3D paper turn
     const step = direction === 'next' ? 2 : -2;
-    const targetLeftIdx = albumState.leftPageIdx + step;
-    if (targetLeftIdx < 0 || targetLeftIdx >= total) return;
+    const targetLeftIdx = (typeof targetOverrideIdx === 'number')
+      ? Math.max(0, Math.min(total - 2, targetOverrideIdx % 2 === 0 ? targetOverrideIdx : targetOverrideIdx - 1))
+      : albumState.leftPageIdx + step;
+    if (targetLeftIdx < 0 || targetLeftIdx >= total || targetLeftIdx === albumState.leftPageIdx) return;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
+    if (isReducedMotionActive()) {
       albumState.leftPageIdx = targetLeftIdx;
+      saveLastAlbumPage(targetLeftIdx);
       renderAlbumView();
       return;
     }
@@ -828,78 +1158,36 @@ window.GrafikaAlbumAndTheme = (function () {
     const leftSlot = document.getElementById('album-page-left');
     const rightSlot = document.getElementById('album-page-right');
     const flipLeaf = document.getElementById('album-flip-leaf');
-    const bookSpread = document.getElementById('album-book-spread');
-
-    if (!leftSlot || !rightSlot || !flipLeaf || !bookSpread) return;
+    const castShadow = document.getElementById('album-cast-shadow');
+    if (!leftSlot || !rightSlot || !flipLeaf) return;
 
     albumState.isFlipping = true;
     updateAlbumPaginationReadout();
 
+    let frontHTML = '';
+    let backHTML = '';
     if (direction === 'next') {
-      // Flipping forward (Right page lifts and rotates -180deg over to the Left side):
-      // - Front of flipping leaf = current right page (leftPageIdx + 1)
-      // - Back of flipping leaf = new left page (targetLeftIdx)
-      // - Underneath on the right slot = new right page (targetLeftIdx + 1)
-      // - Underneath on the left slot = current left page (leftPageIdx)
-      const curRightPage = ALBUM_PAGES[albumState.leftPageIdx + 1];
-      const newLeftPage = ALBUM_PAGES[targetLeftIdx];
-      const newRightPage = ALBUM_PAGES[targetLeftIdx + 1];
-
-      rightSlot.innerHTML = renderSheetHTML(newRightPage);
-
-      flipLeaf.innerHTML = `
-        <div class="flip-leaf-face flip-leaf-front">
-          ${renderSheetHTML(curRightPage)}
-          <div class="flip-curl-gradient"></div>
-          <div class="flip-specular-highlight"></div>
-        </div>
-        <div class="flip-leaf-face flip-leaf-back">
-          ${renderSheetHTML(newLeftPage)}
-          <div class="flip-curl-gradient back"></div>
-          <div class="flip-specular-highlight back"></div>
-        </div>
-      `;
-
-      flipLeaf.className = 'album-flip-leaf flip-forward-start';
-      bookSpread.classList.add('is-flipping-forward');
-
-      // Force layout reflow so 3D keyframe animation triggers reliably
-      void flipLeaf.offsetWidth;
-      flipLeaf.classList.add('flip-forward-active');
+      frontHTML = renderSheetHTML(ALBUM_PAGES[albumState.leftPageIdx + 1]);
+      backHTML = renderSheetHTML(ALBUM_PAGES[targetLeftIdx]);
+      rightSlot.innerHTML = renderSheetHTML(ALBUM_PAGES[targetLeftIdx + 1]);
     } else {
-      // Flipping backward (Left page lifts and rotates +180deg over to the Right side):
-      const curLeftPage = ALBUM_PAGES[albumState.leftPageIdx];
-      const newLeftPage = ALBUM_PAGES[targetLeftIdx];
-      const newRightPage = ALBUM_PAGES[targetLeftIdx + 1];
-
-      leftSlot.innerHTML = renderSheetHTML(newLeftPage);
-
-      flipLeaf.innerHTML = `
-        <div class="flip-leaf-face flip-leaf-front">
-          ${renderSheetHTML(curLeftPage)}
-          <div class="flip-curl-gradient"></div>
-          <div class="flip-specular-highlight"></div>
-        </div>
-        <div class="flip-leaf-face flip-leaf-back">
-          ${renderSheetHTML(newRightPage)}
-          <div class="flip-curl-gradient back"></div>
-          <div class="flip-specular-highlight back"></div>
-        </div>
-      `;
-
-      flipLeaf.className = 'album-flip-leaf flip-backward-start';
-      bookSpread.classList.add('is-flipping-backward');
-
-      void flipLeaf.offsetWidth;
-      flipLeaf.classList.add('flip-backward-active');
+      frontHTML = renderSheetHTML(ALBUM_PAGES[albumState.leftPageIdx]);
+      backHTML = renderSheetHTML(ALBUM_PAGES[targetLeftIdx + 1]);
+      leftSlot.innerHTML = renderSheetHTML(ALBUM_PAGES[targetLeftIdx]);
     }
 
-    setTimeout(() => {
+    const strips = buildCurvedLeafDOM(flipLeaf, direction, frontHTML, backHTML);
+    applyCurvedLeafPose(strips, castShadow, direction, 0, cornerPos || 'bottom');
+
+    animateCurvedFlip(0, 1, durationMs, direction, cornerPos || 'bottom', strips, castShadow, () => {
       albumState.leftPageIdx = targetLeftIdx;
       albumState.isFlipping = false;
-      bookSpread.classList.remove('is-flipping-forward', 'is-flipping-backward');
+      saveLastAlbumPage(targetLeftIdx);
+      if (castShadow) { castShadow.style.opacity = '0'; castShadow.style.transform = ''; }
+      flipLeaf.className = 'album-flip-leaf';
+      flipLeaf.innerHTML = '';
       renderAlbumView();
-    }, 820);
+    });
   }
 
   function renderThumbnailsGrid() {
@@ -946,9 +1234,18 @@ window.GrafikaAlbumAndTheme = (function () {
 
   function jumpToAlbumPage(pageNum) {
     const idx = Math.max(0, Math.min(ALBUM_PAGES.length - 1, pageNum - 1));
+    const targetLeft = idx % 2 === 0 ? idx : idx - 1;
+    const wasThumb = albumState.mode === 'thumbnails';
     albumState.mode = 'album';
-    albumState.leftPageIdx = idx % 2 === 0 ? idx : idx - 1;
-    renderAlbumView();
+    if (wasThumb) {
+      renderAlbumView();
+    }
+    if (targetLeft === albumState.leftPageIdx) {
+      renderAlbumView();
+      return;
+    }
+    const dir = targetLeft > albumState.leftPageIdx ? 'next' : 'prev';
+    flipAlbumPage(dir, targetLeft);
   }
 
   function bindSheetInteractions(container) {
@@ -1160,8 +1457,17 @@ window.GrafikaAlbumAndTheme = (function () {
   // 6. INITIALIZATION & EVENT BINDINGS
   // ==========================================================================
   function initAlbumAndThemes() {
-    // Apply saved or default theme immediately
-    applyTheme(currentThemeId, false);
+    // Apply saved or default palette & color mode immediately (independent axes)
+    applyTheme(selectedColorTheme, false);
+    applyColorMode(colorMode, false);
+
+    // Bind Light / Dark mode toggle buttons in both topbars
+    document.querySelectorAll('[data-toggle-color-mode]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleColorMode(true);
+      });
+    });
 
     // Apply saved or default language via centralized GrafikaI18n (RU / KZ / EN)
     const savedLang = localStorage.getItem('grafika_lang_v3') || 'ru';
@@ -1215,22 +1521,9 @@ window.GrafikaAlbumAndTheme = (function () {
       if (window.GrafikaSwitchView) window.GrafikaSwitchView('projection');
     });
 
-    // Drag-to-flip & Touch-swipe gestures on the Open Book Spread
+    // Touch-swipe gestures on the Open Book Spread (pointer drag handled cleanly below)
     const spreadEl = document.getElementById('album-book-spread');
     if (spreadEl) {
-      let dragStartX = null;
-      spreadEl.addEventListener('mousedown', (e) => {
-        if (e.target.closest('button') || e.target.closest('.sheet-drawing-stage')) return;
-        dragStartX = e.clientX;
-      });
-      window.addEventListener('mouseup', (e) => {
-        if (dragStartX === null) return;
-        const dx = e.clientX - dragStartX;
-        dragStartX = null;
-        if (dx < -70) flipAlbumPage('next');
-        else if (dx > 70) flipAlbumPage('prev');
-      });
-
       let touchStartX = null;
       spreadEl.addEventListener('touchstart', (e) => {
         if (e.touches && e.touches.length === 1) touchStartX = e.touches[0].clientX;
@@ -1307,12 +1600,101 @@ window.GrafikaAlbumAndTheme = (function () {
     const prevFloat = document.getElementById('album-arrow-left');
     const nextFloat = document.getElementById('album-arrow-right');
 
+    const homeBtn = document.getElementById('album-home-btn');
+    if (homeBtn) {
+      homeBtn.addEventListener('click', () => {
+        if (albumState.leftPageIdx > 0) {
+          flipAlbumPage('prev', 0);
+        }
+      });
+    }
+
+    const speedSelect = document.getElementById('album-speed-select');
+    if (speedSelect) {
+      const savedSpeed = localStorage.getItem('grafika_album_speed');
+      if (savedSpeed && ['600', '780', '900'].includes(savedSpeed)) speedSelect.value = savedSpeed;
+      speedSelect.addEventListener('change', () => {
+        localStorage.setItem('grafika_album_speed', speedSelect.value);
+        document.documentElement.style.setProperty('--album-flip-ms', `${speedSelect.value}ms`);
+      });
+    }
+
     [prevBtn, prevFloat].forEach(b => {
       if (b) b.addEventListener('click', () => flipAlbumPage('prev'));
     });
     [nextBtn, nextFloat].forEach(b => {
       if (b) b.addEventListener('click', () => flipAlbumPage('next'));
     });
+
+    // Populate Page Selector Dropdown (#album-page-select) with animated 3D jump
+    const pageSelect = document.getElementById('album-page-select');
+    if (pageSelect) {
+      pageSelect.innerHTML = ALBUM_PAGES.map((p, i) => `<option value="${i}">Стр. ${String(i + 1).padStart(2, '0')} — ${p.title}</option>`).join('');
+      pageSelect.addEventListener('change', () => {
+        const idx = parseInt(pageSelect.value, 10) || 0;
+        jumpToAlbumPage(idx + 1);
+      });
+    }
+
+    // Fullscreen Toggle (#album-fullscreen-btn)
+    const fsBtn = document.getElementById('album-fullscreen-btn');
+    const albumSec = document.getElementById('view-album');
+    if (fsBtn && albumSec) {
+      fsBtn.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          if (albumSec.requestFullscreen) albumSec.requestFullscreen().catch(() => {});
+          fsBtn.textContent = '✕ ВЫЙТИ';
+        } else {
+          if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          fsBtn.textContent = '⛶ ЭКРАН';
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) fsBtn.textContent = '⛶ ЭКРАН';
+      });
+    }
+
+    // Wide Side-Edge Single-Click Page Turning (Right Edge -> Forward, Left Edge -> Backward)
+    // Center of the page does NOT flip (reserved for reading & zoom).
+    const edgeRightEl = document.getElementById('album-edge-right');
+    const edgeLeftEl = document.getElementById('album-edge-left');
+
+    function bindSideEdgeZone(edgeEl, dir) {
+      if (!edgeEl) return;
+      const triggerFlip = (clientY) => {
+        if (albumState.isFlipping || albumState.mode !== 'album') return;
+        const rect = edgeEl.getBoundingClientRect();
+        const relY = rect.height > 0 ? (clientY - rect.top) / rect.height : 0.5;
+        const clickPos = relY < 0.35 ? 'top' : (relY > 0.65 ? 'bottom' : 'center');
+        flipAlbumPage(dir, undefined, clickPos);
+      };
+
+      edgeEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        triggerFlip(e.clientY);
+      });
+
+      edgeEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerFlip(0);
+        }
+      });
+    }
+
+    bindSideEdgeZone(edgeRightEl, 'next');
+    bindSideEdgeZone(edgeLeftEl, 'prev');
+
+    // Restore last opened album page accurately into albumState.leftPageIdx
+    const initUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+    const savedLocalIdx = parseInt(localStorage.getItem('grafika_album_last_page') || '', 10);
+    const restoredIdx = (initUser && typeof initUser.lastAlbumPage === 'number' && initUser.lastAlbumPage >= 0)
+      ? initUser.lastAlbumPage
+      : (!isNaN(savedLocalIdx) ? savedLocalIdx : 0);
+    if (restoredIdx > 0 && restoredIdx < ALBUM_PAGES.length) {
+      albumState.leftPageIdx = restoredIdx % 2 === 0 ? restoredIdx : restoredIdx - 1;
+      if (pageSelect) pageSelect.value = String(albumState.leftPageIdx);
+    }
 
     // Album view mode buttons (ALBUM / SINGLE PAGE / THUMBNAILS)
     document.querySelectorAll('[data-album-mode]').forEach(btn => {
@@ -1384,6 +1766,10 @@ window.GrafikaAlbumAndTheme = (function () {
     ALBUM_PAGES,
     getActiveTheme,
     applyTheme,
+    applyColorMode,
+    toggleColorMode,
+    getColorMode: () => colorMode,
+    getSelectedColorTheme: () => selectedColorTheme,
     renderAlbumView,
     flipAlbumPage
   };

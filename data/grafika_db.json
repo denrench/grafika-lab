@@ -1,0 +1,1168 @@
+{
+    "institutions":  [
+                         {
+                             "institution_id":  "inst_demo_1",
+                             "name":  "Политехнический колледж",
+                             "normalized_name":  "политехнический колледж",
+                             "createdAt":  "2026-11-25"
+                         },
+                         {
+                             "institution_id":  "inst_1795580635756_759ab6",
+                             "name":  "КазНТУ",
+                             "normalized_name":  "казнту",
+                             "createdAt":  "2026-11-25"
+                         },
+                         {
+                             "institution_id":  "inst_1795580636770_b1fe03",
+                             "name":  "ЕНУ",
+                             "normalized_name":  "ену",
+                             "createdAt":  "2026-11-25"
+                         },
+                         {
+                             "institution_id":  "inst_1795580637021_78b1e7",
+                             "name":  "Другой Колледж",
+                             "normalized_name":  "другой колледж",
+                             "createdAt":  "2026-11-25"
+                         },
+                         {
+                             "institution_id":  "inst_1795580743382_b9b336",
+                             "name":  "Тестовый ВУЗ",
+                             "normalized_name":  "тестовый вуз",
+                             "createdAt":  "2026-11-25"
+                         },
+                         {
+                             "institution_id":  "inst_1795763962490_6b4160",
+                             "name":  "Алматинский Мнгопрофильный колледж",
+                             "normalized_name":  "алматинский мнгопрофильный колледж",
+                             "createdAt":  "2026-11-27"
+                         },
+                         {
+                             "institution_id":  "inst_1795835945076_81d603",
+                             "name":  "Алматинский Многопрофильный колледж",
+                             "normalized_name":  "алматинский многопрофильный колледж",
+                             "createdAt":  "2026-11-28"
+                         }
+                     ],
+    "users":  [
+                  {
+                      "id":  "tch_demo_1",
+                      "teacher_id":  "tch_demo_1",
+                      "role":  "teacher",
+                      "firstName":  "Алексей",
+                      "lastName":  "Соколов",
+                      "email":  "teacher@uni.edu",
+                      "institution_id":  "inst_demo_1",
+                      "institution":  "Политехнический колледж",
+                      "position":  "Доцент",
+                      "subject":  "Инженерная графика и CAD",
+                      "verifyMethod":  "email",
+                      "verifyCode":  "ADMIN-2026",
+                      "verifyInfo":  "",
+                      "verificationStatus":  "Verified",
+                      "language":  "ru",
+                      "theme":  "sandstone",
+                      "createdAt":  "2026-11-15",
+                      "passwordHash":  "sha256_f51626e6f3479e16e30081fc0ccefc12a66b20292455fb894249d0c1b9f47156"
+                  },
+                  {
+                      "id":  "usr_demo_1",
+                      "student_id":  "usr_demo_1",
+                      "role":  "student",
+                      "firstName":  "Данил",
+                      "lastName":  "Панин",
+                      "email":  "student@grafika.lab",
+                      "institution_id":  "inst_demo_1",
+                      "institution":  "Политехнический колледж",
+                      "group":  "Группа ИГ-204",
+                      "group_id":  "grp_1",
+                      "groupId":  "grp_1",
+                      "teacher_id":  "tch_demo_1",
+                      "teacherId":  "tch_demo_1",
+                      "teacher_group_id":  "tg_demo_1",
+                      "bindingLocked":  true,
+                      "joinCode":  "IG-204",
+                      "language":  "ru",
+                      "theme":  "bordeaux",
+                      "createdAt":  "2026-11-16",
+                      "lastActivity":  "2026-11-28 09:22",
+                      "avatarFrame":  "default",
+                      "level":  2,
+                      "points":  85,
+                      "currentChapter":  1,
+                      "readChapters":  [
+                                           1
+                                       ],
+                      "textbookBookmarks":  [
+                                                1
+                                            ],
+                      "lastAlbumPage":  4,
+                      "completedLessons":  [
+                                               "les-01"
+                                           ],
+                      "inProgressLessons":  [
+
+                                            ],
+                      "lessonScores":  {
+                                           "les-01":  {
+                                                          "score":  92,
+                                                          "date":  "2026-11-20",
+                                                          "status":  "done",
+                                                          "title":  "Основы инженерной графики"
+                                                      }
+                                       },
+                      "gradesHistory":  [
+                                            {
+                                                "id":  "gr_1795839877790_37a616",
+                                                "journalEntryId":  "jrn_1795839877776_c1fb1b",
+                                                "lessonId":  "",
+                                                "lessonTitle":  "Занятие (2026-11-01)",
+                                                "taskTitle":  "Оценка в журнале (2026-11-01)",
+                                                "date":  "2026-11-01",
+                                                "resultPct":  95,
+                                                "gradeLabel":  "Отлично",
+                                                "pointsAwarded":  0,
+                                                "status":  "done",
+                                                "gradedBy":  "Соколов Алексей",
+                                                "recommendation":  ""
+                                            },
+                                            {
+                                                "id":  "gr_1795839760270_e15c78",
+                                                "submissionId":  "sub_1795839759974_47ce57",
+                                                "lessonId":  "les-02",
+                                                "lessonTitle":  "Ортогональные проекции",
+                                                "taskTitle":  "Чертёж ступенчатой опоры (3 вида)",
+                                                "date":  "2026-11-28",
+                                                "resultPct":  91,
+                                                "autoScore":  78,
+                                                "gradeLabel":  "Отлично",
+                                                "pointsAwarded":  20,
+                                                "status":  "done",
+                                                "gradedBy":  "Соколов Алексей",
+                                                "recommendation":  "Отличное построение проекционных связей, замечание учтено."
+                                            },
+                                            {
+                                                "id":  "prac_task-01-match",
+                                                "lessonId":  "topic-01",
+                                                "lessonTitle":  "Основы инженерной графики",
+                                                "taskTitle":  "Задание 2. Сопоставление видов графических документов",
+                                                "date":  "2026-11-25",
+                                                "resultPct":  100,
+                                                "gradeLabel":  "Отлично",
+                                                "pointsAwarded":  20,
+                                                "status":  "done",
+                                                "attempts":  1,
+                                                "strengths":  "Уверенное применение теоретического материала на практике.",
+                                                "errors":  "Ошибок не обнаружено.",
+                                                "recommendation":  "Безупречное сопоставление всех понятий!"
+                                            },
+                                            {
+                                                "id":  "gr_init_1",
+                                                "lessonId":  "les-01",
+                                                "lessonTitle":  "Основы инженерной графики",
+                                                "taskTitle":  "Отличия чертежа и пространственное мышление",
+                                                "date":  "2026-11-20",
+                                                "resultPct":  92,
+                                                "gradeLabel":  "Очень хорошо",
+                                                "pointsAwarded":  25,
+                                                "status":  "done",
+                                                "strengths":  "Отличное понимание роли чертежа и базовых геометрических понятий.",
+                                                "errors":  "Небольшая неточность при определении типа линии.",
+                                                "recommendation":  "Переходите к уроку 2 «Чертёжные инструменты и линии ГОСТ»."
+                                            }
+                                        ],
+                      "teacherComments":  [
+
+                                          ],
+                      "pointsLedger":  [
+                                           {
+                                               "id":  "pt_1795584182203",
+                                               "date":  "2026-11-25",
+                                               "action":  "Практика: Задание 2. Сопоставление видов графических документов (100%)",
+                                               "delta":  20
+                                           },
+                                           {
+                                               "id":  "pt_init_1",
+                                               "date":  "2026-11-20",
+                                               "action":  "Прочтение главы 1 учебника",
+                                               "delta":  15
+                                           },
+                                           {
+                                               "id":  "pt_init_2",
+                                               "date":  "2026-11-20",
+                                               "action":  "Урок 01: Практика (92%)",
+                                               "delta":  30
+                                           },
+                                           {
+                                               "id":  "pt_init_3",
+                                               "date":  "2026-11-20",
+                                               "action":  "Первое достижение: Старт в графике",
+                                               "delta":  20
+                                           }
+                                       ],
+                      "rewardedKeys":  [
+                                           "chapter:1",
+                                           "lesson:les-01",
+                                           "practice:les-01:92",
+                                           "practice_task:task-01-match"
+                                       ],
+                      "ownedStoreItems":  [
+
+                                          ],
+                      "achievements":  [
+                                           "first_chapter",
+                                           "first_lesson"
+                                       ],
+                      "hintsInventory":  {
+                                             "firstStep":  1,
+                                             "dimensions":  0,
+                                             "projection":  0,
+                                             "placement":  0
+                                         },
+                      "topicStats":  {
+                                         "Основы инженерной графики":  100,
+                                         "Чертёжные инструменты":  78,
+                                         "Ортогональные проекции":  74
+                                     },
+                      "savedConstructions":  [
+
+                                             ],
+                      "passwordHash":  "sha256_e3b7c4984ead967f0b57bdc616ecc6d5bb848d577e926d4b6dbc857ba9c8de8b",
+                      "practiceResults":  {
+                                              "task-01-match":  {
+                                                                    "task_id":  "task-01-match",
+                                                                    "topic_id":  "topic-01",
+                                                                    "chapter_id":  1,
+                                                                    "student_id":  "usr_demo_1",
+                                                                    "title":  "Задание 2. Сопоставление видов графических документов",
+                                                                    "type":  "match",
+                                                                    "score":  100,
+                                                                    "lastScore":  100,
+                                                                    "status":  "done",
+                                                                    "attempts":  1,
+                                                                    "errors":  [
+
+                                                                               ],
+                                                                    "recommendation":  "Безупречное сопоставление всех понятий!",
+                                                                    "updatedAt":  "2026-11-25 05:23"
+                                                                }
+                                          },
+                      "selectedColorTheme":  "bordeaux",
+                      "colorMode":  "dark"
+                  },
+                  {
+                      "id":  "tch_1795580635830_ec88f9",
+                      "teacher_id":  "tch_1795580635830_ec88f9",
+                      "role":  "teacher",
+                      "firstName":  "Иван",
+                      "lastName":  "Петров",
+                      "email":  "teachera_1795580634@kazntu.edu",
+                      "institution_id":  "inst_1795580635756_759ab6",
+                      "institution":  "КазНТУ",
+                      "position":  "Доцент",
+                      "subject":  "Инженерная графика",
+                      "verifyMethod":  "inst",
+                      "verifyCode":  "",
+                      "verifyInfo":  "",
+                      "verificationStatus":  "Verified",
+                      "language":  "ru",
+                      "theme":  "sandstone",
+                      "createdAt":  "2026-11-25",
+                      "passwordHash":  "sha256_ace7dc98ec8991c547fa860eea9da5a984c1518b07a976f8b55d3b6822e3398a"
+                  },
+                  {
+                      "id":  "usr_1795580636316_2a37e9",
+                      "student_id":  "usr_1795580636316_2a37e9",
+                      "role":  "student",
+                      "firstName":  "Алина",
+                      "lastName":  "Серикова",
+                      "email":  "studenta_1795580634@kazntu.edu",
+                      "institution_id":  "inst_1795580635756_759ab6",
+                      "institution":  "КазНТУ",
+                      "group":  "ИС-21",
+                      "group_id":  "grp_1795580635899_87ae6e",
+                      "groupId":  "grp_1795580635899_87ae6e",
+                      "teacher_id":  "tch_1795580635830_ec88f9",
+                      "teacherId":  "tch_1795580635830_ec88f9",
+                      "teacher_group_id":  "tg_1795580635900_f1a5c9",
+                      "bindingLocked":  true,
+                      "joinCode":  "ИС21-E21B",
+                      "language":  "ru",
+                      "theme":  "sandstone",
+                      "createdAt":  "2026-11-25",
+                      "lastActivity":  "2026-11-25 09:23",
+                      "avatarFrame":  "default",
+                      "level":  1,
+                      "points":  0,
+                      "currentChapter":  1,
+                      "readChapters":  [
+
+                                       ],
+                      "textbookBookmarks":  [
+
+                                            ],
+                      "lastAlbumPage":  0,
+                      "completedLessons":  [
+
+                                           ],
+                      "inProgressLessons":  [
+
+                                            ],
+                      "lessonScores":  {
+
+                                       },
+                      "gradesHistory":  [
+
+                                        ],
+                      "teacherComments":  [
+
+                                          ],
+                      "pointsLedger":  [
+
+                                       ],
+                      "rewardedKeys":  [
+
+                                       ],
+                      "ownedStoreItems":  [
+
+                                          ],
+                      "achievements":  [
+
+                                       ],
+                      "hintsInventory":  {
+                                             "firstStep":  1,
+                                             "dimensions":  0,
+                                             "projection":  0,
+                                             "placement":  0
+                                         },
+                      "topicStats":  {
+
+                                     },
+                      "savedConstructions":  [
+
+                                             ],
+                      "passwordHash":  "sha256_f70451cc92d0d988da641c12af0cd205d5e4a656e302e3bfde899002fd09955b"
+                  },
+                  {
+                      "id":  "tch_1795580636771_4ee431",
+                      "teacher_id":  "tch_1795580636771_4ee431",
+                      "role":  "teacher",
+                      "firstName":  "Марат",
+                      "lastName":  "Алиев",
+                      "email":  "teacherb_1795580634@enu.edu",
+                      "institution_id":  "inst_1795580636770_b1fe03",
+                      "institution":  "ЕНУ",
+                      "position":  "Преподаватель",
+                      "subject":  "Черчение",
+                      "verifyMethod":  "inst",
+                      "verifyCode":  "",
+                      "verifyInfo":  "",
+                      "verificationStatus":  "Verified",
+                      "language":  "ru",
+                      "theme":  "sandstone",
+                      "createdAt":  "2026-11-25",
+                      "passwordHash":  "sha256_cf3e1c9678d7bb3471c8cda0b42bc50a1b803f0471d12d0b1a545ba569ec8ed7"
+                  },
+                  {
+                      "id":  "tch_1795580637022_726f0d",
+                      "teacher_id":  "tch_1795580637022_726f0d",
+                      "role":  "teacher",
+                      "firstName":  "Елена",
+                      "lastName":  "Ким",
+                      "email":  "teacherc_1795580634@other.edu",
+                      "institution_id":  "inst_1795580637021_78b1e7",
+                      "institution":  "Другой Колледж",
+                      "position":  "Преподаватель",
+                      "subject":  "Графика",
+                      "verifyMethod":  "inst",
+                      "verifyCode":  "",
+                      "verifyInfo":  "",
+                      "verificationStatus":  "Verified",
+                      "language":  "ru",
+                      "theme":  "sandstone",
+                      "createdAt":  "2026-11-25",
+                      "passwordHash":  "sha256_7cb4995b7e96b209df5aac3e848523b0b9b74835223cb7c4697ad61a39b3591b"
+                  },
+                  {
+                      "id":  "tch_1795580743514_16885b",
+                      "teacher_id":  "tch_1795580743514_16885b",
+                      "role":  "teacher",
+                      "firstName":  "Олег",
+                      "lastName":  "Смирнов",
+                      "email":  "teacher_qa_b@test.edu",
+                      "institution_id":  "inst_1795580743382_b9b336",
+                      "institution":  "Тестовый ВУЗ",
+                      "position":  "Доцент",
+                      "subject":  "Инженерная графика",
+                      "verifyMethod":  "inst",
+                      "verifyCode":  "",
+                      "verifyInfo":  "",
+                      "verificationStatus":  "Verified",
+                      "language":  "ru",
+                      "theme":  "sandstone",
+                      "createdAt":  "2026-11-25",
+                      "passwordHash":  "sha256_2609875ab7ca4475ead401bb6a00addde0373b12f55211493f7d2dd57d5b2df9"
+                  },
+                  {
+                      "id":  "usr_1795762955803_6f29b5",
+                      "student_id":  "usr_1795762955803_6f29b5",
+                      "role":  "student",
+                      "fullName":  "Смирнов Артём Олегович",
+                      "normalizedFullName":  "смирнов артём олегович",
+                      "firstName":  "Артём Олегович",
+                      "lastName":  "Смирнов",
+                      "phone":  "+7 (701) 991-00-11",
+                      "phoneNormalized":  "77019910011",
+                      "email":  "phone_77019910011@grafika.local",
+                      "institution_id":  null,
+                      "institution":  "Учебное заведение",
+                      "group":  "ИГ-305",
+                      "group_id":  null,
+                      "groupId":  null,
+                      "teacher_id":  null,
+                      "teacherId":  null,
+                      "teacher_group_id":  null,
+                      "bindingLocked":  false,
+                      "joinCode":  "",
+                      "language":  "ru",
+                      "theme":  "digital-lavender",
+                      "createdAt":  "2026-11-27",
+                      "lastActivity":  "2026-11-27 12:02",
+                      "avatarFrame":  "default",
+                      "level":  1,
+                      "points":  0,
+                      "currentChapter":  1,
+                      "readChapters":  [
+
+                                       ],
+                      "textbookBookmarks":  [
+
+                                            ],
+                      "lastAlbumPage":  0,
+                      "completedLessons":  [
+
+                                           ],
+                      "inProgressLessons":  [
+
+                                            ],
+                      "lessonScores":  {
+
+                                       },
+                      "gradesHistory":  [
+
+                                        ],
+                      "teacherComments":  [
+
+                                          ],
+                      "pointsLedger":  [
+
+                                       ],
+                      "rewardedKeys":  [
+
+                                       ],
+                      "ownedStoreItems":  [
+
+                                          ],
+                      "achievements":  [
+
+                                       ],
+                      "hintsInventory":  {
+                                             "firstStep":  1,
+                                             "dimensions":  0,
+                                             "projection":  0,
+                                             "placement":  0
+                                         },
+                      "topicStats":  {
+
+                                     },
+                      "savedConstructions":  [
+
+                                             ],
+                      "passwordSalt":  "c4037bc387e77dc67cc1654fd1246c13e7b718408f38d259",
+                      "passwordHash":  "sha256_v5_c94d86304d8621f7f01c83fdbf96d9e30634dc912b61f81f65f0904d784c2098",
+                      "selectedColorTheme":  "digital-lavender",
+                      "colorMode":  "light"
+                  },
+                  {
+                      "id":  "tch_1795762994843_ca5c74",
+                      "teacher_id":  "tch_1795762994843_ca5c74",
+                      "role":  "teacher",
+                      "fullName":  "Волкова Елена Сергеевна",
+                      "normalizedFullName":  "волкова елена сергеевна",
+                      "firstName":  "Елена Сергеевна",
+                      "lastName":  "Волкова",
+                      "phone":  "+7 (702) 992-00-22",
+                      "phoneNormalized":  "77029920022",
+                      "email":  "phone_77029920022@grafika.local",
+                      "institution_id":  "inst_1795580635756_759ab6",
+                      "institution":  "КазНТУ",
+                      "position":  "Преподаватель",
+                      "subject":  "Инженерная графика",
+                      "verifyMethod":  "phone",
+                      "verifyCode":  "",
+                      "verifyInfo":  "",
+                      "verificationStatus":  "Verified",
+                      "language":  "ru",
+                      "theme":  "digital-lavender",
+                      "createdAt":  "2026-11-27",
+                      "passwordSalt":  "b9c099c48afe1858c05ab2bb3b63ce49cdda52d380f26757",
+                      "passwordHash":  "sha256_v5_4703aca0b9563b8d5ee3b7f6e190c0de368172114a40e796ab9da252d35529de"
+                  },
+                  {
+                      "id":  "usr_1795763046666_59fec3",
+                      "student_id":  "usr_1795763046666_59fec3",
+                      "role":  "student",
+                      "fullName":  "Смирнов Артём Олегович",
+                      "normalizedFullName":  "смирнов артём олегович",
+                      "firstName":  "Артём Олегович",
+                      "lastName":  "Смирнов",
+                      "phone":  "+7 (703) 993-00-33",
+                      "phoneNormalized":  "77039930033",
+                      "email":  "phone_77039930033@grafika.local",
+                      "institution_id":  null,
+                      "institution":  "Учебное заведение",
+                      "group":  "ИГ-306",
+                      "group_id":  null,
+                      "groupId":  null,
+                      "teacher_id":  null,
+                      "teacherId":  null,
+                      "teacher_group_id":  null,
+                      "bindingLocked":  false,
+                      "joinCode":  "",
+                      "language":  "ru",
+                      "theme":  "digital-lavender",
+                      "createdAt":  "2026-11-27",
+                      "lastActivity":  "2026-11-27 12:04",
+                      "avatarFrame":  "default",
+                      "level":  1,
+                      "points":  0,
+                      "currentChapter":  1,
+                      "readChapters":  [
+
+                                       ],
+                      "textbookBookmarks":  [
+
+                                            ],
+                      "lastAlbumPage":  0,
+                      "completedLessons":  [
+
+                                           ],
+                      "inProgressLessons":  [
+
+                                            ],
+                      "lessonScores":  {
+
+                                       },
+                      "gradesHistory":  [
+
+                                        ],
+                      "teacherComments":  [
+
+                                          ],
+                      "pointsLedger":  [
+
+                                       ],
+                      "rewardedKeys":  [
+
+                                       ],
+                      "ownedStoreItems":  [
+
+                                          ],
+                      "achievements":  [
+
+                                       ],
+                      "hintsInventory":  {
+                                             "firstStep":  1,
+                                             "dimensions":  0,
+                                             "projection":  0,
+                                             "placement":  0
+                                         },
+                      "topicStats":  {
+
+                                     },
+                      "savedConstructions":  [
+
+                                             ],
+                      "passwordSalt":  "143deaea22f8dec1fe605715f8a26d12f51b1733c8d91a3b",
+                      "passwordHash":  "sha256_v5_76c0bbbe5563837e0c07a70c0be92278b94142537804197b02a3b44d2bf72b13",
+                      "selectedColorTheme":  "digital-lavender",
+                      "colorMode":  "light"
+                  },
+                  {
+                      "id":  "tch_1795763962490_9d483d",
+                      "teacher_id":  "tch_1795763962490_9d483d",
+                      "role":  "teacher",
+                      "fullName":  "Сауле Сериковна Китуева",
+                      "normalizedFullName":  "сауле сериковна китуева",
+                      "firstName":  "Сериковна Китуева",
+                      "lastName":  "Сауле",
+                      "phone":  "8 707 350 7975",
+                      "phoneNormalized":  "77073507975",
+                      "email":  "phone_77073507975@grafika.local",
+                      "institution_id":  "inst_1795763962490_6b4160",
+                      "institution":  "Алматинский Мнгопрофильный колледж",
+                      "position":  "Преподаватель",
+                      "subject":  "Инженерная графика",
+                      "verifyMethod":  "phone",
+                      "verifyCode":  "",
+                      "verifyInfo":  "",
+                      "verificationStatus":  "Verified",
+                      "language":  "ru",
+                      "theme":  "digital-lavender",
+                      "createdAt":  "2026-11-27",
+                      "passwordSalt":  "cb1664cfe32d0482fb3c380fe3998f7b285705cbcd2481d0",
+                      "passwordHash":  "sha256_v5_bef1b8bc5bf0ea38dcfa5a416b51b190ab6985d4f141f0bf382ef9203c08f91d"
+                  },
+                  {
+                      "id":  "tch_1795835945095_3ec250",
+                      "teacher_id":  "tch_1795835945095_3ec250",
+                      "role":  "teacher",
+                      "fullName":  "Китуева Сауле Сериковна",
+                      "normalizedFullName":  "китуева сауле сериковна",
+                      "firstName":  "Сауле Сериковна",
+                      "lastName":  "Китуева",
+                      "phone":  "77718567858",
+                      "phoneNormalized":  "77718567858",
+                      "email":  "phone_77718567858@grafika.local",
+                      "institution_id":  "inst_1795835945076_81d603",
+                      "institution":  "Алматинский Многопрофильный колледж",
+                      "position":  "Преподаватель",
+                      "subject":  "Инженерная графика",
+                      "verifyMethod":  "phone",
+                      "verifyCode":  "",
+                      "verifyInfo":  "",
+                      "verificationStatus":  "Verified",
+                      "language":  "ru",
+                      "theme":  "digital-lavender",
+                      "createdAt":  "2026-11-28",
+                      "passwordSalt":  "d75b2f5a1810ad065f295ddab8523ead24a9d3a026eceb9b",
+                      "passwordHash":  "sha256_v5_6317d0ccf9f255f6051507f26fd36e656072796f2d9d7d8cf251fd8d90f3e89c"
+                  }
+              ],
+    "groups":  [
+                   {
+                       "id":  "grp_1",
+                       "group_id":  "grp_1",
+                       "institution_id":  "inst_demo_1",
+                       "teacher_id":  "tch_demo_1",
+                       "teacherId":  "tch_demo_1",
+                       "teacherEmail":  "teacher@uni.edu",
+                       "name":  "Группа ИГ-204",
+                       "course":  "1 курс — Инженерная графика",
+                       "code":  "IG-204",
+                       "codeActive":  true,
+                       "createdAt":  "2026-11-15"
+                   },
+                   {
+                       "id":  "grp_2",
+                       "group_id":  "grp_2",
+                       "institution_id":  "inst_demo_1",
+                       "teacher_id":  "tch_demo_1",
+                       "teacherId":  "tch_demo_1",
+                       "teacherEmail":  "teacher@uni.edu",
+                       "name":  "Группа АРХ-102",
+                       "course":  "1 курс — Архитектурное черчение",
+                       "code":  "ARH-102",
+                       "codeActive":  true,
+                       "createdAt":  "2026-11-16"
+                   },
+                   {
+                       "id":  "grp_1795580635899_87ae6e",
+                       "group_id":  "grp_1795580635899_87ae6e",
+                       "institution_id":  "inst_1795580635756_759ab6",
+                       "teacher_id":  "tch_1795580635830_ec88f9",
+                       "teacherId":  "tch_1795580635830_ec88f9",
+                       "teacherEmail":  "teachera_1795580634@kazntu.edu",
+                       "name":  "ИС-21",
+                       "course":  "Инженерная графика",
+                       "code":  "ИС21-E21B",
+                       "codeActive":  true,
+                       "createdAt":  "2026-11-25"
+                   },
+                   {
+                       "id":  "grp_1795580636774_166303",
+                       "group_id":  "grp_1795580636774_166303",
+                       "institution_id":  "inst_1795580636770_b1fe03",
+                       "teacher_id":  "tch_1795580636771_4ee431",
+                       "teacherId":  "tch_1795580636771_4ee431",
+                       "teacherEmail":  "teacherb_1795580634@enu.edu",
+                       "name":  "АРХ-11",
+                       "course":  "Черчение",
+                       "code":  "АРХ1-8111",
+                       "codeActive":  true,
+                       "createdAt":  "2026-11-25"
+                   },
+                   {
+                       "id":  "grp_1795580637023_8feb98",
+                       "group_id":  "grp_1795580637023_8feb98",
+                       "institution_id":  "inst_1795580637021_78b1e7",
+                       "teacher_id":  "tch_1795580637022_726f0d",
+                       "teacherId":  "tch_1795580637022_726f0d",
+                       "teacherEmail":  "teacherc_1795580634@other.edu",
+                       "name":  "ИС-21",
+                       "course":  "Графика",
+                       "code":  "ИС21-95A4",
+                       "codeActive":  true,
+                       "createdAt":  "2026-11-25"
+                   },
+                   {
+                       "id":  "grp_1795580743588_a2eb98",
+                       "group_id":  "grp_1795580743588_a2eb98",
+                       "institution_id":  "inst_1795580743382_b9b336",
+                       "teacher_id":  "tch_1795580743514_16885b",
+                       "teacherId":  "tch_1795580743514_16885b",
+                       "teacherEmail":  "teacher_qa_b@test.edu",
+                       "name":  "ТЕСТ-99",
+                       "course":  "Инженерная графика",
+                       "code":  "ТЕСТ-0AAB",
+                       "codeActive":  true,
+                       "createdAt":  "2026-11-25"
+                   },
+                   {
+                       "id":  "grp_1795836820766_d7570f",
+                       "group_id":  "grp_1795836820766_d7570f",
+                       "institution_id":  "inst_1795580635756_759ab6",
+                       "teacher_id":  "tch_1795762994843_ca5c74",
+                       "teacherId":  "tch_1795762994843_ca5c74",
+                       "teacherEmail":  "phone_77029920022@grafika.local",
+                       "name":  "Ника-401",
+                       "course":  "Инженерная графика",
+                       "code":  "NIKA-8204",
+                       "codeActive":  true,
+                       "archived":  false,
+                       "memberCount":  0,
+                       "createdAt":  "2026-11-28"
+                   }
+               ],
+    "teacher_groups":  [
+                           {
+                               "teacher_group_id":  "tg_demo_1",
+                               "teacher_id":  "tch_demo_1",
+                               "group_id":  "grp_1",
+                               "institution_id":  "inst_demo_1",
+                               "assignedAt":  "2026-11-15"
+                           },
+                           {
+                               "teacher_group_id":  "tg_demo_2",
+                               "teacher_id":  "tch_demo_1",
+                               "group_id":  "grp_2",
+                               "institution_id":  "inst_demo_1",
+                               "assignedAt":  "2026-11-16"
+                           },
+                           {
+                               "teacher_group_id":  "tg_1795580635900_f1a5c9",
+                               "teacher_id":  "tch_1795580635830_ec88f9",
+                               "group_id":  "grp_1795580635899_87ae6e",
+                               "institution_id":  "inst_1795580635756_759ab6",
+                               "assignedAt":  "2026-11-25 09:23"
+                           },
+                           {
+                               "teacher_group_id":  "tg_1795580636775_7c40d1",
+                               "teacher_id":  "tch_1795580636771_4ee431",
+                               "group_id":  "grp_1795580636774_166303",
+                               "institution_id":  "inst_1795580636770_b1fe03",
+                               "assignedAt":  "2026-11-25 09:23"
+                           },
+                           {
+                               "teacher_group_id":  "tg_1795580637024_9e8e6c",
+                               "teacher_id":  "tch_1795580637022_726f0d",
+                               "group_id":  "grp_1795580637023_8feb98",
+                               "institution_id":  "inst_1795580637021_78b1e7",
+                               "assignedAt":  "2026-11-25 09:23"
+                           },
+                           {
+                               "teacher_group_id":  "tg_1795580743589_21c1f6",
+                               "teacher_id":  "tch_1795580743514_16885b",
+                               "group_id":  "grp_1795580743588_a2eb98",
+                               "institution_id":  "inst_1795580743382_b9b336",
+                               "assignedAt":  "2026-11-25 09:25"
+                           },
+                           {
+                               "teacher_group_id":  "tg_1795836820771_40cad9",
+                               "teacher_id":  "tch_1795762994843_ca5c74",
+                               "group_id":  "grp_1795836820766_d7570f",
+                               "institution_id":  "inst_1795580635756_759ab6",
+                               "assignedAt":  "2026-11-28 08:33"
+                           }
+                       ],
+    "invite_codes":  [
+                         {
+                             "invite_id":  "inv_1795836386594_9703e7",
+                             "code":  "IG-204",
+                             "group_id":  "grp_1",
+                             "teacher_id":  "tch_demo_1",
+                             "active":  true,
+                             "createdAt":  "2026-11-15",
+                             "revokedAt":  null
+                         },
+                         {
+                             "invite_id":  "inv_1795836386649_449b9a",
+                             "code":  "ARH-102",
+                             "group_id":  "grp_2",
+                             "teacher_id":  "tch_demo_1",
+                             "active":  true,
+                             "createdAt":  "2026-11-16",
+                             "revokedAt":  null
+                         },
+                         {
+                             "invite_id":  "inv_1795836386650_7bdd36",
+                             "code":  "ИС21-E21B",
+                             "group_id":  "grp_1795580635899_87ae6e",
+                             "teacher_id":  "tch_1795580635830_ec88f9",
+                             "active":  true,
+                             "createdAt":  "2026-11-25",
+                             "revokedAt":  null
+                         },
+                         {
+                             "invite_id":  "inv_1795836386651_d379e8",
+                             "code":  "АРХ1-8111",
+                             "group_id":  "grp_1795580636774_166303",
+                             "teacher_id":  "tch_1795580636771_4ee431",
+                             "active":  true,
+                             "createdAt":  "2026-11-25",
+                             "revokedAt":  null
+                         },
+                         {
+                             "invite_id":  "inv_1795836386651_3cb718",
+                             "code":  "ИС21-95A4",
+                             "group_id":  "grp_1795580637023_8feb98",
+                             "teacher_id":  "tch_1795580637022_726f0d",
+                             "active":  true,
+                             "createdAt":  "2026-11-25",
+                             "revokedAt":  null
+                         },
+                         {
+                             "invite_id":  "inv_1795836386653_52294d",
+                             "code":  "ТЕСТ-0AAB",
+                             "group_id":  "grp_1795580743588_a2eb98",
+                             "teacher_id":  "tch_1795580743514_16885b",
+                             "active":  true,
+                             "createdAt":  "2026-11-25",
+                             "revokedAt":  null
+                         },
+                         {
+                             "invite_id":  "inv_1795836820773_cd0fcb",
+                             "code":  "NIKA-4409",
+                             "group_id":  "grp_1795836820766_d7570f",
+                             "teacher_id":  "tch_1795762994843_ca5c74",
+                             "active":  false,
+                             "createdAt":  "2026-11-28T03:33:40.8000779+00:00",
+                             "revokedAt":  "2026-11-28T03:33:54.3101117+00:00"
+                         },
+                         {
+                             "invite_id":  "inv_1795836834322_57f220",
+                             "code":  "NIKA-8204",
+                             "group_id":  "grp_1795836820766_d7570f",
+                             "teacher_id":  "tch_1795762994843_ca5c74",
+                             "active":  true,
+                             "createdAt":  "2026-11-28T03:33:54.3101117+00:00",
+                             "revokedAt":  null
+                         },
+                         {
+                             "invite_id":  "inv_1796103308453_bf7723",
+                             "code":  "GRAF-2553",
+                             "group_id":  "grp_1796103308428_7523db",
+                             "teacher_id":  "tch_1795762994843_ca5c74",
+                             "active":  false,
+                             "createdAt":  "2026-12-01T05:35:08.5329564+00:00",
+                             "revokedAt":  "2026-12-01T05:35:09.1176746+00:00"
+                         }
+                     ],
+    "group_members":  [
+                          {
+                              "membership_id":  "gm_1795836386668_8842b8",
+                              "group_id":  "grp_1",
+                              "student_id":  "usr_demo_1",
+                              "teacher_id":  "tch_demo_1",
+                              "status":  "active",
+                              "joinedAt":  "2026-11-16",
+                              "removedAt":  null,
+                              "invite_code_used":  "IG-204"
+                          },
+                          {
+                              "membership_id":  "gm_1795836386675_e44481",
+                              "group_id":  "grp_1795580635899_87ae6e",
+                              "student_id":  "usr_1795580636316_2a37e9",
+                              "teacher_id":  "tch_1795580635830_ec88f9",
+                              "status":  "active",
+                              "joinedAt":  "2026-11-25",
+                              "removedAt":  null,
+                              "invite_code_used":  "ИС21-E21B"
+                          }
+                      ],
+    "phone_verifications":  [
+
+                            ],
+    "journal_entries":  [
+                            {
+                                "entry_id":  "jrn_1795839760019_889ba3",
+                                "group_id":  "grp_1",
+                                "teacher_id":  "tch_demo_1",
+                                "student_id":  "usr_demo_1",
+                                "date":  "2026-11-28",
+                                "grade":  91,
+                                "autoGrade":  78,
+                                "source":  "teacher",
+                                "submissionId":  "sub_1795839759974_47ce57",
+                                "topic":  "Ортогональные проекции",
+                                "comment":  "Отличное построение проекционных связей, замечание учтено.",
+                                "updatedBy":  "Соколов Алексей",
+                                "updatedAt":  "2026-11-28 09:22",
+                                "history":  [
+                                                {
+                                                    "prevGrade":  null,
+                                                    "newGrade":  78,
+                                                    "changedBy":  "Система автопроверки",
+                                                    "date":  "2026-11-28 09:22",
+                                                    "comment":  "Чертёж ступенчатой опоры (3 вида)"
+                                                },
+                                                {
+                                                    "prevGrade":  78,
+                                                    "newGrade":  91,
+                                                    "changedBy":  "Соколов Алексей",
+                                                    "date":  "2026-11-28 09:22",
+                                                    "comment":  "Отличное построение проекционных связей, замечание учтено."
+                                                }
+                                            ]
+                            },
+                            {
+                                "entry_id":  "jrn_1795839877776_c1fb1b",
+                                "group_id":  "grp_1",
+                                "teacher_id":  "tch_demo_1",
+                                "student_id":  "usr_demo_1",
+                                "date":  "2026-11-01",
+                                "grade":  95,
+                                "autoGrade":  null,
+                                "source":  "teacher",
+                                "submissionId":  null,
+                                "topic":  "Занятие (2026-11-01)",
+                                "comment":  "",
+                                "updatedBy":  "Соколов Алексей",
+                                "updatedAt":  "2026-11-28 09:24",
+                                "history":  [
+                                                {
+                                                    "prevGrade":  null,
+                                                    "newGrade":  95,
+                                                    "changedBy":  "Соколов Алексей",
+                                                    "date":  "2026-11-28 09:24",
+                                                    "comment":  "Выставлено в журнале"
+                                                }
+                                            ]
+                            }
+                        ],
+    "assignments":  [
+                        {
+                            "id":  "asg_1",
+                            "teacher_id":  "tch_demo_1",
+                            "teacherId":  "tch_demo_1",
+                            "topic":  "Ортогональные проекции",
+                            "lesson":  "Метод Монжа (V, H, W)",
+                            "title":  "Построить 3 проекции ступенчатой опоры",
+                            "difficulty":  "Intermediate",
+                            "group_id":  "grp_1",
+                            "groupId":  "grp_1",
+                            "groupName":  "Группа ИГ-204",
+                            "deadline":  "2026-11-30",
+                            "instructions":  "Изучите деталь в Лаборатории проекций и определите невидимые контуры паза на профильной проекции W."
+                        }
+                    ],
+    "submissions":  [
+                        {
+                            "id":  "sub_1795839759974_47ce57",
+                            "student_id":  "usr_demo_1",
+                            "studentId":  "usr_demo_1",
+                            "studentEmail":  "student@grafika.lab",
+                            "studentName":  "Панин Данил",
+                            "group_id":  "grp_1",
+                            "groupId":  "grp_1",
+                            "groupName":  "Группа ИГ-204",
+                            "teacher_id":  "tch_demo_1",
+                            "teacherId":  "tch_demo_1",
+                            "lessonId":  "les-02",
+                            "topic":  "Ортогональные проекции",
+                            "taskTitle":  "Чертёж ступенчатой опоры (3 вида)",
+                            "taskCondition":  "Выполните практическое задание по теме «Ортогональные проекции» согласно требованиям ГОСТ 2.305-2008.",
+                            "expectedAnswer":  "Точное соблюдение проекционных связей, типов линий и размеров.",
+                            "submittedAt":  "2026-11-28",
+                            "submittedTime":  "09:22",
+                            "durationMinutes":  12,
+                            "status":  "teacher_graded",
+                            "autoScore":  78,
+                            "autoComment":  "Автоматическая проверка рассчитала предварительный балл: 78%.",
+                            "grade":  91,
+                            "comment":  "Отличное построение проекционных связей, замечание учтено.",
+                            "workSummary":  "Построены главный вид, вид сверху и вид слева по ГОСТ 2.305-2008.",
+                            "imageUrl":  "",
+                            "errors":  "Пропущена штриховая линия внутреннего паза на виде слева",
+                            "gradeHistory":  [
+                                                 {
+                                                     "prevGrade":  null,
+                                                     "autoScore":  78,
+                                                     "newGrade":  91,
+                                                     "changedBy":  "Соколов Алексей",
+                                                     "date":  "2026-11-28 09:22",
+                                                     "comment":  "Отличное построение проекционных связей, замечание учтено.",
+                                                     "status":  "teacher_graded"
+                                                 }
+                                             ],
+                            "gradedBy":  "Соколов Алексей",
+                            "gradedAt":  "2026-11-28 09:22"
+                        },
+                        {
+                            "id":  "sub_demo_1",
+                            "student_id":  "usr_demo_1",
+                            "studentId":  "usr_demo_1",
+                            "studentEmail":  "student@grafika.lab",
+                            "studentName":  "Данил Панин",
+                            "group_id":  "grp_1",
+                            "groupId":  "grp_1",
+                            "groupName":  "Группа ИГ-204",
+                            "teacher_id":  "tch_demo_1",
+                            "teacherId":  "tch_demo_1",
+                            "lessonId":  "les-01",
+                            "topic":  "Основы инженерной графики",
+                            "taskTitle":  "Отличия чертежа и пространственное мышление",
+                            "submittedAt":  "2026-11-20",
+                            "status":  "graded",
+                            "autoScore":  92,
+                            "grade":  92,
+                            "comment":  "Отличное понимание базовых геометрических понятий.",
+                            "workSummary":  "Выполнено 3/3 заданий вводной практики с точностью 92%.",
+                            "errors":  [
+                                           "Небольшая неточность при определении типа линии."
+                                       ],
+                            "gradeHistory":  [
+                                                 {
+                                                     "prevGrade":  null,
+                                                     "newGrade":  92,
+                                                     "date":  "2026-11-20 14:10",
+                                                     "changedBy":  "Алексей Соколов",
+                                                     "reason":  "Первичная проверка",
+                                                     "comment":  "Отличное понимание базовых геометрических понятий."
+                                                 }
+                                             ]
+                        }
+                    ],
+    "sessions":  [
+                     {
+                         "token":  "21010f87e49d8ed46fb4d6a24b9b6ae9463abdd04780576b",
+                         "user_id":  "tch_1795580635830_ec88f9",
+                         "role":  "teacher",
+                         "createdAt":  "2026-11-25T09:23:55.9344532+05:00"
+                     },
+                     {
+                         "token":  "273e0a23e7bcdf326aa1f5b6e68a29ad9e8b50c546aef9ec",
+                         "user_id":  "usr_1795580636316_2a37e9",
+                         "role":  "student",
+                         "createdAt":  "2026-11-25T09:23:56.3375899+05:00"
+                     },
+                     {
+                         "token":  "ab2ec3cffe1acf7eccdddd07f0abcbc547df1e1f308b2adf",
+                         "user_id":  "tch_1795580636771_4ee431",
+                         "role":  "teacher",
+                         "createdAt":  "2026-11-25T09:23:56.7775542+05:00"
+                     },
+                     {
+                         "token":  "3b92d2fdfb0d14aedc223bdb18bb4a1ee394b784eadc3f83",
+                         "user_id":  "tch_1795580637022_726f0d",
+                         "role":  "teacher",
+                         "createdAt":  "2026-11-25T09:23:57.0263790+05:00"
+                     },
+                     {
+                         "token":  "ceba0eefa420a63938ea778c4081e132863c7455970e640c",
+                         "user_id":  "tch_1795580635830_ec88f9",
+                         "role":  "teacher",
+                         "createdAt":  "2026-11-25T09:23:57.1679235+05:00"
+                     },
+                     {
+                         "token":  "20b2145acbb79db44a94485fb5112f33ee74618772924a0e",
+                         "user_id":  "usr_1795580636316_2a37e9",
+                         "role":  "student",
+                         "createdAt":  "2026-11-25T09:23:57.2595884+05:00"
+                     },
+                     {
+                         "token":  "5f1f1b46addd0354227a8271717a28f68840a4e1b790ab84",
+                         "user_id":  "usr_demo_1",
+                         "role":  "student",
+                         "createdAt":  "2026-11-28T09:22:39.5585079+05:00"
+                     },
+                     {
+                         "token":  "11f7f695586f03016150b043760898a1c3051b7a4a6886f7",
+                         "user_id":  "tch_demo_1",
+                         "role":  "teacher",
+                         "createdAt":  "2026-11-28T09:22:40.0793071+05:00"
+                     },
+                     {
+                         "token":  "1ec69665fa112dfb59519023668f32006163655cc1237717",
+                         "user_id":  "usr_demo_1",
+                         "role":  "student",
+                         "createdAt":  "2026-12-01T03:32:43.0508739+00:00",
+                         "expiresAt":  "2026-12-08T03:32:43.0508739+00:00"
+                     },
+                     {
+                         "token":  "2e91e8b1f8c90f4a71d1ae27eb58e02b07829a2a90da1b0a",
+                         "user_id":  "usr_demo_1",
+                         "role":  "student",
+                         "createdAt":  "2026-12-01T04:54:31.6193837+00:00",
+                         "expiresAt":  "2026-12-08T04:54:31.6193837+00:00"
+                     },
+                     {
+                         "token":  "59feff7d584be38cfb3608d4ea953a17847abecff47acaed",
+                         "user_id":  "usr_demo_1",
+                         "role":  "student",
+                         "createdAt":  "2026-12-01T05:14:55.6644739+00:00",
+                         "expiresAt":  "2026-12-08T05:14:55.6644739+00:00"
+                     },
+                     {
+                         "token":  "ccd2ec311f82f54e2fc5ab73e1dc8f9d3487ae4bd3da69d2",
+                         "user_id":  "usr_demo_1",
+                         "role":  "student",
+                         "createdAt":  "2026-12-01T05:15:32.7280621+00:00",
+                         "expiresAt":  "2026-12-08T05:15:32.7280621+00:00"
+                     },
+                     {
+                         "token":  "bbe7cd44e6ca0d9b7aaeadaff1e59281c5c6cf9d25531803",
+                         "user_id":  "tch_1795762994843_ca5c74",
+                         "role":  "teacher",
+                         "createdAt":  "2026-12-01T05:22:18.8802798+00:00",
+                         "expiresAt":  "2026-12-08T05:22:18.8802798+00:00"
+                     },
+                     {
+                         "token":  "e7131fc69ae5b544cba55504c753162b60e216259227e205",
+                         "user_id":  "tch_1795762994843_ca5c74",
+                         "role":  "teacher",
+                         "createdAt":  "2026-12-01T05:23:23.3171992+00:00",
+                         "expiresAt":  "2026-12-08T05:23:23.3171992+00:00"
+                     },
+                     {
+                         "token":  "c6f8e077e8ec3d03e98ebea2254598a94d9ddbadf74f7949",
+                         "user_id":  "tch_1795762994843_ca5c74",
+                         "role":  "teacher",
+                         "createdAt":  "2026-12-01T05:35:07.9580741+00:00",
+                         "expiresAt":  "2026-12-08T05:35:07.9580741+00:00"
+                     },
+                     {
+                         "token":  "8efa49c784bfdc0c212b60ef8b5a05eaa4f1144d4ac28dc1",
+                         "user_id":  "tch_1795762994843_ca5c74",
+                         "role":  "teacher",
+                         "createdAt":  "2026-12-01T05:35:08.8233985+00:00",
+                         "expiresAt":  "2026-12-08T05:35:08.8233985+00:00"
+                     },
+                     {
+                         "token":  "353fb59a36219ae2545dfaad6f700cc7156ddba2b1e99164",
+                         "user_id":  "usr_demo_1",
+                         "role":  "student",
+                         "createdAt":  "2026-12-02T04:37:23.7204051+00:00",
+                         "expiresAt":  "2026-12-09T04:37:23.7204051+00:00"
+                     },
+                     {
+                         "token":  "9c8142559aece11a49fcf5a019cc46e285c62482e7458bf7",
+                         "user_id":  "tch_1795762994843_ca5c74",
+                         "role":  "teacher",
+                         "createdAt":  "2026-12-02T04:37:23.9446166+00:00",
+                         "expiresAt":  "2026-12-09T04:37:23.9446166+00:00"
+                     }
+                 ],
+    "transfer_requests":  [
+
+                          ]
+}

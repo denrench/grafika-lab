@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="gfxFavBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#120926"/>
+      <stop offset="100%" stop-color="#07050E"/>
+    </linearGradient>
+    <linearGradient id="gfxFavStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E9D5FF"/>
+      <stop offset="45%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <linearGradient id="gfxFavRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#4C1D95" stop-opacity="0.55"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#gfxFavBg)" stroke="url(#gfxFavRim)" stroke-width="1.8"/>
+  <!-- Subtle digital micro-grid -->
+  <path d="M16,22 H48 M16,32 H48 M16,42 H48 M22,16 V48 M32,16 V48 M42,16 V48" stroke="#7C3AED" stroke-opacity="0.16" stroke-width="0.9"/>
+  <!-- Geometric precision G -->
+  <path d="M43,21 H25 C20.5,21 17,24.5 17,29 V35 C17,39.5 20.5,43 25,43 H41 C44.5,43 47,40.5 47,37 V32 H33" fill="none" stroke="url(#gfxFavStroke)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Floating digital graphic pixels -->
+  <rect x="44" y="13" width="5.5" height="5.5" rx="1.4" fill="#C084FC"/>
+  <rect x="51" y="19" width="3.8" height="3.8" rx="1" fill="#E9D5FF"/>
+  <rect x="38.5" y="11" width="3.4" height="3.4" rx="0.9" fill="#9333EA"/>
+</svg>

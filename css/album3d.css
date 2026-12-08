@@ -1,0 +1,370 @@
+/* ==========================================================================
+   GRAPHICA LAB — TRUE 3D PHYSICAL BOOK & 5-STRIP CURVED PAPER ENGINE
+   (css/album3d.css)
+   - No arrow buttons: direct physical corner-grab interaction (all 4 corners)
+   - Volumetric hardcover book elevated slightly above desk with ambient shadow
+   - Dynamic left/right/bottom page-stack thickness & realistic spine curvature
+   - 5-segment chained 3D curved paper leaf (real parabolic arch, not flat card!)
+   - Dynamic cast shadow & curved lighting/specular shading
+   ========================================================================== */
+
+:root {
+  --album-flip-ms: 780ms;
+}
+
+/* Desk Stage with true 3D perspective */
+.album-stage-area {
+  perspective: 2400px;
+  perspective-origin: 50% 42%;
+  position: relative;
+  padding: 18px 10px 30px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Soft grounded shadow beneath the elevated physical book */
+.book-desk-shadow {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 1040px);
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(20, 16, 12, 0.26) 0%, rgba(20, 16, 12, 0.09) 55%, transparent 78%);
+  filter: blur(8px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Physical Volumetric Hardcover Open Book */
+.album-book-spread {
+  position: relative;
+  z-index: 2;
+  transform-style: preserve-3d;
+  transform: rotateX(2.6deg);
+  background: linear-gradient(180deg, var(--deep-accent) 0%, var(--border-tech) 14%, var(--surface-secondary) 50%, var(--border-tech) 88%, var(--deep-accent) 100%) !important;
+  border: 2px solid var(--border-tech) !important;
+  border-radius: 14px !important;
+  padding: 15px 22px 20px !important;
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.20),
+    0 10px 22px rgba(0, 0, 0, 0.11),
+    0 4px 0 var(--border-tech),
+    0 7px 0 rgba(0, 0, 0, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Remove old pseudo-element stacks in favor of dynamic real stack elements */
+.album-book-spread::before,
+.album-book-spread::after {
+  display: none !important;
+}
+
+/* Visible layered page-stack edges (left, right, bottom) */
+.book-stack-edge {
+  position: absolute;
+  top: 17px;
+  bottom: 22px;
+  width: 13px;
+  pointer-events: none;
+  z-index: 3;
+  border-radius: 2px;
+  transition: width 0.35s ease, opacity 0.35s ease;
+}
+
+.book-stack-edge.left {
+  left: 8px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--album-paper) 0px,
+    var(--album-paper) 1.5px,
+    var(--border-tech) 1.5px,
+    var(--border-tech) 2.6px
+  );
+  box-shadow: -3px 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.book-stack-edge.right {
+  right: 8px;
+  background: repeating-linear-gradient(
+    to left,
+    var(--album-paper) 0px,
+    var(--album-paper) 1.5px,
+    var(--border-tech) 1.5px,
+    var(--border-tech) 2.6px
+  );
+  box-shadow: 3px 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.book-bottom-edge {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 7px;
+  height: 11px;
+  pointer-events: none;
+  z-index: 3;
+  border-radius: 0 0 6px 6px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--album-paper) 0px,
+    var(--album-paper) 1.5px,
+    var(--border-tech) 1.5px,
+    var(--border-tech) 2.8px
+  );
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
+}
+
+/* Individual Open Pages: natural paper grain + concave curvature near spine */
+.album-page-slot {
+  position: relative;
+  background-color: var(--album-paper) !important;
+  background-image:
+    radial-gradient(rgba(128, 110, 90, 0.032) 1px, transparent 0) !important;
+  background-size: 14px 14px !important;
+  transition: box-shadow 0.25s ease;
+}
+
+.album-page-slot.left-page {
+  border-radius: 7px 2px 2px 7px !important;
+  box-shadow:
+    inset -36px 0 44px -18px var(--album-spine),
+    inset -8px 0 14px -6px rgba(0, 0, 0, 0.14),
+    inset 18px 0 24px -20px rgba(255, 255, 255, 0.55),
+    -4px 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+.album-page-slot.right-page {
+  border-radius: 2px 7px 7px 2px !important;
+  box-shadow:
+    inset 36px 0 44px -18px var(--album-spine),
+    inset 8px 0 14px -6px rgba(0, 0, 0, 0.14),
+    inset -18px 0 24px -20px rgba(255, 255, 255, 0.55),
+    4px 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Central Spine Gutter */
+.album-spine-crease {
+  width: 24px !important;
+  z-index: 6 !important;
+  box-shadow:
+    inset 0 0 14px rgba(0, 0, 0, 0.18),
+    0 2px 6px rgba(0, 0, 0, 0.10);
+}
+
+/* Dynamic Cast Shadow moving across the spread during page turn */
+.album-cast-shadow {
+  position: absolute;
+  top: 15px;
+  bottom: 20px;
+  left: 22px;
+  right: 22px;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.28) 50%, transparent 100%);
+  will-change: opacity, transform;
+}
+
+/* ==========================================================================
+   WIDE FULL-HEIGHT SIDE-EDGE CLICK ZONES (NO CORNERS, NO ARROWS)
+   ========================================================================== */
+.album-edge-zone {
+  position: absolute;
+  top: 15px;
+  bottom: 20px;
+  width: 14%;
+  min-width: 76px;
+  max-width: 148px;
+  z-index: 28;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: opacity 0.22s ease, background 0.28s ease, box-shadow 0.28s ease;
+}
+
+.album-edge-zone.right {
+  right: 22px;
+  border-radius: 0 7px 7px 0;
+  background: linear-gradient(to left, rgba(169, 121, 82, 0.04) 0%, transparent 100%);
+}
+
+.album-edge-zone.right:hover {
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.085) 0%, rgba(255, 255, 255, 0.22) 22%, transparent 100%);
+  box-shadow: inset -6px 0 16px -6px rgba(0, 0, 0, 0.16);
+}
+
+.album-edge-zone.left {
+  left: 22px;
+  border-radius: 7px 0 0 7px;
+  background: linear-gradient(to right, rgba(169, 121, 82, 0.04) 0%, transparent 100%);
+}
+
+.album-edge-zone.left:hover {
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.085) 0%, rgba(255, 255, 255, 0.22) 22%, transparent 100%);
+  box-shadow: inset 6px 0 16px -6px rgba(0, 0, 0, 0.16);
+}
+
+.album-edge-zone.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   8-STRIP CHAINED 3D CURVED PAPER LEAF (ZERO BLEED-THROUGH, PIXEL-LOCKED)
+   ========================================================================== */
+.album-flip-leaf {
+  position: absolute;
+  top: 15px !important;
+  bottom: 20px !important;
+  width: calc(50% - 34px) !important;
+  z-index: 40 !important;
+  pointer-events: none;
+  transform-style: preserve-3d !important;
+  display: none;
+  will-change: transform;
+}
+
+.album-flip-leaf.is-active-curved {
+  display: block;
+}
+
+.album-flip-leaf.dir-next {
+  right: 22px !important;
+  left: auto !important;
+  transform-origin: left center !important;
+}
+
+.album-flip-leaf.dir-prev {
+  left: 22px !important;
+  right: auto !important;
+  transform-origin: right center !important;
+}
+
+/* Recursive chained paper strips (8 strips = 12.5% each for silky-smooth curve) */
+.flip-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.album-flip-leaf.dir-next > .flip-strip {
+  left: 0;
+  width: 12.5%;
+  transform-origin: left center;
+}
+
+.album-flip-leaf.dir-next .flip-strip > .flip-strip {
+  left: 99.4%; /* micro-overlap eliminates any hairline seam */
+  width: 100%;
+  transform-origin: left center;
+}
+
+.album-flip-leaf.dir-prev > .flip-strip {
+  right: 0;
+  width: 12.5%;
+  transform-origin: right center;
+}
+
+.album-flip-leaf.dir-prev .flip-strip > .flip-strip {
+  right: 99.4%;
+  width: 100%;
+  transform-origin: right center;
+}
+
+/* Opaque front & back faces separated by 1.2px in Z to prevent bleed-through / Z-fighting */
+.flip-strip-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--album-paper);
+  opacity: 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-strip-face.front {
+  transform: translateZ(0.6px);
+}
+
+.flip-strip-face.back {
+  transform: rotateY(180deg) translateZ(0.6px);
+}
+
+.flip-strip-content {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--album-paper);
+}
+
+.flip-strip-shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.05s linear;
+}
+
+.album-interaction-hint {
+  text-align: center;
+  margin-top: 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+}
+
+.album-speed-select {
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border-tech);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#view-album:fullscreen {
+  background: var(--background);
+  padding: 20px 28px;
+  overflow-y: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .album-book-spread {
+    transform: none !important;
+  }
+  .album-flip-leaf,
+  .album-corner-peel,
+  .album-cast-shadow {
+    animation: none !important;
+    transition: opacity 0.15s ease !important;
+  }
+}
+
+body.reduced-motion .album-book-spread {
+  transform: none !important;
+}
+
+@media (max-width: 860px) {
+  .album-book-spread {
+    transform: none;
+    padding: 10px 12px 14px !important;
+  }
+  .book-stack-edge,
+  .book-bottom-edge {
+    display: none;
+  }
+  .album-corner-peel {
+    width: 48px;
+    height: 48px;
+  }
+}

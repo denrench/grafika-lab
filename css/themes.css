@@ -1,0 +1,697 @@
+/* ==========================================================================
+   GRAPHICA LAB — PURE WHITE LIGHT / PURE BLACK DARK × 4 ACCENT PALETTES
+   (css/themes.css)
+   Available Palettes (4):
+   1. digital-lavender (Цифровая лаванда) — default
+   2. neo-mint         (Нео-мята)
+   3. bordeaux         (Бордо)
+   4. navy             (Тёмно-синяя)
+
+   Light Mode Foundation (ALL palettes):
+   - Background / Pages / Cards: #FFFFFF
+   - Additional surfaces:        #F8F8F8
+   - Borders:                    #EAEAEA
+   - Primary text:               #222222
+   - Secondary text:             #777777
+
+   Dark Mode Foundation (ALL palettes):
+   - Background:                 #000000
+   - Secondary background:       #080808
+   - Cards:                      #101010
+   - Additional surfaces:        #171717
+   - Borders:                    #292929
+   - Primary text:               #FFFFFF
+   - Secondary text:             #B8B8B8
+   ========================================================================== */
+
+/* ==========================================================================
+   BASE PURE WHITE LIGHT MODE (COMMON TO ALL PALETTES)
+   ========================================================================== */
+:root,
+html[data-mode="light"],
+html:not([data-mode="dark"]) {
+  color-scheme: light;
+  --background: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-secondary: #F8F8F8;
+  --text-primary: #222222;
+  --text-secondary: #777777;
+  --text-muted: #999999;
+  --border: #EAEAEA;
+  --border-tech: #DCDCDC;
+  --surface-glass: rgba(255, 255, 255, 0.94);
+  --bg-main: #FFFFFF;
+  --bg-sec: #F8F8F8;
+  --bg-panel: #FFFFFF;
+  --bg-panel-hover: #F8F8F8;
+  --bg-warm-beige: #F8F8F8;
+  --bg-sand: #EAEAEA;
+  --hero-glow-a: transparent;
+  --hero-glow-b: transparent;
+  --grid-line: rgba(0, 0, 0, 0.035);
+  --grid-line-bold: rgba(0, 0, 0, 0.065);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.045);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.055);
+  --shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.085);
+  --album-paper: #FFFFFF;
+  --album-paper-alt: #F8F8F8;
+}
+
+/* ==========================================================================
+   0. OBSIDIAN GOLD (Obsidian CAD Pro — Чёрный, графит, белый и золото)
+   ========================================================================== */
+html[data-theme="obsidian-gold"][data-mode="light"],
+html[data-theme="obsidian-gold"]:not([data-mode="dark"]) {
+  --primary: #B8912A;
+  --primary-hover: #9A771F;
+  --deep-accent: #9A771F;
+  --accent: #D4AF37;
+  --accent-secondary: #B8912A;
+  --btn-primary-text: #FFFFFF;
+  --accent-cyan: #B8912A;
+  --accent-cyan-dim: rgba(212, 175, 55, 0.14);
+  --accent-cyan-border: rgba(184, 145, 42, 0.42);
+  --accent-orange: #D4AF37;
+  --accent-orange-dim: rgba(212, 175, 55, 0.18);
+  --object-light: rgba(212, 175, 55, 0.22);
+  --album-spine: rgba(184, 145, 42, 0.18);
+  --theme-primary: #B8912A;
+  --theme-secondary: #D4AF37;
+  --theme-tertiary: #F3D06B;
+  --theme-outline: rgba(184, 145, 42, 0.45);
+  --theme-decor: #D4AF37;
+  --theme-decor-soft: rgba(212, 175, 55, 0.14);
+  --theme-gradient-start: #F6E299;
+  --theme-gradient-end: #9A771F;
+  --theme-glow: rgba(212, 175, 55, 0.28);
+  --theme-interactive: #B8912A;
+  --theme-logo-bg-start: #14181F;
+  --theme-logo-bg-end: #090B0E;
+  --theme-logo-rim: rgba(212, 175, 55, 0.78);
+}
+
+html[data-theme="obsidian-gold"][data-mode="dark"] {
+  --background: #0B0D10;
+  --surface: #14181F;
+  --surface-secondary: #1B2029;
+  --bg-main: #0B0D10;
+  --bg-sec: #101319;
+  --bg-panel: #14181F;
+  --bg-panel-hover: #1B2029;
+  --bg-surface: #14181F;
+  --bg-canvas: #0E1116;
+  --border: #252B36;
+  --border-color: #252B36;
+  --border-tech: rgba(212, 175, 55, 0.24);
+  --surface-glass: rgba(15, 18, 24, 0.92);
+  --grid-line: rgba(212, 175, 55, 0.055);
+  --grid-line-bold: rgba(212, 175, 55, 0.11);
+  --primary: #D4AF37;
+  --primary-hover: #E5C158;
+  --deep-accent: #E5C158;
+  --accent: #D4AF37;
+  --accent-secondary: #F3D06B;
+  --btn-primary-text: #0B0D10;
+  --accent-cyan: #D4AF37;
+  --accent-cyan-dim: rgba(212, 175, 55, 0.15);
+  --accent-cyan-border: rgba(212, 175, 55, 0.45);
+  --accent-orange: #F3D06B;
+  --accent-orange-dim: rgba(243, 208, 107, 0.16);
+  --object-light: rgba(212, 175, 55, 0.22);
+  --album-spine: rgba(212, 175, 55, 0.22);
+  --theme-primary: #D4AF37;
+  --theme-secondary: #E5C158;
+  --theme-tertiary: #F3D06B;
+  --theme-outline: rgba(212, 175, 55, 0.48);
+  --theme-decor: #D4AF37;
+  --theme-decor-soft: rgba(212, 175, 55, 0.15);
+  --theme-gradient-start: #F6E299;
+  --theme-gradient-end: #B8912A;
+  --theme-glow: rgba(212, 175, 55, 0.34);
+  --theme-interactive: #D4AF37;
+  --theme-logo-bg-start: #171B22;
+  --theme-logo-bg-end: #090B0E;
+  --theme-logo-rim: rgba(212, 175, 55, 0.85);
+}
+
+/* ==========================================================================
+   1. DIGITAL LAVENDER (Цифровая лаванда) — ACCENTS ONLY
+   ========================================================================== */
+:root,
+html[data-theme="digital-lavender"][data-mode="light"],
+html[data-theme="digital-lavender"]:not([data-mode="dark"]) {
+  --primary: #A99AE8;
+  --primary-hover: #8170CE;
+  --deep-accent: #8170CE;
+  --accent: #A99AE8;
+  --accent-secondary: #8170CE;
+  --btn-primary-text: #FFFFFF;
+  --accent-cyan: #8170CE;
+  --accent-cyan-dim: rgba(129, 112, 206, 0.11);
+  --accent-cyan-border: rgba(129, 112, 206, 0.36);
+  --accent-orange: #A99AE8;
+  --accent-orange-dim: rgba(169, 154, 232, 0.18);
+  --object-light: rgba(169, 154, 232, 0.24);
+  --album-spine: rgba(129, 112, 206, 0.16);
+  /* Unified Theme Palette System (Purple / Digital Lavender) */
+  --theme-primary: #8170CE;
+  --theme-secondary: #A99AE8;
+  --theme-tertiary: #C4B5FD;
+  --theme-outline: rgba(129, 112, 206, 0.45);
+  --theme-decor: #9333EA;
+  --theme-decor-soft: rgba(147, 51, 234, 0.14);
+  --theme-gradient-start: #E9D5FF;
+  --theme-gradient-end: #6D28D9;
+  --theme-glow: rgba(147, 51, 234, 0.34);
+  --theme-interactive: #8170CE;
+  --theme-logo-bg-start: #120926;
+  --theme-logo-bg-end: #07050E;
+  --theme-logo-rim: rgba(192, 132, 252, 0.72);
+}
+
+html[data-theme="digital-lavender"][data-mode="dark"] {
+  --primary: #B6A8F4;
+  --primary-hover: #CDC3FA;
+  --deep-accent: #A99AE8;
+  --accent: #B6A8F4;
+  --accent-secondary: #CDC3FA;
+  --btn-primary-text: #000000;
+  --border-tech: #37314E;
+  --accent-cyan: #B6A8F4;
+  --accent-cyan-dim: rgba(169, 154, 232, 0.17);
+  --accent-cyan-border: rgba(182, 168, 244, 0.44);
+  --accent-orange: #A99AE8;
+  --accent-orange-dim: rgba(169, 154, 232, 0.18);
+  --grid-line: rgba(182, 168, 244, 0.065);
+  --grid-line-bold: rgba(182, 168, 244, 0.13);
+  --object-light: rgba(182, 168, 244, 0.22);
+  --hero-glow-a: rgba(169, 154, 232, 0.14);
+  --hero-glow-b: rgba(129, 112, 206, 0.08);
+  --album-spine: rgba(182, 168, 244, 0.24);
+  /* Unified Theme Palette System (Purple / Digital Lavender Dark) */
+  --theme-primary: #B6A8F4;
+  --theme-secondary: #A99AE8;
+  --theme-tertiary: #E9D5FF;
+  --theme-outline: rgba(182, 168, 244, 0.50);
+  --theme-decor: #C084FC;
+  --theme-decor-soft: rgba(192, 132, 252, 0.18);
+  --theme-gradient-start: #F3E8FF;
+  --theme-gradient-end: #7C3AED;
+  --theme-glow: rgba(192, 132, 252, 0.48);
+  --theme-interactive: #CDC3FA;
+  --theme-logo-bg-start: #150B2E;
+  --theme-logo-bg-end: #07050E;
+  --theme-logo-rim: rgba(192, 132, 252, 0.78);
+}
+
+/* ==========================================================================
+   2. NEO MINT (Нео-мята) — ACCENTS ONLY
+   ========================================================================== */
+html[data-theme="neo-mint"][data-mode="light"],
+html[data-theme="neo-mint"]:not([data-mode="dark"]) {
+  --primary: #91C8B0;
+  --primary-hover: #4F9D80;
+  --deep-accent: #4F9D80;
+  --accent: #91C8B0;
+  --accent-secondary: #4F9D80;
+  --btn-primary-text: #FFFFFF;
+  --accent-cyan: #4F9D80;
+  --accent-cyan-dim: rgba(79, 157, 128, 0.12);
+  --accent-cyan-border: rgba(79, 157, 128, 0.36);
+  --accent-orange: #6FB599;
+  --accent-orange-dim: rgba(145, 200, 176, 0.20);
+  --object-light: rgba(145, 200, 176, 0.26);
+  --album-spine: rgba(79, 157, 128, 0.16);
+  /* Unified Theme Palette System (Green / Neo Mint) */
+  --theme-primary: #4F9D80;
+  --theme-secondary: #91C8B0;
+  --theme-tertiary: #6EE7B7;
+  --theme-outline: rgba(79, 157, 128, 0.45);
+  --theme-decor: #10B981;
+  --theme-decor-soft: rgba(16, 185, 129, 0.14);
+  --theme-gradient-start: #D1FAE5;
+  --theme-gradient-end: #047857;
+  --theme-glow: rgba(16, 185, 129, 0.34);
+  --theme-interactive: #4F9D80;
+  --theme-logo-bg-start: #06241B;
+  --theme-logo-bg-end: #03120D;
+  --theme-logo-rim: rgba(110, 231, 183, 0.68);
+}
+
+html[data-theme="neo-mint"][data-mode="dark"] {
+  --primary: #91C8B0;
+  --primary-hover: #ADDAC6;
+  --deep-accent: #6CC09E;
+  --accent: #91C8B0;
+  --accent-secondary: #6CC09E;
+  --btn-primary-text: #000000;
+  --border-tech: #2B3F36;
+  --accent-cyan: #7FD1B0;
+  --accent-cyan-dim: rgba(127, 209, 176, 0.16);
+  --accent-cyan-border: rgba(127, 209, 176, 0.44);
+  --accent-orange: #91C8B0;
+  --accent-orange-dim: rgba(145, 200, 176, 0.18);
+  --grid-line: rgba(127, 209, 176, 0.065);
+  --grid-line-bold: rgba(127, 209, 176, 0.13);
+  --object-light: rgba(127, 209, 176, 0.22);
+  --hero-glow-a: rgba(145, 200, 176, 0.14);
+  --hero-glow-b: rgba(79, 157, 128, 0.09);
+  --album-spine: rgba(127, 209, 176, 0.24);
+  /* Unified Theme Palette System (Green / Neo Mint Dark) */
+  --theme-primary: #7FD1B0;
+  --theme-secondary: #91C8B0;
+  --theme-tertiary: #A7F3D0;
+  --theme-outline: rgba(127, 209, 176, 0.50);
+  --theme-decor: #34D399;
+  --theme-decor-soft: rgba(52, 211, 153, 0.18);
+  --theme-gradient-start: #ECFDF5;
+  --theme-gradient-end: #059669;
+  --theme-glow: rgba(52, 211, 153, 0.44);
+  --theme-interactive: #ADDAC6;
+  --theme-logo-bg-start: #072A1F;
+  --theme-logo-bg-end: #03120D;
+  --theme-logo-rim: rgba(110, 231, 183, 0.74);
+}
+
+/* ==========================================================================
+   3. BORDEAUX (Бордо: #6B122E / #A97582 / #481426) — ACCENTS ONLY
+   ========================================================================== */
+html[data-theme="bordeaux"][data-mode="light"],
+html[data-theme="bordeaux"]:not([data-mode="dark"]) {
+  --primary: #A97582;
+  --primary-hover: #481426;
+  --deep-accent: #6B122E;
+  --accent: #6B122E;
+  --accent-secondary: #A97582;
+  --btn-primary-text: #FFFFFF;
+  --accent-cyan: #6B122E;
+  --accent-cyan-dim: rgba(107, 18, 46, 0.10);
+  --accent-cyan-border: rgba(107, 18, 46, 0.34);
+  --accent-orange: #A97582;
+  --accent-orange-dim: rgba(169, 117, 130, 0.18);
+  --object-light: rgba(169, 117, 130, 0.24);
+  --album-spine: rgba(107, 18, 46, 0.16);
+  /* Unified Theme Palette System (Pink / Rose Bordeaux) */
+  --theme-primary: #9D2449;
+  --theme-secondary: #D47A95;
+  --theme-tertiary: #F9A8D4;
+  --theme-outline: rgba(157, 36, 73, 0.44);
+  --theme-decor: #DB2777;
+  --theme-decor-soft: rgba(219, 39, 119, 0.13);
+  --theme-gradient-start: #FCE7F3;
+  --theme-gradient-end: #831843;
+  --theme-glow: rgba(219, 39, 119, 0.32);
+  --theme-interactive: #6B122E;
+  --theme-logo-bg-start: #290816;
+  --theme-logo-bg-end: #12030A;
+  --theme-logo-rim: rgba(244, 114, 182, 0.68);
+}
+
+html[data-theme="bordeaux"][data-mode="dark"] {
+  --primary: #A97582;
+  --primary-hover: #C88C9B;
+  --deep-accent: #B33A5E;
+  --accent: #A97582;
+  --accent-secondary: #D499A8;
+  --btn-primary-text: #FFFFFF;
+  --border-tech: #481426;
+  --accent-cyan: #C88C9B;
+  --accent-cyan-dim: rgba(107, 18, 46, 0.28);
+  --accent-cyan-border: rgba(169, 117, 130, 0.48);
+  --accent-orange: #A97582;
+  --accent-orange-dim: rgba(169, 117, 130, 0.22);
+  --grid-line: rgba(169, 117, 130, 0.065);
+  --grid-line-bold: rgba(107, 18, 46, 0.22);
+  --object-light: rgba(169, 117, 130, 0.22);
+  --hero-glow-a: rgba(107, 18, 46, 0.26);
+  --hero-glow-b: rgba(169, 117, 130, 0.12);
+  --album-spine: rgba(169, 117, 130, 0.26);
+  /* Unified Theme Palette System (Pink / Rose Bordeaux Dark) */
+  --theme-primary: #E57EA3;
+  --theme-secondary: #C88C9B;
+  --theme-tertiary: #FBCFE8;
+  --theme-outline: rgba(229, 126, 163, 0.50);
+  --theme-decor: #F472B6;
+  --theme-decor-soft: rgba(244, 114, 182, 0.18);
+  --theme-gradient-start: #FDF2F8;
+  --theme-gradient-end: #9D174D;
+  --theme-glow: rgba(244, 114, 182, 0.44);
+  --theme-interactive: #F472B6;
+  --theme-logo-bg-start: #2D0918;
+  --theme-logo-bg-end: #12030A;
+  --theme-logo-rim: rgba(244, 114, 182, 0.74);
+}
+
+/* ==========================================================================
+   4. NAVY (Тёмно-синяя: #1B263E / #A7A7B9 / #E7E1D8) — ACCENTS ONLY
+   ========================================================================== */
+html[data-theme="navy"][data-mode="light"],
+html[data-theme="navy"]:not([data-mode="dark"]) {
+  --primary: #4B5B7D;
+  --primary-hover: #1B263E;
+  --deep-accent: #1B263E;
+  --accent: #1B263E;
+  --accent-secondary: #75798E;
+  --btn-primary-text: #FFFFFF;
+  --accent-cyan: #1B263E;
+  --accent-cyan-dim: rgba(27, 38, 62, 0.10);
+  --accent-cyan-border: rgba(27, 38, 62, 0.34);
+  --accent-orange: #75798E;
+  --accent-orange-dim: rgba(167, 167, 185, 0.22);
+  --object-light: rgba(167, 167, 185, 0.28);
+  --album-spine: rgba(27, 38, 62, 0.16);
+  /* Unified Theme Palette System (Blue / Navy) */
+  --theme-primary: #2563EB;
+  --theme-secondary: #60A5FA;
+  --theme-tertiary: #93C5FD;
+  --theme-outline: rgba(37, 99, 235, 0.42);
+  --theme-decor: #0284C7;
+  --theme-decor-soft: rgba(2, 132, 199, 0.13);
+  --theme-gradient-start: #DBEAFE;
+  --theme-gradient-end: #1E3A8A;
+  --theme-glow: rgba(37, 99, 235, 0.32);
+  --theme-interactive: #1B263E;
+  --theme-logo-bg-start: #07152B;
+  --theme-logo-bg-end: #030914;
+  --theme-logo-rim: rgba(96, 165, 250, 0.68);
+}
+
+html[data-theme="navy"][data-mode="dark"] {
+  --primary: #A7A7B9;
+  --primary-hover: #E7E1D8;
+  --deep-accent: #5D78B0;
+  --accent: #A7A7B9;
+  --accent-secondary: #E7E1D8;
+  --btn-primary-text: #FFFFFF;
+  --border-tech: #2D384F;
+  --accent-cyan: #C2C5D8;
+  --accent-cyan-dim: rgba(93, 120, 176, 0.20);
+  --accent-cyan-border: rgba(167, 167, 185, 0.44);
+  --accent-orange: #E7E1D8;
+  --accent-orange-dim: rgba(231, 225, 216, 0.16);
+  --grid-line: rgba(167, 167, 185, 0.065);
+  --grid-line-bold: rgba(93, 120, 176, 0.16);
+  --object-light: rgba(167, 167, 185, 0.20);
+  --hero-glow-a: rgba(27, 38, 62, 0.32);
+  --hero-glow-b: rgba(167, 167, 185, 0.10);
+  --album-spine: rgba(167, 167, 185, 0.24);
+  /* Unified Theme Palette System (Blue / Navy Dark) */
+  --theme-primary: #60A5FA;
+  --theme-secondary: #93C5FD;
+  --theme-tertiary: #DBEAFE;
+  --theme-outline: rgba(96, 165, 250, 0.48);
+  --theme-decor: #38BDF8;
+  --theme-decor-soft: rgba(56, 189, 248, 0.18);
+  --theme-gradient-start: #EFF6FF;
+  --theme-gradient-end: #1D4ED8;
+  --theme-glow: rgba(56, 189, 248, 0.44);
+  --theme-interactive: #93C5FD;
+  --theme-logo-bg-start: #081833;
+  --theme-logo-bg-end: #030914;
+  --theme-logo-rim: rgba(96, 165, 250, 0.74);
+}
+
+/* ==========================================================================
+   PURE WHITE LIGHT MODE SURFACE ENFORCEMENT (NO TINTED BACKGROUNDS)
+   ========================================================================== */
+html[data-mode="light"] body,
+html:not([data-mode="dark"]) body {
+  background-color: #FFFFFF !important;
+  color: #222222;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px) !important;
+  background-size: 48px 48px !important;
+}
+
+html[data-mode="light"] .auth-gateway,
+html:not([data-mode="dark"]) .auth-gateway {
+  background-color: #FFFFFF !important;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px) !important;
+  background-size: 48px 48px !important;
+}
+
+html[data-mode="light"] .auth-gateway.auth-gateway-minimal,
+html:not([data-mode="dark"]) .auth-gateway.auth-gateway-minimal {
+  background-color: #FFFFFF !important;
+  background-image: none !important;
+}
+
+html[data-mode="dark"] .auth-gateway.auth-gateway-minimal {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+
+html[data-mode="light"] .cabinet-hero-card,
+html[data-mode="light"] .auth-form-card,
+html[data-mode="light"] .role-card,
+html[data-mode="light"] .gl-editorial-hero,
+html[data-mode="light"] .dash-card,
+html[data-mode="light"] .cab-feature-card,
+html[data-mode="light"] .edu-lesson-card,
+html[data-mode="light"] .tb-chapter-card,
+html[data-mode="light"] .figure-card,
+html[data-mode="light"] .store-card,
+html[data-mode="light"] .prac-topic-card,
+html[data-mode="light"] .prac-task-card,
+html[data-mode="light"] .theme-preview-card,
+html:not([data-mode="dark"]) .cabinet-hero-card,
+html:not([data-mode="dark"]) .auth-form-card,
+html:not([data-mode="dark"]) .role-card,
+html:not([data-mode="dark"]) .gl-editorial-hero,
+html:not([data-mode="dark"]) .dash-card,
+html:not([data-mode="dark"]) .cab-feature-card {
+  background: #FFFFFF !important;
+  border-color: #EAEAEA !important;
+}
+
+html[data-mode="light"] .sho-pill-metric,
+html[data-mode="light"] .gl-cab-3d-pod,
+html[data-mode="light"] .gl-hero-viewport-card,
+html[data-mode="light"] .prac-match-row,
+html[data-mode="light"] .prac-check-item,
+html[data-mode="light"] .prac-saved-report,
+html:not([data-mode="dark"]) .sho-pill-metric,
+html:not([data-mode="dark"]) .gl-cab-3d-pod,
+html:not([data-mode="dark"]) .gl-hero-viewport-card {
+  background: #F8F8F8 !important;
+  border-color: #EAEAEA !important;
+}
+
+/* ==========================================================================
+   PURE BLACK DARK MODE FOUNDATION (COMMON TO ALL 4 PALETTES)
+   ========================================================================== */
+html[data-mode="dark"] {
+  color-scheme: dark;
+  --background: #000000;
+  --surface: #101010;
+  --surface-secondary: #171717;
+  --text-primary: #FFFFFF;
+  --text-secondary: #B8B8B8;
+  --text-muted: #777777;
+  --border: #292929;
+  --surface-glass: rgba(8, 8, 8, 0.92);
+  --bg-main: #000000;
+  --bg-sec: #080808;
+  --bg-panel: #101010;
+  --bg-panel-hover: #171717;
+  --bg-warm-beige: #171717;
+  --bg-sand: #1F1F1F;
+  --shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  --shadow-card: 0 18px 44px rgba(0, 0, 0, 0.65);
+  --shadow-hover: 0 22px 48px rgba(0, 0, 0, 0.72);
+  --accent-green: #75CDB2;
+  --accent-red: #E88682;
+  --album-paper: #0E0E0E;
+  --album-paper-alt: #151515;
+}
+
+html[data-mode="dark"] body {
+  background-color: #000000;
+  color: #FFFFFF;
+}
+
+html[data-mode="dark"] .cabinet-hero-card,
+html[data-mode="dark"] .auth-form-card,
+html[data-mode="dark"] .role-card,
+html[data-mode="dark"] .gl-editorial-hero {
+  background: linear-gradient(155deg, #101010 0%, #080808 100%) !important;
+  border-color: #292929 !important;
+}
+
+html[data-mode="light"] .role-card.auth-minimal-role-card.is-selected,
+html:not([data-mode="dark"]) .role-card.auth-minimal-role-card.is-selected,
+html[data-mode="dark"] .role-card.auth-minimal-role-card.is-selected {
+  border-color: var(--deep-accent) !important;
+}
+
+html[data-mode="dark"] .dash-card,
+html[data-mode="dark"] .cab-feature-card,
+html[data-mode="dark"] .edu-lesson-card,
+html[data-mode="dark"] .tb-chapter-card,
+html[data-mode="dark"] .figure-card,
+html[data-mode="dark"] .store-card,
+html[data-mode="dark"] .prac-topic-card,
+html[data-mode="dark"] .prac-task-card,
+html[data-mode="dark"] .theme-preview-card {
+  background: #101010;
+  border-color: #292929;
+}
+
+html[data-mode="dark"] .sho-pill-metric,
+html[data-mode="dark"] .gl-cab-3d-pod,
+html[data-mode="dark"] .gl-hero-viewport-card,
+html[data-mode="dark"] .prac-match-row,
+html[data-mode="dark"] .prac-check-item,
+html[data-mode="dark"] .prac-saved-report {
+  background: #171717 !important;
+  border-color: #292929 !important;
+}
+
+html[data-mode="dark"] button:disabled,
+html[data-mode="dark"] .mono-muted {
+  color: #777777;
+}
+
+html[data-mode="dark"] input,
+html[data-mode="dark"] select,
+html[data-mode="dark"] textarea {
+  background-color: #080808;
+  color: #FFFFFF;
+  border-color: #292929;
+}
+
+html[data-mode="dark"] input::placeholder,
+html[data-mode="dark"] textarea::placeholder {
+  color: #B8B8B8;
+  opacity: 0.65;
+}
+
+html[data-mode="dark"] input:focus,
+html[data-mode="dark"] select:focus,
+html[data-mode="dark"] textarea:focus {
+  background-color: #101010;
+  border-color: var(--deep-accent);
+  box-shadow: 0 0 0 3px var(--accent-cyan-dim);
+}
+
+html[data-mode="dark"] .theme-dropdown-menu,
+html[data-mode="dark"] .modal-card,
+html[data-mode="dark"] .toast-msg {
+  background: #101010;
+  border-color: #292929;
+  color: #FFFFFF;
+}
+
+html[data-mode="dark"] .theme-option-item:hover,
+html[data-mode="dark"] .theme-option-item.active {
+  background: #171717;
+}
+
+html[data-mode="dark"] .grades-table th {
+  background: #171717;
+  color: #FFFFFF;
+  border-color: #292929;
+}
+
+html[data-mode="dark"] .grades-table td {
+  border-color: #292929;
+  color: #FFFFFF;
+}
+
+html[data-mode="dark"] .grades-table tr:hover td {
+  background: var(--accent-cyan-dim);
+}
+
+html[data-mode="dark"] .modal-backdrop {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+html[data-mode="dark"] .textbook-sidebar,
+html[data-mode="dark"] .textbook-article-card {
+  background: #101010;
+  border-color: #292929;
+}
+
+html[data-mode="dark"] .system-pill {
+  background: #171717;
+  border-color: #292929;
+  color: var(--accent-secondary);
+}
+
+html[data-mode="dark"] .pulse-dot {
+  background: var(--accent-secondary);
+  box-shadow: 0 0 10px var(--accent-cyan-border);
+}
+
+/* ==========================================================================
+   TOPBAR MODE TOGGLE BUTTON (SUN / MOON) & MODAL SCROLL
+   ========================================================================== */
+.theme-controls-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.color-mode-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+
+.color-mode-toggle-btn:hover {
+  border-color: var(--deep-accent);
+  background: var(--accent-cyan-dim);
+  color: var(--deep-accent);
+  transform: translateY(-1px);
+}
+
+.color-mode-toggle-btn .mode-icon-sun,
+.color-mode-toggle-btn .mode-icon-moon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html[data-mode="light"] .color-mode-toggle-btn:not(.auth-mode-toggle-btn) .mode-icon-moon,
+html:not([data-mode="dark"]) .color-mode-toggle-btn:not(.auth-mode-toggle-btn) .mode-icon-moon {
+  display: none;
+}
+
+html[data-mode="dark"] .color-mode-toggle-btn:not(.auth-mode-toggle-btn) .mode-icon-sun {
+  display: none;
+}
+
+.theme-dropdown-menu {
+  max-height: 76vh;
+  overflow-y: auto;
+}
+
+.modal-card {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+@media (max-width: 720px) {
+  .color-mode-toggle-btn .mode-label-text {
+    display: none;
+  }
+  .color-mode-toggle-btn {
+    padding: 0 9px;
+  }
+}

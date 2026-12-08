@@ -3,12 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Графика LAB — Интерактивная лаборатория инженерной графики</title>
+  <title>GRAFIX LAB — 3D-платформа инженерной графики</title>
+  <meta name="description" content="GRAFIX LAB — интерактивная 3D-платформа инженерной графики, ортогональных проекций, практики и управления учебными группами." />
+  <meta property="og:title" content="GRAFIX LAB — 3D-платформа инженерной графики" />
+  <meta property="og:description" content="GRAFIX LAB: 3D-лаборатория проекций, учебник, практика, 3D-альбом чертежей и кабинет преподавателя." />
+  <meta property="og:image" content="og-grafix-lab.svg" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    (function(){
+      try {
+        var mig = localStorage.getItem('grafika_obsidian_default_v1');
+        if (!mig) {
+          localStorage.setItem('selectedColorTheme', 'obsidian-gold');
+          localStorage.setItem('colorMode', 'dark');
+          localStorage.setItem('grafika_obsidian_default_v1', '1');
+        }
+        var t = localStorage.getItem('selectedColorTheme') || localStorage.getItem('grafika_theme_v2') || 'obsidian-gold';
+        var m = localStorage.getItem('colorMode') || 'dark';
+        var valid = {'obsidian-gold':1,'digital-lavender':1,'neo-mint':1,'bordeaux':1,'navy':1};
+        var map = {'pink-graphite':'digital-lavender','fresh-sage':'neo-mint'};
+        t = map[t] || t;
+        if (!valid[t]) t = 'obsidian-gold';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.setAttribute('data-mode', m === 'light' ? 'light' : 'dark');
+      } catch(e){}
+    })();
+  </script>
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/upgrade.css" />
+  <link rel="stylesheet" href="css/identity.css" />
+  <link rel="stylesheet" href="css/redesign.css?v=20261208-guestbar" />
+  <link rel="stylesheet" href="css/album3d.css" />
+  <link rel="stylesheet" href="css/themes.css?v=20261204-obsidian" />
 </head>
 <body>
   <!-- ==========================================
@@ -23,14 +52,37 @@
       <span class="corner br"></span>
     </div>
     <div class="boot-content">
-      <div class="boot-header-tag">ГРАФИКА LAB // CAD ATELIER v5.0</div>
+      <div class="boot-header-tag">GRAFIX LAB // 3D GRAPHICS STUDIO</div>
+      <div class="zag-boot-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="64" height="64">
+          <defs>
+            <linearGradient id="gfxBootBg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:var(--theme-logo-bg-start)"/>
+              <stop offset="100%" style="stop-color:var(--theme-logo-bg-end)"/>
+            </linearGradient>
+            <linearGradient id="gfxBootStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:var(--theme-gradient-start)"/>
+              <stop offset="45%" style="stop-color:var(--theme-primary)"/>
+              <stop offset="100%" style="stop-color:var(--theme-gradient-end)"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#gfxBootBg)" stroke="var(--theme-logo-rim)" stroke-width="1.8"/>
+          <path d="M16,22 H48 M16,32 H48 M16,42 H48 M22,16 V48 M32,16 V48 M42,16 V48" stroke="var(--theme-decor)" stroke-opacity="0.20" stroke-width="0.9"/>
+          <path d="M43,21 H25 C20.5,21 17,24.5 17,29 V35 C17,39.5 20.5,43 25,43 H41 C44.5,43 47,40.5 47,37 V32 H33" fill="none" stroke="url(#gfxBootStroke)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect class="zag-spark" x="44" y="13" width="5.5" height="5.5" rx="1.4" fill="var(--theme-decor)"/>
+          <rect x="51" y="19" width="3.8" height="3.8" rx="1" fill="var(--theme-tertiary)"/>
+          <rect x="38.5" y="11" width="3.4" height="3.4" rx="0.9" fill="var(--theme-primary)"/>
+        </svg>
+      </div>
+      <div class="zag-boot-wordmark">GRAFIX LAB</div>
+      <div class="zag-boot-slogan">ПРОСТРАНСТВО ТОЧНОЙ ГРАФИКИ</div>
       <div class="boot-canvas-wrap">
-        <canvas id="boot-canvas" width="380" height="260"></canvas>
+        <canvas id="boot-canvas" width="380" height="220"></canvas>
       </div>
       <div class="boot-status-lines" id="boot-status-lines">
-        <div class="boot-line active" id="boot-line-1">&gt; ПОДГОТОВКА ЧЕРТЁЖНОЙ СЕТКИ И ОСЕЙ X, Y, Z...</div>
-        <div class="boot-line" id="boot-line-2">&gt; ЗАГРУЗКА 3D-МОДЕЛЕЙ И ПРОЕКЦИОННОГО АППАРАТА...</div>
-        <div class="boot-line" id="boot-line-3">&gt; ОТКРЫТИЕ ОБРАЗОВАТЕЛЬНОЙ СТУДИИ [ГОСТ 2.305]...</div>
+        <div class="boot-line active" id="boot-line-1">&gt; ИНИЦИАЛИЗАЦИЯ ПРОСТРАНСТВА GRAFIX LAB...</div>
+        <div class="boot-line" id="boot-line-2">&gt; ЗАГРУЗКА 3D-МОДУЛЕЙ, ПРАКТИКИ И АЛЬБОМА...</div>
+        <div class="boot-line" id="boot-line-3">&gt; ГОТОВО К РАБОТЕ — GRAFIX LAB 3D STUDIO...</div>
       </div>
       <div class="boot-progress-wrap">
         <div class="boot-progress-meta">
@@ -46,300 +98,513 @@
   </div>
 
   <!-- ==========================================
-       WELCOME & ROLE REGISTRATION GATEWAY
-       (SHOWN FIRST BEFORE ENTERING PLATFORM)
+       AUTH & REGISTRATION GATEWAY
+       (THEME PALETTES + LIGHT/DARK MODE + CLEAN LOGIN/REG)
        ========================================== -->
-  <div id="auth-gateway" class="auth-gateway">
-    <div class="auth-bg-decor">
-      <div class="auth-circle c1"></div>
-      <div class="auth-circle c2"></div>
+  <div id="auth-gateway" class="auth-gateway auth-gateway-minimal">
+    <!-- Subtle Brand Architectural Accents (Theme-driven, non-intrusive) -->
+    <div class="auth-ambient-decor" aria-hidden="true">
+      <svg class="auth-decor-geo auth-decor-tl" viewBox="0 0 180 180" fill="none">
+        <polygon points="90,14 160,54 160,126 90,166 20,126 20,54" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 5"/>
+        <polyline points="20,54 90,94 160,54" stroke="currentColor" stroke-width="1"/>
+        <line x1="90" y1="94" x2="90" y2="166" stroke="currentColor" stroke-width="1"/>
+        <circle cx="90" cy="94" r="3" fill="currentColor"/>
+      </svg>
+      <svg class="auth-decor-geo auth-decor-br" viewBox="0 0 180 180" fill="none">
+        <circle cx="90" cy="90" r="68" stroke="currentColor" stroke-width="1" stroke-dasharray="5 6"/>
+        <polygon points="90,34 138,62 138,118 90,146 42,118 42,62" stroke="currentColor" stroke-width="1.1"/>
+        <line x1="22" y1="90" x2="158" y2="90" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.6"/>
+        <line x1="90" y1="22" x2="90" y2="158" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.6"/>
+      </svg>
     </div>
 
-    <!-- Top Part of Welcome Page -->
-    <header class="auth-topbar">
+    <!-- Compact Topbar: Brand + Navigation + Color Palettes + Light/Dark Switch -->
+    <header class="auth-topbar auth-topbar-minimal">
       <div class="auth-brand">
-        <div class="logo-cube-icon">
-          <svg viewBox="0 0 32 32" width="28" height="28">
-            <polygon points="16,2 29,9.5 29,24.5 16,30 3,24.5 3,9.5" fill="rgba(214,191,168,0.28)" stroke="#8A6246" stroke-width="1.8"/>
-            <polyline points="3,9.5 16,17 29,9.5" fill="none" stroke="#8A6246" stroke-width="1.5"/>
-            <line x1="16" y1="17" x2="16" y2="30" stroke="#8A6246" stroke-width="1.5"/>
-            <circle cx="16" cy="17" r="2.4" fill="#BD8D65"/>
+        <div class="logo-cube-icon zag-logo-mark">
+          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+            <defs>
+              <linearGradient id="gfxAuthBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:var(--theme-logo-bg-start)"/>
+                <stop offset="100%" style="stop-color:var(--theme-logo-bg-end)"/>
+              </linearGradient>
+              <linearGradient id="gfxAuthStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:var(--theme-gradient-start)"/>
+                <stop offset="45%" style="stop-color:var(--theme-primary)"/>
+                <stop offset="100%" style="stop-color:var(--theme-gradient-end)"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#gfxAuthBg)" stroke="var(--theme-logo-rim)" stroke-width="1.8"/>
+            <path d="M16,22 H48 M16,32 H48 M16,42 H48 M22,16 V48 M32,16 V48 M42,16 V48" stroke="var(--theme-decor)" stroke-opacity="0.20" stroke-width="0.9"/>
+            <path d="M43,21 H25 C20.5,21 17,24.5 17,29 V35 C17,39.5 20.5,43 25,43 H41 C44.5,43 47,40.5 47,37 V32 H33" fill="none" stroke="url(#gfxAuthStroke)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="44" y="13" width="5.5" height="5.5" rx="1.4" fill="var(--theme-decor)"/>
+            <rect x="51" y="19" width="3.8" height="3.8" rx="1" fill="var(--theme-tertiary)"/>
+            <rect x="38.5" y="11" width="3.4" height="3.4" rx="0.9" fill="var(--theme-primary)"/>
           </svg>
         </div>
         <div class="brand-text">
-          <span class="brand-title">Графика <span class="accent-cyan">LAB</span></span>
-          <span class="brand-sub">ИНТЕРАКТИВНАЯ ЛАБОРАТОРИЯ ИНЖЕНЕРНОЙ ГРАФИКИ</span>
+          <span class="brand-title zag-wordmark">GRAFIX <span class="accent-cyan">LAB</span></span>
         </div>
       </div>
 
-      <div class="auth-top-links">
-        <!-- Theme Selector in Auth Topbar -->
-        <div class="theme-switcher-wrap">
-          <button class="theme-menu-trigger" data-target-menu="auth-theme-menu" title="Сменить цветовую атмосферу (LIGHT MODE / ATMOSPHERE)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="5"/>
-              <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-              <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-            </svg>
-            <span>THEME: <strong class="current-theme-label">Warm Paper</strong></span>
+      <nav class="auth-top-links auth-minimal-nav" aria-label="Навигация авторизации">
+        <button type="button" class="auth-nav-link active" id="btn-topbar-login">Вход</button>
+        <button type="button" class="auth-nav-link" id="btn-topbar-register">Регистрация</button>
+        <button type="button" class="auth-nav-link" id="auth-help-btn">Помощь</button>
+        <button type="button" class="auth-nav-link" id="auth-about-btn">О проекте</button>
+        <button type="button" class="auth-guest-top-btn" id="btn-guest-enter-site">
+          <span>Перейти на сайт</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </nav>
+
+      <!-- Appearance & Language Controls: 1) Language Dropdown, 2) Color Palettes, 3) Light / Dark Mode -->
+      <div class="theme-controls-pair auth-theme-controls">
+        <div class="lang-dropdown-wrap" data-lang-dropdown>
+          <button type="button" class="lang-menu-trigger" id="auth-lang-trigger" aria-haspopup="menu" aria-expanded="false" title="Выбрать язык">
+            <span class="lang-trigger-flag" aria-hidden="true">🇷🇺</span>
+            <span class="lang-trigger-name">Русский</span>
+            <span class="lang-trigger-caret" aria-hidden="true">▾</span>
           </button>
-          <div class="theme-dropdown-menu" id="auth-theme-menu">
-            <div class="theme-menu-header">LIGHT MODE // ATMOSPHERE</div>
-            <button class="theme-option-item" data-theme-pick="arctic" role="menuitemradio">
+          <div class="lang-dropdown-menu" id="auth-lang-menu" role="menu" aria-label="Выбор языка">
+            <button type="button" class="lang-option-item active" data-lang="ru" role="menuitemradio" aria-checked="true">
+              <span class="lang-opt-flag" aria-hidden="true">🇷🇺</span>
+              <span class="lang-opt-label">Русский</span>
+              <span class="lang-opt-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="lang-option-item" data-lang="kz" role="menuitemradio" aria-checked="false">
+              <span class="lang-opt-flag" aria-hidden="true">🇰🇿</span>
+              <span class="lang-opt-label">Қазақша</span>
+              <span class="lang-opt-check" aria-hidden="true">✓</span>
+            </button>
+            <button type="button" class="lang-option-item" data-lang="en" role="menuitemradio" aria-checked="false">
+              <span class="lang-opt-flag" aria-hidden="true">🇬🇧</span>
+              <span class="lang-opt-label">English</span>
+              <span class="lang-opt-check" aria-hidden="true">✓</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="theme-switcher-wrap">
+          <button type="button" class="theme-menu-trigger" id="auth-theme-trigger" data-target-menu="auth-theme-menu" aria-haspopup="menu" title="Выбрать цветовую палитру">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+            </svg>
+            <span class="auth-theme-trigger-text">Тема: <strong class="current-theme-label">Digital Lavender</strong></span>
+          </button>
+          <div class="theme-dropdown-menu auth-theme-dropdown" id="auth-theme-menu" role="menu" aria-label="Цветовые палитры">
+            <div class="theme-menu-header">ЦВЕТОВЫЕ ПАЛИТРЫ // 4 ТЕМЫ</div>
+            <button type="button" class="theme-option-item active" data-theme-pick="digital-lavender" role="menuitemradio">
               <span class="theme-radio-dot"></span>
               <div class="theme-opt-info">
-                <span class="theme-opt-title">Arctic <small>Арктика</small></span>
-                <span class="theme-opt-sub">Морозное стекло и северный свет</span>
+                <span class="theme-opt-title">Digital Lavender <small>Лаванда</small></span>
+                <span class="theme-opt-sub">Современные лавандовые акценты</span>
               </div>
               <div class="theme-mini-palette">
-                <i style="background:#F4F8FA"></i><i style="background:#EAF1F5"></i><i style="background:#B8D2DF"></i><i style="background:#7F9EAF"></i>
+                <i style="background:#FFFFFF"></i><i style="background:#A99AE8"></i><i style="background:#8170CE"></i>
               </div>
             </button>
-            <button class="theme-option-item" data-theme-pick="pink-graphite" role="menuitemradio">
+            <button type="button" class="theme-option-item" data-theme-pick="neo-mint" role="menuitemradio">
               <span class="theme-radio-dot"></span>
               <div class="theme-opt-info">
-                <span class="theme-opt-title">Pink Graphite <small>Пудровый розовый</small></span>
-                <span class="theme-opt-sub">Пудровый розовый и нежность</span>
+                <span class="theme-opt-title">Neo Mint <small>Нео-мята</small></span>
+                <span class="theme-opt-sub">Свежие мятные инженерные акценты</span>
               </div>
               <div class="theme-mini-palette">
-                <i style="background:#FAF5F7"></i><i style="background:#F2E7EC"></i><i style="background:#DCC1CF"></i><i style="background:#AC899D"></i>
+                <i style="background:#FFFFFF"></i><i style="background:#91C8B0"></i><i style="background:#4F9D80"></i>
               </div>
             </button>
-            <button class="theme-option-item" data-theme-pick="fresh-sage" role="menuitemradio">
+            <button type="button" class="theme-option-item" data-theme-pick="bordeaux" role="menuitemradio">
               <span class="theme-radio-dot"></span>
               <div class="theme-opt-info">
-                <span class="theme-opt-title">Fresh Sage <small>Пастельная зелень</small></span>
-                <span class="theme-opt-sub">Нежный шалфей и свежесть</span>
+                <span class="theme-opt-title">Бордо <small>Bordeaux</small></span>
+                <span class="theme-opt-sub">Глубокий бордовый и пудрово-розовый</span>
               </div>
               <div class="theme-mini-palette">
-                <i style="background:#F5F8F3"></i><i style="background:#EAF0E7"></i><i style="background:#C8D9C3"></i><i style="background:#91AA8C"></i>
+                <i style="background:#6B122E"></i><i style="background:#A97582"></i><i style="background:#481426"></i>
               </div>
             </button>
-            <button class="theme-option-item active" data-theme-pick="warm-paper" role="menuitemradio">
+            <button type="button" class="theme-option-item" data-theme-pick="navy" role="menuitemradio">
               <span class="theme-radio-dot"></span>
               <div class="theme-opt-info">
-                <span class="theme-opt-title">Warm Paper <small>Светлая бумага</small></span>
-                <span class="theme-opt-sub">Нежная бумага и мягкий уют</span>
+                <span class="theme-opt-title">Тёмно-синяя <small>Navy</small></span>
+                <span class="theme-opt-sub">Строгий тёмно-синий, серебро и слоновая кость</span>
               </div>
               <div class="theme-mini-palette">
-                <i style="background:#FAF7F1"></i><i style="background:#F1EAE0"></i><i style="background:#E3D0BA"></i><i style="background:#B49779"></i>
+                <i style="background:#1B263E"></i><i style="background:#A7A7B9"></i><i style="background:#E7E1D8"></i>
               </div>
             </button>
           </div>
         </div>
-        <button class="auth-nav-link" id="auth-about-btn">О проекте</button>
-        <button class="auth-nav-link" id="auth-help-btn">Помощь</button>
-        <div class="lang-switch" role="group" aria-label="Выбор языка">
-          <button class="lang-btn active" data-lang="ru">RU</button>
-          <button class="lang-btn" data-lang="kz">KZ</button>
-          <button class="lang-btn" data-lang="en">EN</button>
-        </div>
+
+        <button type="button" class="color-mode-toggle-btn auth-mode-toggle-btn" id="auth-mode-toggle-btn" data-toggle-color-mode aria-label="Переключить светлую и тёмную тему" title="Переключить светлый / тёмный режим">
+          <span class="mode-icon-stack" aria-hidden="true">
+            <span class="mode-icon-sun">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>
+            </span>
+            <span class="mode-icon-moon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </span>
+          </span>
+          <span class="mode-label-text">Светлая</span>
+        </button>
       </div>
     </header>
 
-    <!-- Central Part of Welcome Page (Multi-Step: Role Select -> Registration / Login) -->
-    <div class="auth-center-wrap">
-      <!-- PANEL 1: ROLE SELECTION -->
-      <div class="auth-step-panel active" id="auth-panel-roles">
-        <div class="auth-hero-text">
-          <span class="auth-pill-tag" data-i18n="welcome_pill">ОБРАЗОВАТЕЛЬНАЯ 3D-ПЛАТФОРМА И ТРЕНАЖЁР ЧЕРЧЕНИЯ</span>
-          <h1 class="auth-main-title">Графика <span>LAB</span></h1>
-          <div class="auth-main-subtitle" data-i18n="brand_sub">ВИЗУАЛЬНАЯ ЛАБОРАТОРИЯ ИНЖЕНЕРНОЙ ГРАФИКИ</div>
-          <p class="auth-main-desc" data-i18n="welcome_desc">
-            «Изучай геометрию, создавай объёмные модели и превращай чертежи в реальные формы».
-          </p>
-          <h2 class="auth-who-question" data-i18n="who_are_you">Кто вы?</h2>
+    <!-- Central Auth Container (Multi-Step: Login / Role Select -> Registration / Forgot) -->
+    <div class="auth-center-wrap auth-center-minimal">
+      <!-- PANEL 1: CLEAN REGISTRATION ROLE SELECT -->
+      <div class="auth-step-panel" id="auth-panel-roles">
+        <div class="auth-minimal-head">
+          <span class="tech-badge auth-theme-badge">3D GRAPHICS STUDIO</span>
+          <h1 class="auth-minimal-title zag-wordmark">GRAFIX <span class="accent-cyan">LAB</span></h1>
+          <p class="auth-minimal-sub">Выберите роль для регистрации или войдите в существующий аккаунт.</p>
         </div>
 
-        <div class="role-cards-grid">
+        <div class="role-cards-grid auth-minimal-roles">
           <!-- CARD 1: STUDENT -->
-          <div class="role-card" id="role-card-student">
-            <div class="role-card-badge student-badge" data-i18n="role_student_badge">ДЛЯ СТУДЕНТОВ И УЧЕНИКОВ</div>
-            <div class="role-illustration">
-              <svg viewBox="0 0 260 140" class="role-svg">
-                <rect x="24" y="14" width="212" height="112" rx="16" fill="var(--surface-secondary)" stroke="var(--border-tech)" stroke-width="1.5"/>
-                <g transform="translate(102, 74)">
-                  <polygon points="0,-28 26,-14 26,16 0,30 -26,16 -26,-14" fill="var(--primary)" stroke="var(--text-primary)" stroke-width="1.5"/>
-                  <polygon points="0,-28 26,-14 0,0 -26,-14" fill="var(--surface)" stroke="var(--text-primary)" stroke-width="1.4"/>
-                </g>
-                <g transform="translate(162, 68)">
-                  <polygon points="0,-32 -22,14 2,24" fill="var(--surface)" stroke="var(--text-primary)" stroke-width="1.5"/>
-                  <polygon points="0,-32 2,24 24,12" fill="var(--accent)" stroke="var(--text-primary)" stroke-width="1.5"/>
-                </g>
-                <circle cx="64" cy="72" r="18" fill="var(--primary-hover)" stroke="var(--text-primary)" stroke-width="1.5"/>
-              </svg>
-            </div>
+          <div class="role-card role-card-student auth-minimal-role-card" id="role-card-student">
             <div class="role-card-content">
-              <h3 class="role-card-title" data-i18n="role_student_title">Студент</h3>
+              <h3 class="role-card-title" data-i18n="role_student_btn">Я студент</h3>
               <p class="role-card-desc" data-i18n="role_student_desc">
-                Изучай. Практикуйся. Создавай. Отслеживай свой прогресс и открывай новые возможности.
+                Регистрация личного кабинета студента с привязкой к учебному заведению и группе.
               </p>
             </div>
-            <button type="button" class="btn-primary full-width role-submit-btn" id="btn-choose-student">
+            <button type="button" class="btn-primary full-width role-submit-btn auth-role-btn" id="btn-choose-student" data-role-choice="student" aria-pressed="false">
               <span data-i18n="role_student_btn">Я студент</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
           </div>
 
           <!-- CARD 2: TEACHER -->
-          <div class="role-card" id="role-card-teacher">
-            <div class="role-card-badge" data-i18n="role_teacher_badge">ДЛЯ ПРЕПОДАВАТЕЛЕЙ И КАФЕДР</div>
-            <div class="role-illustration">
-              <svg viewBox="0 0 260 140" class="role-svg">
-                <rect x="24" y="14" width="212" height="112" rx="16" fill="var(--surface-secondary)" stroke="var(--border-tech)" stroke-width="1.5"/>
-                <rect x="46" y="28" width="106" height="82" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
-                <rect x="58" y="40" width="34" height="24" fill="none" stroke="var(--text-primary)" stroke-width="1.5"/>
-                <rect x="58" y="72" width="34" height="20" fill="none" stroke="var(--text-primary)" stroke-width="1.5"/>
-                <rect x="102" y="40" width="28" height="24" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="3,2"/>
-                <g transform="translate(188, 72)">
-                  <polygon points="0,-28 24,-14 24,14 0,28 -24,14 -24,-14" fill="var(--accent)" stroke="var(--text-primary)" stroke-width="1.5"/>
-                  <polygon points="0,-28 24,-14 0,0 -24,-14" fill="var(--surface)" stroke="var(--text-primary)" stroke-width="1.4"/>
-                </g>
-              </svg>
-            </div>
+          <div class="role-card role-card-teacher auth-minimal-role-card" id="role-card-teacher">
             <div class="role-card-content">
-              <h3 class="role-card-title" data-i18n="role_teacher_title">Преподаватель</h3>
+              <h3 class="role-card-title" data-i18n="role_teacher_btn">Я преподаватель</h3>
               <p class="role-card-desc" data-i18n="role_teacher_desc">
-                Создавайте учебные группы, выдавайте задания, проверяйте работы и отслеживайте прогресс студентов.
+                Регистрация кабинета преподавателя для управления учебными группами и проверки заданий.
               </p>
             </div>
-            <button type="button" class="btn-secondary full-width role-submit-btn" id="btn-choose-teacher">
+            <button type="button" class="btn-primary full-width role-submit-btn auth-role-btn" id="btn-choose-teacher" data-role-choice="teacher" aria-pressed="false">
               <span data-i18n="role_teacher_btn">Я преподаватель</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
             </button>
           </div>
         </div>
 
-        <div class="auth-demo-row">
-          <button type="button" class="btn-ghost small" id="btn-open-login" data-i18n="auth_login_link">Уже есть аккаунт? Войти</button>
-          <button type="button" class="auth-quick-guest" id="demo-login-student" data-i18n="demo_quick_student">Демо-вход: Студент</button>
-          <button type="button" class="auth-quick-guest" id="demo-login-teacher" data-i18n="demo_quick_teacher">Демо-вход: Преподаватель (Verified)</button>
+        <div class="auth-existing-account-row">
+          <button type="button" class="btn-secondary auth-existing-login-btn" id="btn-open-login" data-open-login="1">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <span data-i18n="auth_login_link">Уже есть аккаунт? Войти</span>
+          </button>
         </div>
       </div>
 
-      <!-- PANEL 2A: STUDENT REGISTRATION FORM -->
+      <!-- PANEL 2A: STUDENT REGISTRATION FORM (6 STEPS: ФИО, КОД ГРУППЫ, ТЕЛЕФОН, SMS, ПАРОЛЬ, ПОВТОР) -->
       <div class="auth-step-panel" id="auth-panel-student">
-        <div class="auth-form-card">
-          <button type="button" class="auth-back-btn" data-auth-back data-i18n="auth_back_roles">← Назад к выбору роли</button>
+        <div class="auth-form-card auth-form-card-clean">
+          <button type="button" class="auth-back-btn" data-auth-back>← Назад к выбору роли</button>
           <div class="auth-form-header">
-            <span class="tech-badge cyan">РЕГИСТРАЦИЯ // РОЛЬ: СТУДЕНТ (НЕИЗМЕНЯЕМО)</span>
-            <h2 data-i18n="reg_student_title">Регистрация студента</h2>
-            <p data-i18n="reg_student_sub">Создайте личный учебный аккаунт. Роль закрепляется за аккаунтом постоянно.</p>
+            <span class="tech-badge auth-theme-badge">Регистрация студента</span>
+            <h2>Создание аккаунта студента</h2>
+            <p>Введите код приглашения от преподавателя и подтвердите номер телефона через SMS.</p>
           </div>
-          <div class="auth-error-box" id="err-student"></div>
-          <div class="auth-success-box" id="ok-student"></div>
-          <form id="form-reg-student" class="role-reg-form">
-            <div class="form-row-2">
-              <div class="form-field"><label data-i18n="f_first_name">Имя *</label><input type="text" id="st-fname" required placeholder="Данил" /></div>
-              <div class="form-field"><label data-i18n="f_last_name">Фамилия *</label><input type="text" id="st-lname" required placeholder="Панин" /></div>
-            </div>
-            <div class="form-row-2">
-              <div class="form-field"><label data-i18n="f_email">Email *</label><input type="email" id="st-email" required placeholder="student@example.com" /></div>
-              <div class="form-field"><label data-i18n="f_institution">Учебное заведение *</label><input type="text" id="st-inst" required placeholder="Политехнический колледж" /></div>
-            </div>
-            <div class="form-row-2">
-              <div class="form-field"><label data-i18n="f_group">Группа / Класс *</label><input type="text" id="st-group" required placeholder="ИГ-204" /></div>
-              <div class="form-field"><label data-i18n="f_join_code">Код присоединения к группе</label><input type="text" id="st-join" placeholder="IG-204 (необязательно)" /></div>
-            </div>
-            <div class="form-row-2">
-              <div class="form-field"><label data-i18n="f_password">Пароль (мин. 6 символов) *</label><input type="password" id="st-pass" required minlength="6" /></div>
-              <div class="form-field"><label data-i18n="f_password2">Повтор пароля *</label><input type="password" id="st-pass2" required minlength="6" /></div>
-            </div>
+          <div class="auth-error-box" id="err-student" role="alert"></div>
+          <div class="auth-success-box" id="ok-student" role="status"></div>
+          <form id="form-reg-student" class="role-reg-form auth-clean-form" novalidate autocomplete="off">
+            <!-- 1. ФИО -->
             <div class="form-field">
-              <label data-i18n="f_language">Язык интерфейса</label>
-              <select id="st-lang" class="reg-lang-select">
-                <option value="ru">Русский (RU)</option>
-                <option value="en">English (EN)</option>
-                <option value="kz">Қазақша (KZ)</option>
-              </select>
+              <label for="st-fullname">1. ФИО *</label>
+              <input type="text" id="st-fullname" required placeholder="Введите ФИО" autocomplete="off" />
+              <span class="field-hint-err" id="hint-st-fullname" aria-live="polite"></span>
             </div>
-            <button type="submit" class="btn-primary full-width role-submit-btn" id="btn-submit-student">
-              <span data-i18n="btn_create_student">Создать аккаунт студента</span>
-            </button>
-          </form>
-        </div>
-      </div>
 
-      <!-- PANEL 2B: TEACHER REGISTRATION + VERIFICATION FORM -->
-      <div class="auth-step-panel" id="auth-panel-teacher">
-        <div class="auth-form-card">
-          <button type="button" class="auth-back-btn" data-auth-back data-i18n="auth_back_roles">← Назад к выбору роли</button>
-          <div class="auth-form-header">
-            <span class="tech-badge orange">РЕГИСТРАЦИЯ // РОЛЬ: ПРЕПОДАВАТЕЛЬ (DEMO-ПРОВЕРКА)</span>
-            <h2 data-i18n="reg_teacher_title">Регистрация преподавателя</h2>
-            <p data-i18n="reg_teacher_sub">Для доступа к преподавательским инструментам требуется подтверждение статуса (DEMO-система заявок).</p>
-          </div>
-          <div class="auth-error-box" id="err-teacher"></div>
-          <div class="auth-success-box" id="ok-teacher"></div>
-          <form id="form-reg-teacher" class="role-reg-form">
-            <div class="form-row-2">
-              <div class="form-field"><label data-i18n="f_first_name">Имя *</label><input type="text" id="tc-fname" required placeholder="Алексей" /></div>
-              <div class="form-field"><label data-i18n="f_last_name">Фамилия *</label><input type="text" id="tc-lname" required placeholder="Соколов" /></div>
-            </div>
-            <div class="form-row-2">
-              <div class="form-field"><label data-i18n="f_email">Email *</label><input type="email" id="tc-email" required placeholder="teacher@uni.edu" /></div>
-              <div class="form-field"><label data-i18n="f_institution">Учебное заведение *</label><input type="text" id="tc-inst" required placeholder="Кафедра инженерной графики" /></div>
-            </div>
-            <div class="form-row-2">
-              <div class="form-field"><label data-i18n="f_position">Должность *</label><input type="text" id="tc-pos" required placeholder="Доцент / Преподаватель" /></div>
-              <div class="form-field"><label data-i18n="f_subject">Преподаваемая дисциплина *</label><input type="text" id="tc-subj" required placeholder="Инженерная графика" /></div>
-            </div>
-            <div class="verify-box-card">
-              <div class="verify-box-title" data-i18n="verify_block_title">Подтверждение преподавательского статуса (DEMO)</div>
-              <div class="form-row-2">
-                <div class="form-field">
-                  <label data-i18n="verify_method_label">Способ подтверждения</label>
-                  <select id="tc-vmethod">
-                    <option value="admin" data-i18n="verify_m_admin">Код администратора (DEMO: ADMIN-2026)</option>
-                    <option value="inst" data-i18n="verify_m_inst">Код учреждения (DEMO: INST-77)</option>
-                    <option value="email" data-i18n="verify_m_email">Учебная почта (.edu / .ac)</option>
-                    <option value="app" data-i18n="verify_m_app">Заявка на подтверждение (Pending)</option>
-                  </select>
-                </div>
-                <div class="form-field">
-                  <label data-i18n="f_verify_code">Код или комментарий</label>
-                  <input type="text" id="tc-vcode" placeholder="ADMIN-2026 или оставьте пустым для Pending" />
-                </div>
+            <!-- 2. Код группы от преподавателя -->
+            <div class="form-field">
+              <label for="st-group-code">2. Код группы от преподавателя *</label>
+              <div class="auth-inline-action-row">
+                <input type="text" id="st-group-code" required placeholder="Введите код группы от преподавателя" autocomplete="off" style="text-transform:uppercase;" />
+                <button type="button" class="btn-secondary small auth-inline-btn" id="btn-check-group-code">Проверить код</button>
               </div>
+              <div class="auth-verify-feedback" id="st-group-verify-box" style="display:none;" aria-live="polite"></div>
+              <span class="field-hint-err" id="hint-st-group-code" aria-live="polite"></span>
             </div>
-            <div class="form-row-2">
-              <div class="form-field"><label data-i18n="f_password">Пароль (мин. 6 символов) *</label><input type="password" id="tc-pass" required minlength="6" /></div>
-              <div class="form-field"><label data-i18n="f_password2">Подтверждение пароля *</label><input type="password" id="tc-pass2" required minlength="6" /></div>
-            </div>
+
+            <!-- 3. Номер телефона + кнопка «Подтвердить номер» -->
             <div class="form-field">
-              <label data-i18n="f_language">Язык интерфейса</label>
-              <select id="tc-lang" class="reg-lang-select">
-                <option value="ru">Русский (RU)</option>
-                <option value="en">English (EN)</option>
-                <option value="kz">Қазақша (KZ)</option>
-              </select>
+              <label for="st-phone">3. Номер телефона *</label>
+              <div class="auth-inline-action-row">
+                <input type="tel" id="st-phone" required placeholder="Введите номер телефона" autocomplete="off" />
+                <button type="button" class="btn-secondary small auth-inline-btn" id="btn-st-send-sms">Подтвердить номер</button>
+              </div>
+              <div class="auth-phone-verified-pill" id="st-phone-verified-badge" style="display:none;">
+                <span class="verified-dot" aria-hidden="true">✓</span>
+                <span>Номер телефона подтверждён</span>
+              </div>
+              <span class="field-hint-err" id="hint-st-phone" aria-live="polite"></span>
             </div>
-            <button type="submit" class="btn-primary full-width role-submit-btn" id="btn-submit-teacher">
-              <span data-i18n="btn_create_teacher">Создать аккаунт преподавателя</span>
+
+            <!-- 4. Подтверждение номера телефона через SMS (плавно открывается после отправки) -->
+            <div class="form-field auth-sms-code-box" id="st-sms-box" style="display:none;">
+              <label for="st-sms-code">4. Код подтверждения из SMS *</label>
+              <div class="auth-inline-action-row">
+                <input type="text" id="st-sms-code" inputmode="numeric" maxlength="6" placeholder="Введите код из SMS" autocomplete="one-time-code" />
+                <button type="button" class="btn-primary small auth-inline-btn auth-role-btn" id="btn-st-verify-sms">Подтвердить код</button>
+              </div>
+              <div class="auth-sms-meta-row">
+                <span class="mono-muted" id="st-sms-resend-hint">Код действителен 5 минут</span>
+                <button type="button" class="link-btn" id="btn-st-resend-sms" disabled>Отправить повторно</button>
+              </div>
+              <span class="field-hint-err" id="hint-st-sms" aria-live="polite"></span>
+            </div>
+
+            <!-- 5. Пароль -->
+            <div class="form-field">
+              <label for="st-pass">5. Пароль (минимум 8 символов) *</label>
+              <div class="password-input-wrap">
+                <input type="password" id="st-pass" required minlength="8" autocomplete="new-password" placeholder="Введите пароль" />
+                <button type="button" class="pass-eye-btn" data-toggle-pass="st-pass" aria-label="Показать пароль">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div class="pass-strength-meter" id="st-pass-meter">
+                <div class="pass-strength-track"><div class="pass-strength-fill" id="st-pass-fill"></div></div>
+                <span class="pass-strength-lbl" id="st-pass-lbl">Минимум 8 символов</span>
+              </div>
+              <span class="field-hint-err" id="hint-st-pass" aria-live="polite"></span>
+            </div>
+
+            <!-- 6. Повтор пароля -->
+            <div class="form-field">
+              <label for="st-pass2">6. Повторите пароль *</label>
+              <div class="password-input-wrap">
+                <input type="password" id="st-pass2" required minlength="8" autocomplete="new-password" placeholder="Повторите пароль" />
+                <button type="button" class="pass-eye-btn" data-toggle-pass="st-pass2" aria-label="Показать пароль">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <span class="field-hint-err" id="hint-st-pass2" aria-live="polite"></span>
+            </div>
+
+            <button type="submit" class="btn-primary full-width role-submit-btn auth-role-btn" id="btn-submit-student">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-label">Зарегистрироваться как студент</span>
             </button>
+            <div class="auth-register-cta-row">
+              <span class="auth-register-cta-hint">Уже есть аккаунт?</span>
+              <button type="button" class="link-btn auth-register-cta-btn" data-open-login="1">Войти →</button>
+            </div>
           </form>
         </div>
       </div>
 
-      <!-- PANEL 3: SIGN IN FORM -->
-      <div class="auth-step-panel" id="auth-panel-login">
-        <div class="auth-form-card">
-          <button type="button" class="auth-back-btn" data-auth-back data-i18n="auth_back_roles">← Назад к выбору роли</button>
+      <!-- PANEL 2B: TEACHER REGISTRATION FORM (WITH SMS PHONE VERIFICATION) -->
+      <div class="auth-step-panel" id="auth-panel-teacher">
+        <div class="auth-form-card auth-form-card-clean">
+          <button type="button" class="auth-back-btn" data-auth-back>← Назад к выбору роли</button>
           <div class="auth-form-header">
-            <span class="tech-badge cyan">ВХОД В АККАУНТ</span>
-            <h2 data-i18n="login_title">Вход в аккаунт Графика LAB</h2>
-            <p data-i18n="login_sub">Введите email и пароль. Роль аккаунта и язык восстановятся автоматически.</p>
+            <span class="tech-badge auth-theme-badge">Регистрация преподавателя</span>
+            <h2>Создание аккаунта преподавателя</h2>
+            <p>Заполните данные и подтвердите номер телефона через SMS для доступа к кабинету преподавателя.</p>
           </div>
-          <div class="auth-error-box" id="err-login"></div>
-          <form id="form-login" class="role-reg-form">
-            <div class="form-field"><label data-i18n="f_email">Email</label><input type="email" id="lg-email" required placeholder="student@grafika.lab или teacher@uni.edu" /></div>
-            <div class="form-field"><label data-i18n="f_password">Пароль</label><input type="password" id="lg-pass" required placeholder="123456 (для демо-аккаунтов)" /></div>
-            <button type="submit" class="btn-primary full-width role-submit-btn">
-              <span data-i18n="btn_login">Войти в кабинет</span>
+          <div class="auth-error-box" id="err-teacher" role="alert"></div>
+          <div class="auth-success-box" id="ok-teacher" role="status"></div>
+          <form id="form-reg-teacher" class="role-reg-form auth-clean-form" novalidate autocomplete="off">
+            <div class="form-field">
+              <label for="tc-fullname">ФИО *</label>
+              <input type="text" id="tc-fullname" required placeholder="Введите ФИО" autocomplete="off" />
+              <span class="field-hint-err" id="hint-tc-fullname" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="tc-inst">Учебное заведение *</label>
+              <input type="text" id="tc-inst" required placeholder="Введите учебное заведение" autocomplete="off" />
+              <span class="field-hint-err" id="hint-tc-inst" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="tc-phone">Номер телефона *</label>
+              <div class="auth-inline-action-row">
+                <input type="tel" id="tc-phone" required placeholder="Введите номер телефона" autocomplete="off" />
+                <button type="button" class="btn-secondary small auth-inline-btn" id="btn-tc-send-sms">Подтвердить номер</button>
+              </div>
+              <div class="auth-phone-verified-pill" id="tc-phone-verified-badge" style="display:none;">
+                <span class="verified-dot" aria-hidden="true">✓</span>
+                <span>Номер телефона подтверждён</span>
+              </div>
+              <span class="field-hint-err" id="hint-tc-phone" aria-live="polite"></span>
+            </div>
+            <div class="form-field auth-sms-code-box" id="tc-sms-box" style="display:none;">
+              <label for="tc-sms-code">Код подтверждения из SMS *</label>
+              <div class="auth-inline-action-row">
+                <input type="text" id="tc-sms-code" inputmode="numeric" maxlength="6" placeholder="Введите код из SMS" autocomplete="one-time-code" />
+                <button type="button" class="btn-primary small auth-inline-btn auth-role-btn" id="btn-tc-verify-sms">Подтвердить код</button>
+              </div>
+              <div class="auth-sms-meta-row">
+                <span class="mono-muted" id="tc-sms-resend-hint">Код действителен 5 минут</span>
+                <button type="button" class="link-btn" id="btn-tc-resend-sms" disabled>Отправить повторно</button>
+              </div>
+              <span class="field-hint-err" id="hint-tc-sms" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="tc-pass">Пароль (минимум 8 символов) *</label>
+              <div class="password-input-wrap">
+                <input type="password" id="tc-pass" required minlength="8" autocomplete="new-password" placeholder="Введите пароль" />
+                <button type="button" class="pass-eye-btn" data-toggle-pass="tc-pass" aria-label="Показать пароль">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div class="pass-strength-meter" id="tc-pass-meter">
+                <div class="pass-strength-track"><div class="pass-strength-fill" id="tc-pass-fill"></div></div>
+                <span class="pass-strength-lbl" id="tc-pass-lbl">Минимум 8 символов</span>
+              </div>
+              <span class="field-hint-err" id="hint-tc-pass" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="tc-pass2">Повторите пароль *</label>
+              <div class="password-input-wrap">
+                <input type="password" id="tc-pass2" required minlength="8" autocomplete="new-password" placeholder="Повторите пароль" />
+                <button type="button" class="pass-eye-btn" data-toggle-pass="tc-pass2" aria-label="Показать пароль">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <span class="field-hint-err" id="hint-tc-pass2" aria-live="polite"></span>
+            </div>
+            <button type="submit" class="btn-primary full-width role-submit-btn auth-role-btn" id="btn-submit-teacher">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-label">Зарегистрироваться как преподаватель</span>
             </button>
+            <div class="auth-register-cta-row">
+              <span class="auth-register-cta-hint">Уже есть аккаунт?</span>
+              <button type="button" class="link-btn auth-register-cta-btn" data-open-login="1">Войти →</button>
+            </div>
           </form>
+        </div>
+      </div>
+
+      <!-- PANEL 3: SIGN IN FORM (DEFAULT VIEW: ФИО + ПАРОЛЬ; OPTIONAL PHONE DISAMBIGUATION) -->
+      <div class="auth-step-panel active" id="auth-panel-login">
+        <div class="auth-form-card auth-form-card-clean auth-login-card-premium">
+          <div class="auth-card-accent-strip" aria-hidden="true"></div>
+          <div class="auth-form-header auth-login-header">
+            <span class="tech-badge auth-theme-badge">GRAFIX LAB // Вход</span>
+            <h1 class="auth-login-title">GRAFIX LAB</h1>
+            <p class="auth-login-sub">Войдите по ФИО и паролю — роль студента или преподавателя определится автоматически.</p>
+          </div>
+          <div class="auth-error-box" id="err-login" role="alert"></div>
+          <div class="auth-success-box" id="ok-login" role="status"></div>
+          <form id="form-login" class="role-reg-form auth-clean-form" novalidate autocomplete="off">
+            <div class="form-field">
+              <label for="lg-fullname">ФИО *</label>
+              <div class="auth-input-icon-wrap">
+                <span class="auth-field-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </span>
+                <input type="text" id="lg-fullname" required placeholder="Введите ФИО" autocomplete="off" />
+              </div>
+              <span class="field-hint-err" id="hint-lg-fullname" aria-live="polite"></span>
+            </div>
+            <div class="form-field auth-disambig-field" id="lg-phone-wrap" style="display:none;">
+              <label for="lg-phone">Номер телефона (уточнение аккаунта) *</label>
+              <div class="auth-input-icon-wrap">
+                <span class="auth-field-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </span>
+                <input type="tel" id="lg-phone" placeholder="Введите номер телефона" autocomplete="off" />
+              </div>
+              <span class="field-hint-err" id="hint-lg-phone" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="lg-pass">Пароль *</label>
+              <div class="password-input-wrap auth-input-icon-wrap">
+                <span class="auth-field-icon" aria-hidden="true">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input type="password" id="lg-pass" required placeholder="Введите пароль" autocomplete="new-password" />
+                <button type="button" class="pass-eye-btn" data-toggle-pass="lg-pass" aria-label="Показать пароль">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <span class="field-hint-err" id="hint-lg-pass" aria-live="polite"></span>
+            </div>
+            <div class="auth-login-meta-row">
+              <label class="tech-toggle">
+                <input type="checkbox" id="lg-remember" checked />
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">Запомнить меня</span>
+              </label>
+              <button type="button" class="link-btn auth-forgot-link" id="btn-open-forgot">Забыли пароль?</button>
+            </div>
+            <button type="submit" class="btn-primary full-width role-submit-btn auth-role-btn auth-login-submit-btn" id="btn-submit-login">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-label">Войти</span>
+              <svg class="btn-arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+            <div class="auth-register-cta-row">
+              <span class="auth-register-cta-hint">Нет аккаунта?</span>
+              <button type="button" class="link-btn auth-register-cta-btn" id="btn-login-to-register">Зарегистрироваться →</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- PANEL 4: PASSWORD RECOVERY FORM -->
+      <div class="auth-step-panel" id="auth-panel-forgot">
+        <div class="auth-form-card auth-form-card-clean">
+          <button type="button" class="auth-back-btn" id="btn-forgot-back">← Назад ко входу</button>
+          <div class="auth-form-header">
+            <span class="tech-badge auth-theme-badge">Восстановление пароля</span>
+            <h2>Восстановление доступа</h2>
+            <p>Введите номер телефона вашего аккаунта и задайте новый пароль (минимум 8 символов).</p>
+          </div>
+          <div class="auth-error-box" id="err-forgot" role="alert"></div>
+          <div class="auth-success-box" id="ok-forgot" role="status"></div>
+          <form id="form-forgot-pass" class="role-reg-form auth-clean-form" novalidate autocomplete="off">
+            <div class="form-field">
+              <label for="fg-phone">Номер телефона *</label>
+              <input type="tel" id="fg-phone" required placeholder="Введите номер телефона" autocomplete="off" />
+              <span class="field-hint-err" id="hint-fg-phone" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="fg-pass">Новый пароль (минимум 8 символов) *</label>
+              <div class="password-input-wrap">
+                <input type="password" id="fg-pass" required minlength="8" placeholder="Введите новый пароль" autocomplete="new-password" />
+                <button type="button" class="pass-eye-btn" data-toggle-pass="fg-pass" aria-label="Показать пароль">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <span class="field-hint-err" id="hint-fg-pass" aria-live="polite"></span>
+            </div>
+            <div class="form-field">
+              <label for="fg-pass2">Повторите пароль *</label>
+              <div class="password-input-wrap">
+                <input type="password" id="fg-pass2" required minlength="8" placeholder="Повторите пароль" autocomplete="new-password" />
+                <button type="button" class="pass-eye-btn" data-toggle-pass="fg-pass2" aria-label="Показать пароль">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <span class="field-hint-err" id="hint-fg-pass2" aria-live="polite"></span>
+            </div>
+            <button type="submit" class="btn-primary full-width role-submit-btn auth-role-btn" id="btn-submit-forgot">Сохранить новый пароль</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLEAN AUTH HELP / ABOUT INFO MODAL -->
+    <div class="modal-backdrop auth-info-backdrop" id="auth-info-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="auth-info-title">
+      <div class="modal-card auth-info-card">
+        <div class="modal-header">
+          <div>
+            <span class="tech-kicker" id="auth-info-kicker">ИНФОРМАЦИЯ</span>
+            <h3 id="auth-info-title">GRAFIX LAB</h3>
+          </div>
+          <button type="button" class="modal-close" id="auth-info-close" aria-label="Закрыть">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="auth-info-body" id="auth-info-body"></div>
+          <div class="modal-actions-row">
+            <button type="button" class="btn-primary small" id="auth-info-ok">Понятно</button>
+          </div>
         </div>
       </div>
     </div>
@@ -351,17 +616,30 @@
   <header class="topbar" id="main-topbar">
     <div class="topbar-left">
       <a href="#home" class="brand-logo" data-nav="home">
-        <div class="logo-cube-icon">
-          <svg viewBox="0 0 32 32" width="26" height="26">
-            <polygon points="16,2 29,9.5 29,24.5 16,30 3,24.5 3,9.5" fill="rgba(214,191,168,0.28)" stroke="#8A6246" stroke-width="1.8"/>
-            <polyline points="3,9.5 16,17 29,9.5" fill="none" stroke="#8A6246" stroke-width="1.4"/>
-            <line x1="16" y1="17" x2="16" y2="30" stroke="#8A6246" stroke-width="1.4"/>
-            <circle cx="16" cy="17" r="2.2" fill="#BD8D65"/>
+        <div class="logo-cube-icon zag-logo-mark">
+          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+            <defs>
+              <linearGradient id="gfxMainBg" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:var(--theme-logo-bg-start)"/>
+                <stop offset="100%" style="stop-color:var(--theme-logo-bg-end)"/>
+              </linearGradient>
+              <linearGradient id="gfxMainStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:var(--theme-gradient-start)"/>
+                <stop offset="45%" style="stop-color:var(--theme-primary)"/>
+                <stop offset="100%" style="stop-color:var(--theme-gradient-end)"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#gfxMainBg)" stroke="var(--theme-logo-rim)" stroke-width="1.8"/>
+            <path d="M16,22 H48 M16,32 H48 M16,42 H48 M22,16 V48 M32,16 V48 M42,16 V48" stroke="var(--theme-decor)" stroke-opacity="0.20" stroke-width="0.9"/>
+            <path d="M43,21 H25 C20.5,21 17,24.5 17,29 V35 C17,39.5 20.5,43 25,43 H41 C44.5,43 47,40.5 47,37 V32 H33" fill="none" stroke="url(#gfxMainStroke)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="44" y="13" width="5.5" height="5.5" rx="1.4" fill="var(--theme-decor)"/>
+            <rect x="51" y="19" width="3.8" height="3.8" rx="1" fill="var(--theme-tertiary)"/>
+            <rect x="38.5" y="11" width="3.4" height="3.4" rx="0.9" fill="var(--theme-primary)"/>
           </svg>
         </div>
         <div class="brand-text">
-          <span class="brand-title">Графика <span class="accent-cyan">LAB</span></span>
-          <span class="brand-sub" id="topbar-role-sub">ОБРАЗОВАТЕЛЬНАЯ СТУДИЯ</span>
+          <span class="brand-title zag-wordmark">GRAFIX <span class="accent-cyan">LAB</span></span>
+          <span class="brand-sub" id="topbar-role-sub">3D GRAPHICS STUDIO</span>
         </div>
       </a>
       <div class="system-pill">
@@ -370,108 +648,144 @@
       </div>
     </div>
 
-    <nav class="main-nav" aria-label="Основная навигация">
+    <!-- STUDENT TOP NAVIGATION -->
+    <nav class="main-nav" id="main-nav-menu" aria-label="Навигация студента">
       <button class="nav-btn active" data-nav="home">
-        <span class="nav-idx">01</span> <span data-i18n="nav_home">Главная</span>
-      </button>
-      <button class="nav-btn" data-nav="figures">
-        <span class="nav-idx">02</span> <span data-i18n="nav_figures">Фигуры 3D</span>
-      </button>
-      <button class="nav-btn" data-nav="lessons">
-        <span class="nav-idx">03</span> <span data-i18n="nav_lessons">Уроки</span>
+        <span data-i18n="nav_account">Главная</span>
       </button>
       <button class="nav-btn" data-nav="projection">
-        <span class="nav-idx">04</span> <span data-i18n="nav_projection">Проекции</span>
+        <span>3D-тренажёр</span>
       </button>
-      <button class="nav-btn" data-nav="album">
-        <span class="nav-idx">05</span> <span data-i18n="nav_album">Альбом</span>
+      <button class="nav-btn" data-nav="drafting">
+        <span>Чертёжный редактор</span>
       </button>
       <button class="nav-btn" data-nav="builder">
-        <span class="nav-idx">06</span> <span data-i18n="nav_builder">Конструктор</span>
+        <span>3D-конструктор</span>
       </button>
-      <button class="nav-btn" data-nav="guided">
-        <span class="nav-idx">07</span> <span data-i18n="nav_guided">По шагам</span>
+      <button class="nav-btn" data-nav="textbook">
+        <span>Библиотека</span>
       </button>
-      <button class="nav-btn" data-nav="store">
-        <span class="nav-idx">08</span> <span data-i18n="nav_store">Магазин</span>
+      <button class="nav-btn" data-nav="practice">
+        <span>Практика</span>
       </button>
-      <button class="nav-btn" data-nav="teacher" style="display:none;">
-        <span class="nav-idx">★</span> <span data-i18n="nav_teacher">Кабинет преподавателя</span>
+      <button class="nav-btn" data-nav="lessons">
+        <span data-i18n="nav_lessons">Уроки</span>
       </button>
     </nav>
 
+    <!-- DEDICATED TEACHER TOP NAVIGATION (EXACTLY 2 ITEMS: Аккаунт, Главная) -->
+    <nav class="main-nav" id="teacher-nav-menu" aria-label="Навигация преподавателя" style="display:none;">
+      <button class="nav-btn active" data-teacher-tab="account">Аккаунт</button>
+      <button class="nav-btn" data-teacher-tab="home">Главная</button>
+    </nav>
+
     <div class="topbar-right">
-      <!-- Theme Switcher in Main Topbar -->
-      <div class="theme-switcher-wrap">
-        <button class="theme-menu-trigger" id="main-theme-trigger" data-target-menu="main-theme-menu" title="Сменить атмосферу сайта (LIGHT MODE / ATMOSPHERE)">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="5"/>
-            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-          </svg>
-          <span>THEME: <strong class="current-theme-label">Warm Paper</strong></span>
+      <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Меню навигации" aria-expanded="false">☰</button>
+      <!-- Two Independent Theme Controls in Main Topbar: 1) Color Palettes, 2) Light/Dark Mode -->
+      <div class="theme-controls-pair">
+        <div class="theme-switcher-wrap">
+          <button class="theme-menu-trigger" id="main-theme-trigger" data-target-menu="main-theme-menu" title="Выбрать цветовую палитру">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+            </svg>
+            <span>ТЕМА: <strong class="current-theme-label">Digital Lavender</strong></span>
+          </button>
+          <div class="theme-dropdown-menu" id="main-theme-menu">
+            <div class="theme-menu-header">ЦВЕТОВЫЕ ПАЛИТРЫ // 4 ТЕМЫ</div>
+            <button class="theme-option-item active" data-theme-pick="digital-lavender" role="menuitemradio">
+              <span class="theme-radio-dot"></span>
+              <div class="theme-opt-info">
+                <span class="theme-opt-title">Digital Lavender <small>Лаванда</small></span>
+                <span class="theme-opt-sub">Современные лавандовые акценты</span>
+              </div>
+              <div class="theme-mini-palette">
+                <i style="background:#FFFFFF"></i><i style="background:#A99AE8"></i><i style="background:#8170CE"></i>
+              </div>
+            </button>
+            <button class="theme-option-item" data-theme-pick="neo-mint" role="menuitemradio">
+              <span class="theme-radio-dot"></span>
+              <div class="theme-opt-info">
+                <span class="theme-opt-title">Neo Mint <small>Нео-мята</small></span>
+                <span class="theme-opt-sub">Свежие мятные инженерные акценты</span>
+              </div>
+              <div class="theme-mini-palette">
+                <i style="background:#FFFFFF"></i><i style="background:#91C8B0"></i><i style="background:#4F9D80"></i>
+              </div>
+            </button>
+            <button class="theme-option-item" data-theme-pick="bordeaux" role="menuitemradio">
+              <span class="theme-radio-dot"></span>
+              <div class="theme-opt-info">
+                <span class="theme-opt-title">Бордо <small>Bordeaux</small></span>
+                <span class="theme-opt-sub">Глубокий бордовый и пудрово-розовый</span>
+              </div>
+              <div class="theme-mini-palette">
+                <i style="background:#6B122E"></i><i style="background:#A97582"></i><i style="background:#481426"></i>
+              </div>
+            </button>
+            <button class="theme-option-item" data-theme-pick="navy" role="menuitemradio">
+              <span class="theme-radio-dot"></span>
+              <div class="theme-opt-info">
+                <span class="theme-opt-title">Тёмно-синяя <small>Navy</small></span>
+                <span class="theme-opt-sub">Строгий тёмно-синий, серебро и слоновая кость</span>
+              </div>
+              <div class="theme-mini-palette">
+                <i style="background:#1B263E"></i><i style="background:#A7A7B9"></i><i style="background:#E7E1D8"></i>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="color-mode-toggle-btn" id="main-mode-toggle-btn" data-toggle-color-mode aria-label="Переключить светлую и тёмную тему" title="Переключить светлый / тёмный режим">
+          <span class="mode-icon-sun" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>
+          </span>
+          <span class="mode-icon-moon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+          <span class="mode-label-text">Светлая</span>
         </button>
-        <div class="theme-dropdown-menu" id="main-theme-menu">
-          <div class="theme-menu-header">LIGHT MODE // ATMOSPHERE</div>
-          <button class="theme-option-item" data-theme-pick="arctic" role="menuitemradio">
-            <span class="theme-radio-dot"></span>
-            <div class="theme-opt-info">
-              <span class="theme-opt-title">Arctic <small>Арктика</small></span>
-              <span class="theme-opt-sub">Морозное стекло и северный свет</span>
-            </div>
-            <div class="theme-mini-palette">
-              <i style="background:#EAF4F7"></i><i style="background:#D4E7ED"></i><i style="background:#83AEBF"></i><i style="background:#537E91"></i>
-            </div>
+      </div>
+
+      <div class="xp-badge" data-nav="store" style="cursor:pointer;" title="GRAFIX Points — открыть магазин наград">
+        <span class="xp-label">LVL <strong id="header-lvl">1</strong></span>
+        <span class="xp-sep">|</span>
+        <span class="xp-val"><strong id="header-xp">0</strong> PTS</span>
+      </div>
+      <div class="lang-dropdown-wrap topbar-lang-dropdown" data-lang-dropdown>
+        <button type="button" class="lang-menu-trigger" id="main-lang-trigger" aria-haspopup="menu" aria-expanded="false" title="Выбрать язык">
+          <span class="lang-trigger-flag" aria-hidden="true">🇷🇺</span>
+          <span class="lang-trigger-name">Русский</span>
+          <span class="lang-trigger-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="lang-dropdown-menu" id="main-lang-menu" role="menu" aria-label="Выбор языка">
+          <button type="button" class="lang-option-item active" data-lang="ru" role="menuitemradio" aria-checked="true">
+            <span class="lang-opt-flag" aria-hidden="true">🇷🇺</span>
+            <span class="lang-opt-label">Русский</span>
+            <span class="lang-opt-check" aria-hidden="true">✓</span>
           </button>
-          <button class="theme-option-item" data-theme-pick="pink-graphite" role="menuitemradio">
-            <span class="theme-radio-dot"></span>
-            <div class="theme-opt-info">
-              <span class="theme-opt-title">Pink Graphite <small>Розовый графит</small></span>
-              <span class="theme-opt-sub">Пыльно-розовый и мягкий графит</span>
-            </div>
-            <div class="theme-mini-palette">
-              <i style="background:#F5EEF1"></i><i style="background:#E5CFD8"></i><i style="background:#CBA8B7"></i><i style="background:#A47D91"></i>
-            </div>
+          <button type="button" class="lang-option-item" data-lang="kz" role="menuitemradio" aria-checked="false">
+            <span class="lang-opt-flag" aria-hidden="true">🇰🇿</span>
+            <span class="lang-opt-label">Қазақша</span>
+            <span class="lang-opt-check" aria-hidden="true">✓</span>
           </button>
-          <button class="theme-option-item" data-theme-pick="fresh-sage" role="menuitemradio">
-            <span class="theme-radio-dot"></span>
-            <div class="theme-opt-info">
-              <span class="theme-opt-title">Fresh Sage <small>Свежая зелень</small></span>
-              <span class="theme-opt-sub">Природная эстетика и мягкий свет</span>
-            </div>
-            <div class="theme-mini-palette">
-              <i style="background:#F1F5ED"></i><i style="background:#DCE8D9"></i><i style="background:#94AD8B"></i><i style="background:#668064"></i>
-            </div>
-          </button>
-          <button class="theme-option-item active" data-theme-pick="warm-paper" role="menuitemradio">
-            <span class="theme-radio-dot"></span>
-            <div class="theme-opt-info">
-              <span class="theme-opt-title">Warm Paper <small>Тёплая бумага</small></span>
-              <span class="theme-opt-sub">Уютная мастерская и тёплый беж</span>
-            </div>
-            <div class="theme-mini-palette">
-              <i style="background:#F5EFE5"></i><i style="background:#E9DCCB"></i><i style="background:#BD8D65"></i><i style="background:#8A6246"></i>
-            </div>
+          <button type="button" class="lang-option-item" data-lang="en" role="menuitemradio" aria-checked="false">
+            <span class="lang-opt-flag" aria-hidden="true">🇬🇧</span>
+            <span class="lang-opt-label">English</span>
+            <span class="lang-opt-check" aria-hidden="true">✓</span>
           </button>
         </div>
       </div>
-
-      <div class="xp-badge" title="Graphica Points">
-        <span class="xp-label">LVL <strong id="header-lvl">1</strong></span>
-        <span class="xp-sep">|</span>
-        <span class="xp-val"><strong id="header-xp">45</strong> PTS</span>
+      <button class="mini-btn" id="profile-modal-btn" title="Настройки оформления и анимаций">⚙</button>
+      <div class="topbar-guest-controls" id="topbar-guest-controls">
+        <span class="topbar-guest-label" id="topbar-guest-label" data-i18n="topbar_guest_label">Гость</span>
+        <button type="button" class="topbar-login-btn" id="topbar-guest-login-btn" data-i18n="topbar_login_btn">Вход</button>
       </div>
-      <button class="profile-btn" data-nav="account" id="topbar-account-btn" title="Личный кабинет и оценки">
+      <button class="profile-btn" data-nav="account" id="topbar-account-btn" title="Профиль и результаты">
         <span class="profile-avatar" id="header-role-badge">СТУД</span>
-        <span class="profile-name" data-i18n="nav_account">Аккаунт</span>
+        <span class="profile-name" id="header-user-name">Профиль</span>
       </button>
-      <div class="lang-switch topbar-lang-switch" role="group" aria-label="Язык">
-        <button class="lang-btn active" data-lang="ru">RU</button>
-        <button class="lang-btn" data-lang="kz">KZ</button>
-        <button class="lang-btn" data-lang="en">EN</button>
-      </div>
       <button class="switch-role-topbtn" id="btn-logout-topbar" title="Выйти из аккаунта" data-i18n="btn_logout">
         Выйти
       </button>
@@ -487,32 +801,172 @@
          VIEW 1: HOME (HERO + DASHBOARD)
          ========================================== -->
     <section id="view-home" class="view-section active">
-      <!-- Role Welcome Banner inside Home -->
-      <div class="role-welcome-strip" id="role-welcome-strip">
-        <div class="rws-left">
-          <span class="rws-badge" id="rws-badge">КАБИНЕТ СТУДЕНТА</span>
-          <span class="rws-greeting" id="rws-greeting">Добро пожаловать в мастерскую!</span>
+      <!-- PERSONAL STUDENT CABINET HERO (MAIN START HUB AFTER REGISTRATION) -->
+      <div class="cabinet-hero-card dash-card" id="student-home-overview">
+        <div class="gl-cab-masthead">
+          <span class="gl-cab-masthead-brand">
+            <span class="gl-hero-index-dot"></span>
+            <span>GRAFIX LAB // 3D GRAPHICS STUDIO</span>
+          </span>
+          <span>ISO 128 · ГОСТ 2.305 · X·Y·Z</span>
         </div>
-        <div class="rws-right">
-          <span class="rws-course" id="rws-course">Курс: Инженерная графика и CAD</span>
-          <button class="rws-change-btn" data-go="account">Мой аккаунт и оценки →</button>
+        <div class="gl-cab-hero-layout">
+          <div>
+            <div class="cab-hero-top">
+              <div class="cab-user-block">
+                <div class="cab-avatar-lg" id="cab-avatar-lg">СТ</div>
+                <div>
+                  <div class="cab-kicker-row">
+                    <span class="rws-badge" id="rws-badge">КАБИНЕТ СТУДЕНТА</span>
+                    <span class="mono-muted" id="rws-course">Курс: Инженерная графика и CAD</span>
+                  </div>
+                  <h1 class="cab-welcome-title" id="rws-greeting">Добро пожаловать!</h1>
+                  <p class="cab-welcome-sub" id="cab-welcome-sub">Твоё обучение начинается здесь. Выбери первую тему, изучи теорию и попробуй выполнить своё первое построение.</p>
+                  <div class="mono-muted" id="cab-meta-dates" style="margin-top:6px;">Дата регистрации: — • Последняя активность: — • Средняя оценка: —</div>
+                  <form id="cab-join-group-form" class="cab-join-inline">
+                    <input type="text" id="cab-join-code-input" placeholder="Код приглашения группы (напр. IG-204)" />
+                    <button type="submit" class="mini-btn">Присоединиться к группе</button>
+                  </form>
+                </div>
+              </div>
+              <div class="cab-metrics-cluster">
+                <div class="sho-pill-metric">
+                  <span class="sho-pm-lbl">УРОВЕНЬ</span>
+                  <strong class="sho-pm-val" id="sho-level-val">1</strong>
+                  <span class="sho-pm-sub" id="sho-level-next">До ур. 2: 60 PTS</span>
+                </div>
+                <div class="sho-pill-metric">
+                  <span class="sho-pm-lbl">БАЛЛЫ</span>
+                  <strong class="sho-pm-val accent-cyan" id="sho-points-val">0</strong>
+                  <span class="sho-pm-sub">GRAFIX Points</span>
+                </div>
+                <div class="sho-pill-metric">
+                  <span class="sho-pm-lbl">ПРОГРЕСС</span>
+                  <strong class="sho-pm-val" id="sho-course-pct">0%</strong>
+                  <span class="sho-pm-sub" id="sho-course-meta">0 / 12 уроков</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="gl-cab-3d-pod" title="Потяните, чтобы повернуть 3D-фигуру">
+            <canvas id="gl-cabinet-3d-canvas" width="220" height="190"></canvas>
+            <div class="gl-cab-3d-caption">
+              <span>ISO 3D</span>
+              <span>LIVE ↻</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cab-progress-bar-row">
+          <div class="cab-prog-left">
+            <div class="lp-track sho-track">
+              <div class="lp-fill" id="sho-course-bar" style="width: 0%;"></div>
+            </div>
+            <div class="sho-topics-row" id="sho-topics-row"></div>
+          </div>
+          <div class="cab-continue-box">
+            <span class="sho-kicker" id="cab-next-kicker" data-i18n="dash_continue_tag">ПРОДОЛЖИТЬ ОБУЧЕНИЕ</span>
+            <div class="sho-next-title" id="sho-next-lesson-title">Глава 1 и Урок 01: Основы инженерной графики</div>
+            <div class="sho-next-actions">
+              <button class="btn-primary small" id="sho-continue-btn">
+                <span data-i18n="dash_continue_btn">Продолжить обучение →</span>
+              </button>
+              <button class="btn-secondary small" data-go="textbook">Открыть учебник</button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- QUICK ACCESS STRIP -->
-      <div class="dash-card" style="margin-bottom:22px;">
-        <div class="card-header-row" style="margin-bottom:4px;">
-          <span class="card-kicker" data-i18n="dash_quick_title">БЫСТРЫЙ ДОСТУП К РАЗДЕЛАМ ПЛАТФОРМЫ</span>
-          <span class="mono-muted">ВСЕ ИНСТРУМЕНТЫ В ОДИН КЛИК</span>
+      <!-- 7 MAIN FUNCTIONAL CABINET CARDS -->
+      <div class="cabinet-hub-section">
+        <div class="cab-section-head">
+          <div>
+            <span class="tech-kicker">ЛИЧНЫЙ КАБИНЕТ // ВСЕ РАЗДЕЛЫ ПЛАТФОРМЫ</span>
+            <h2 class="cab-section-title">Выберите раздел для обучения и практики</h2>
+          </div>
+          <span class="mono-muted">ПУТЬ: УЧЕБНИК → УРОКИ → ПРАКТИКА → ОЦЕНКА → ПРОГРЕСС</span>
         </div>
-        <div class="quick-access-grid">
-          <button class="qa-tile" data-go="figures"><span class="qa-icon">⬡</span><span class="qa-title">Геометрические фигуры</span><span class="qa-sub">11 фигур: от куба до деталей</span></button>
-          <button class="qa-tile" data-go="lessons"><span class="qa-icon">📘</span><span class="qa-title">Уроки + Практика</span><span class="qa-sub">Теория, 3D-демо, оценки</span></button>
-          <button class="qa-tile" data-go="guided"><span class="qa-icon">🧭</span><span class="qa-title">Построение по шагам</span><span class="qa-sub">Guided Build для новичков</span></button>
-          <button class="qa-tile" data-go="projection"><span class="qa-icon">📐</span><span class="qa-title">Проекции (Монж)</span><span class="qa-sub">3 вида V/H/W и скан 3D</span></button>
-          <button class="qa-tile" data-go="album"><span class="qa-icon">📖</span><span class="qa-title">Альбом чертежей</span><span class="qa-sub">3D-листание, шаги, zoom</span></button>
-          <button class="qa-tile" data-go="builder"><span class="qa-icon">🧱</span><span class="qa-title">3D-конструктор</span><span class="qa-sub">Сборка объектов по сетке</span></button>
-          <button class="qa-tile" data-go="store"><span class="qa-icon">✦</span><span class="qa-title">Магазин баллов</span><span class="qa-sub">Подсказки и оформление</span></button>
+
+        <div class="cabinet-cards-grid">
+          <button class="cab-feature-card" data-go="textbook">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">📚</span>
+              <span class="cab-fc-badge" id="cab-badge-textbook">12 глав</span>
+            </div>
+            <h3 class="cab-fc-title">Учебник</h3>
+            <p class="cab-fc-desc">Полноценная интерактивная книга по инженерной графике: 12 подробных глав, схемы, примеры, пошаговые построения, ошибки и проверка знаний.</p>
+            <span class="cab-fc-link">Открыть учебник →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="lessons">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">📘</span>
+              <span class="cab-fc-badge" id="cab-badge-lessons">12 уроков</span>
+            </div>
+            <h3 class="cab-fc-title">Уроки</h3>
+            <p class="cab-fc-desc">Последовательная программа из 12 уроков, связанных с учебником: цель, визуальное демо, практика, самостоятельное задание и оценки.</p>
+            <span class="cab-fc-link">Перейти к урокам →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="figures">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">⬡</span>
+              <span class="cab-fc-badge">11 фигур 3D</span>
+            </div>
+            <h3 class="cab-fc-title">Геометрические фигуры</h3>
+            <p class="cab-fc-desc">Самостоятельная библиотека 3D-фигур: вращение, масштаб, грани/вершины/рёбра, обозначения, схемы построения и практические задания.</p>
+            <span class="cab-fc-link">Изучить фигуры →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="drafting">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">📐</span>
+              <span class="cab-fc-badge">2D CAD • PDF / PNG</span>
+            </div>
+            <h3 class="cab-fc-title">Чертёжный редактор</h3>
+            <p class="cab-fc-desc">Рабочий стол с координатной сеткой, линейками, точными размерами, направляющими, отменой/повтором, сохранением и экспортом в PNG и PDF.</p>
+            <span class="cab-fc-link">Открыть редактор →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="builder">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">🧱</span>
+              <span class="cab-fc-badge">Snap-to-Grid</span>
+            </div>
+            <h3 class="cab-fc-title">3D-конструктор</h3>
+            <p class="cab-fc-desc">Самостоятельное создание геометрических конструкций из 3D-примитивов с привязкой к сетке, историей действий и живыми проекциями.</p>
+            <span class="cab-fc-link">Открыть конструктор →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="album">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">📖</span>
+              <span class="cab-fc-badge" id="cab-badge-album">3D-книга</span>
+            </div>
+            <h3 class="cab-fc-title">Альбом чертежей</h3>
+            <p class="cab-fc-desc">Интерактивная книга с настоящей 3D-анимацией перелистывания страниц, поэтапным построением чертежей, зумом и полноэкранным режимом.</p>
+            <span class="cab-fc-link">Листать альбом →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="practice">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">📐</span>
+              <span class="cab-fc-badge">Тренажёры</span>
+            </div>
+            <h3 class="cab-fc-title">Практика и задания</h3>
+            <p class="cab-fc-desc">Лаборатория ортогональных проекций (V/H/W), пошаговый Guided Build, чертёжные тренировки и испытания пространственного мышления.</p>
+            <span class="cab-fc-link">Начать практику →</span>
+          </button>
+
+          <button class="cab-feature-card cab-fc-accent" data-go="account">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">🏆</span>
+              <span class="cab-fc-badge" id="cab-badge-results">Аналитика</span>
+            </div>
+            <h3 class="cab-fc-title">Мои результаты</h3>
+            <p class="cab-fc-desc">Таблица оценок, журнал GRAFIX Points, достижения, график прогресса, сильные стороны, сложные темы и магазин наград.</p>
+            <span class="cab-fc-link">Смотреть результаты →</span>
+          </button>
         </div>
       </div>
 
@@ -523,7 +977,7 @@
             <span class="tech-badge cyan">ГОСТ 2.305-2008 // ЕСКД</span>
             <span class="tech-badge orange">ИНТЕРАКТИВНОЕ 3D-ЧЕРЧЕНИЕ</span>
           </div>
-          <h1 class="hero-title">Графика <span class="accent-cyan">LAB</span></h1>
+          <h1 class="hero-title zag-wordmark">GRAFIX <span class="accent-cyan">LAB</span></h1>
           <div class="hero-subtitle">ВИДИ. ПОСТРОЙ. ПОНИМАЙ.</div>
           <p class="hero-desc">
             Пространственное мышление начинается с одной линии. Исследуй форму, превращай плоскость в объём и научись видеть геометрию по-новому в уютной цифровой лаборатории инженерной графики.
@@ -727,56 +1181,105 @@
          VIEW 2: PROJECTION LAB (ЛАБОРАТОРИЯ ПРОЕКЦИЙ)
          ========================================== -->
     <section id="view-projection" class="view-section">
+      <div class="section-back-bar">
+        <button type="button" class="btn-back-account" data-back-to-account aria-label="Назад в аккаунт">
+          <svg class="back-arrow-svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 10H4.5M9.5 5L4.5 10L9.5 15"/></svg>
+          <span>Назад в аккаунт</span>
+        </button>
+      </div>
       <div class="lab-header-bar">
         <div>
-          <span class="tech-kicker">МОДУЛЬ 02 // ТРЕНАЖЁР ОРТОГОНАЛЬНЫХ ПРОЕКЦИЙ</span>
-          <h2 class="section-title">PROJECTION LAB — ЛАБОРАТОРИЯ ПРОЕКЦИЙ</h2>
+          <span class="tech-kicker">МОДУЛЬ 02 // 3D-МАКЕТЫ И ТЕХНИЧЕСКИЕ ЧЕРТЕЖИ ПО ГОСТ</span>
+          <h2 class="section-title">ЛАБОРАТОРИЯ 3D-МОДЕЛЕЙ И ПРОЕКЦИЙ</h2>
         </div>
         <div class="lab-toolbar">
           <div class="mode-switch-group" role="group" aria-label="Режимы отображения">
-            <button class="mode-btn active" data-proj-mode="3d">3D VIEW</button>
-            <button class="mode-btn" data-proj-mode="ortho">ORTHOGRAPHIC</button>
-            <button class="mode-btn" data-proj-mode="wireframe">WIRE FRAME</button>
-            <button class="mode-btn" data-proj-mode="hidden">HIDDEN EDGES</button>
+            <button class="mode-btn active" data-proj-mode="3d">3D-ВИД</button>
+            <button class="mode-btn" data-proj-mode="ortho">ОРТОГОНАЛЬНЫЙ</button>
+            <button class="mode-btn" data-proj-mode="wireframe">КАРКАС</button>
+            <button class="mode-btn" data-proj-mode="hidden">СКРЫТЫЕ РЁБРА</button>
           </div>
           <button class="btn-scan" id="btn-scan-object">
             <span class="scan-icon">⌖</span>
-            <span>SCAN OBJECT</span>
+            <span>ПОСТРОИТЬ ЧЕРТЁЖ</span>
           </button>
         </div>
       </div>
 
-      <div class="projection-lab-grid">
-        <!-- Left Sidebar: Object Library & Toggle Parameters -->
+      <div class="projection-lab-grid proj-studio-grid">
+        <!-- Left Sidebar: 32 Models by Category, Parts Inspector, Disassemble, Live Dimensions & Drawing Layers -->
         <aside class="proj-sidebar">
           <div class="panel-block">
-            <div class="panel-title">БИБЛИОТЕКА ДЕТАЛЕЙ</div>
-            <div class="model-selector-list" id="proj-model-list">
+            <div class="panel-title">БИБЛИОТЕКА 3D-МОДЕЛЕЙ (32)</div>
+            <input type="search" id="proj-model-search" class="b-search-input" placeholder="Поиск: дом, авто, стол, шестерня..." autocomplete="off" style="margin-bottom:8px;" />
+            <div class="b-cat-tabs" id="proj-cat-tabs"></div>
+            <div class="model-selector-list proj-model-scroll" id="proj-model-list">
               <!-- Populated by JS -->
             </div>
           </div>
 
           <div class="panel-block">
-            <div class="panel-title">ЧЕРТЁЖНЫЕ СЛОИ</div>
+            <div class="b-panel-head-row">
+              <div class="panel-title" style="margin-bottom:0;">СОСТАВНЫЕ ЧАСТИ МОДЕЛИ</div>
+              <button type="button" class="b-mini-link" id="proj-show-all-parts">Показать все</button>
+            </div>
+            <div id="proj-parts-list" class="proj-parts-list"></div>
+          </div>
+
+          <div class="panel-block">
+            <div class="panel-title">РАЗБОРКА И ИЗМЕНЕНИЕ РАЗМЕРОВ</div>
+            <div class="proj-slider-row">
+              <span>Разборка модели</span>
+              <input type="range" id="proj-explode-slider" min="0" max="100" value="0" />
+              <em id="proj-explode-val">0%</em>
+            </div>
+            <div class="proj-slider-row">
+              <span>Длина (X)</span>
+              <input type="range" id="proj-scale-x" min="60" max="150" value="100" />
+              <em id="proj-scale-x-val">100%</em>
+            </div>
+            <div class="proj-slider-row">
+              <span>Ширина (Y)</span>
+              <input type="range" id="proj-scale-y" min="60" max="150" value="100" />
+              <em id="proj-scale-y-val">100%</em>
+            </div>
+            <div class="proj-slider-row">
+              <span>Высота (Z)</span>
+              <input type="range" id="proj-scale-z" min="60" max="150" value="100" />
+              <em id="proj-scale-z-val">100%</em>
+            </div>
+            <div class="proj-action-row">
+              <button type="button" class="btn-secondary small" id="proj-reset-model-btn">↺ Собрать и сбросить</button>
+              <button type="button" class="btn-primary small" id="proj-open-in-builder">✎ В 3D-конструктор</button>
+            </div>
+          </div>
+
+          <div class="panel-block">
+            <div class="panel-title">ЧЕРТЁЖНЫЕ СЛОИ (ГОСТ)</div>
             <label class="tech-toggle">
               <input type="checkbox" id="proj-toggle-axes" checked />
               <span class="toggle-slider"></span>
-              <span class="toggle-text">Оси координат (X, Y, Z)</span>
+              <span class="toggle-text">Осевые линии и оси (X, Y, Z)</span>
             </label>
             <label class="tech-toggle">
               <input type="checkbox" id="proj-toggle-hidden" checked />
               <span class="toggle-slider"></span>
-              <span class="toggle-text">Скрытые рёбра (штриховые)</span>
+              <span class="toggle-text">Невидимые рёбра (штриховые)</span>
             </label>
             <label class="tech-toggle">
               <input type="checkbox" id="proj-toggle-helpers" checked />
               <span class="toggle-slider"></span>
-              <span class="toggle-text">Вспомогательные линии связи</span>
+              <span class="toggle-text">Линии проекционной связи</span>
             </label>
             <label class="tech-toggle">
               <input type="checkbox" id="proj-toggle-dims" checked />
               <span class="toggle-slider"></span>
-              <span class="toggle-text">Габаритные размеры (мм)</span>
+              <span class="toggle-text">Размерные линии со стрелками</span>
+            </label>
+            <label class="tech-toggle">
+              <input type="checkbox" id="proj-toggle-section" />
+              <span class="toggle-slider"></span>
+              <span class="toggle-text">Штриховка сечения (45°)</span>
             </label>
             <label class="tech-toggle">
               <input type="checkbox" id="proj-toggle-planes" />
@@ -785,85 +1288,101 @@
             </label>
           </div>
 
-          <div class="panel-block">
-            <div class="panel-title">РАКУРС КАМЕРЫ</div>
-            <div class="cam-preset-grid">
-              <button class="cam-btn" data-cam="iso">ИЗОМЕТРИЯ</button>
-              <button class="cam-btn" data-cam="front">СПЕРЕДИ (V)</button>
-              <button class="cam-btn" data-cam="top">СВЕРХУ (H)</button>
-              <button class="cam-btn" data-cam="left">СЛЕВА (W)</button>
-            </div>
-          </div>
-
           <div class="panel-block scan-report-box" id="scan-report-box">
             <div class="panel-title">СПЕЦИФИКАЦИЯ ОБЪЕКТА</div>
             <div class="spec-table">
-              <div class="spec-row"><span>Индекс ГОСТ:</span><strong id="spec-code">АБВГ.711142.001</strong></div>
-              <div class="spec-row"><span>Габариты (X×Y×Z):</span><strong id="spec-dims">60 × 40 × 50 мм</strong></div>
-              <div class="spec-row"><span>Вершин / Граней:</span><strong id="spec-topo">16 / 10</strong></div>
-              <div class="spec-row"><span>Сложность:</span><strong id="spec-diff" class="accent-cyan">УРОВЕНЬ 2</strong></div>
+              <div class="spec-row"><span>Индекс:</span><strong id="spec-code">АРХ.01.001</strong></div>
+              <div class="spec-row"><span>Габариты (X×Y×Z):</span><strong id="spec-dims">120 × 84 × 92 мм</strong></div>
+              <div class="spec-row"><span>Частей / Граней:</span><strong id="spec-topo">14 / 84</strong></div>
+              <div class="spec-row"><span>Сложность:</span><strong id="spec-diff" class="accent-cyan">Средняя</strong></div>
             </div>
-            <p class="spec-note" id="spec-note">Ступенчатая опора с вырезом. Обратите внимание на совпадение видимых и скрытых кромок на профильной проекции.</p>
+            <p class="spec-note" id="spec-note"></p>
           </div>
         </aside>
 
         <!-- Center: Interactive 3D Viewport -->
         <div class="proj-main-viewport">
           <div class="viewport-topbar">
-            <span class="vp-title">3D ПРОСТРАНСТВО // АКСОНОМЕТРИЯ</span>
+            <span class="vp-title" id="proj-active-title">3D ПРОСТРАНСТВО // ИЗОМЕТРИЯ</span>
             <div class="vp-controls-inline">
-              <button class="mini-btn" id="proj-zoom-in" title="Приблизить">+</button>
-              <button class="mini-btn" id="proj-zoom-out" title="Отдалить">−</button>
-              <button class="mini-btn" id="proj-reset-cam" title="Сбросить ракурс">СБРОС</button>
+              <button class="cam-btn" data-cam="iso" title="Изометрический вид">ИЗО</button>
+              <button class="cam-btn" data-cam="front" title="Вид спереди (V)">Спереди</button>
+              <button class="cam-btn" data-cam="back" title="Вид сзади">Сзади</button>
+              <button class="cam-btn" data-cam="top" title="Вид сверху (H)">Сверху</button>
+              <button class="cam-btn" data-cam="bottom" title="Вид снизу">Снизу</button>
+              <button class="cam-btn" data-cam="left" title="Вид сбоку (W)">Сбоку</button>
+              <button class="mini-btn" id="proj-zoom-in" title="Приблизить 3D">+</button>
+              <button class="mini-btn" id="proj-zoom-out" title="Отдалить 3D">−</button>
+              <button class="mini-btn" id="proj-reset-cam" title="Сбросить камеру">СБРОС</button>
             </div>
           </div>
           <div class="canvas-wrapper" id="proj-3d-wrap">
-            <canvas id="proj-3d-canvas" width="640" height="540"></canvas>
-            <div class="scan-banner" id="scan-banner">СКАНИРОВАНИЕ ГЕОМЕТРИИ И ПОСТРОЕНИЕ ЧЕРТЕЖА...</div>
-            <div class="viewport-hint">ЛКМ + движение: вращение 3D-модели • Колесо: масштаб • Нажмите SCAN OBJECT для трассировки</div>
+            <canvas id="proj-3d-canvas" width="660" height="540"></canvas>
+            <div class="scan-banner" id="scan-banner">СКАНИРОВАНИЕ 3D-МОДЕЛИ И ПОСТРОЕНИЕ ЧЕРТЕЖА...</div>
+            <div class="viewport-hint">ЛКМ + движение: вращение 360° • Колесо: масштаб • Клик по детали в списке: подсветка и скрытие</div>
           </div>
         </div>
 
-        <!-- Right: 3 Orthographic Projection Windows + Monge Diagram -->
+        <!-- Right: 3 Crisp GOST Orthographic Views + Monge Epure + Drawing Zoom -->
         <div class="proj-drawings-col">
+          <div class="proj-draw-toolbar">
+            <span class="vp-title">ТЕХНИЧЕСКИЕ ЧЕРТЕЖИ (СВЯЗАНЫ С 3D)</span>
+            <div class="vp-controls-inline">
+              <button type="button" class="mini-btn" id="proj-draw-zoom-out" title="Уменьшить чертёж">−</button>
+              <span class="proj-draw-zoom-lbl" id="proj-draw-zoom-val">100%</span>
+              <button type="button" class="mini-btn" id="proj-draw-zoom-in" title="Увеличить чертёж без потери чёткости">+</button>
+              <button type="button" class="mini-btn" id="proj-draw-zoom-reset" title="Сбросить масштаб чертежа">1:1</button>
+            </div>
+          </div>
           <div class="ortho-grid-2x2">
             <!-- Front View (V) -->
             <div class="ortho-window" data-view="front">
               <div class="ortho-win-header">
-                <span>ВИД СПЕРЕДИ (ФРОНТАЛЬНАЯ V)</span>
+                <span>ВИД СПЕРЕДИ (V)</span>
                 <span class="ortho-axes-tag">X / Z</span>
               </div>
-              <canvas id="ortho-front-canvas" width="270" height="220"></canvas>
+              <canvas id="ortho-front-canvas" width="320" height="250"></canvas>
             </div>
 
             <!-- Left View (W) -->
             <div class="ortho-window" data-view="left">
               <div class="ortho-win-header">
-                <span>ВИД СЛЕВА (ПРОФИЛЬНАЯ W)</span>
+                <span>ВИД СБОКУ (W)</span>
                 <span class="ortho-axes-tag">Y / Z</span>
               </div>
-              <canvas id="ortho-left-canvas" width="270" height="220"></canvas>
+              <canvas id="ortho-left-canvas" width="320" height="250"></canvas>
             </div>
 
             <!-- Top View (H) -->
             <div class="ortho-window" data-view="top">
               <div class="ortho-win-header">
-                <span>ВИД СВЕРХУ (ГОРИЗОНТАЛЬНАЯ H)</span>
+                <span>ВИД СВЕРХУ (H)</span>
                 <span class="ortho-axes-tag">X / Y</span>
               </div>
-              <canvas id="ortho-top-canvas" width="270" height="220"></canvas>
+              <canvas id="ortho-top-canvas" width="320" height="250"></canvas>
             </div>
 
-            <!-- Projection Connection Matrix (45 deg helper window) -->
+            <!-- Monge Epure -->
             <div class="ortho-window" data-view="links">
               <div class="ortho-win-header">
-                <span>КОМПЛЕКСНЫЙ ЧЕРТЁЖ (СВЯЗИ 45°)</span>
+                <span>КОМПЛЕКСНЫЙ ЧЕРТЁЖ (45°)</span>
                 <span class="ortho-axes-tag accent-orange">ЭПЮР МОНЖА</span>
               </div>
-              <canvas id="ortho-epure-canvas" width="270" height="220"></canvas>
+              <canvas id="ortho-epure-canvas" width="320" height="250"></canvas>
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Ready Educational 3D Projects Section (7 Projects) -->
+      <div class="proj-ready-section">
+        <div class="proj-ready-header">
+          <div>
+            <span class="tech-kicker">УЧЕБНАЯ МАСТЕРСКАЯ // ПОШАГОВЫЕ ПРОЕКТЫ</span>
+            <h3 class="section-title" style="font-size:20px;margin:4px 0 0;">ГОТОВЫЕ 3D-ПРОЕКТЫ (7 ПРОЕКТОВ)</h3>
+          </div>
+        </div>
+        <div class="proj-ready-grid" id="proj-ready-projects-grid"></div>
       </div>
     </section>
 
@@ -890,9 +1409,15 @@
           </button>
 
           <div class="album-pagination-bar">
-            <button class="album-nav-pill" id="album-prev-btn" title="Предыдущий разворот">← НАЗАД</button>
-            <span class="album-page-counter" id="album-page-counter">01–02 / 12</span>
-            <button class="album-nav-pill" id="album-next-btn" title="Следующий разворот">ВПЕРЁД →</button>
+            <button class="mini-btn" id="album-home-btn" title="Перейти к началу альбома">⏮ В НАЧАЛО</button>
+            <span class="album-page-counter" id="album-page-counter">Страницы 1–2 из 12</span>
+            <select id="album-page-select" class="album-page-select" aria-label="Выбор страницы альбома"></select>
+            <select id="album-speed-select" class="album-speed-select" title="Скорость перелистывания" aria-label="Скорость перелистывания">
+              <option value="600">⚡ 600 мс</option>
+              <option value="780" selected>📖 780 мс</option>
+              <option value="900">🐢 900 мс</option>
+            </select>
+            <button class="mini-btn" id="album-fullscreen-btn" title="Полноэкранный режим">⛶ ЭКРАН</button>
           </div>
         </div>
       </div>
@@ -909,37 +1434,39 @@
         </div>
       </div>
 
-      <!-- Main Open Book Desk Area -->
+      <!-- Main Physical 3D Open Book Desk Area (Direct Corner Interaction — No Arrow Buttons) -->
       <div class="album-stage-area" id="album-stage-area">
-        <!-- Large Left Page Turn Arrow -->
-        <button class="album-big-arrow left" id="album-arrow-left" aria-label="Предыдущая страница" title="Перелистнуть назад">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-        </button>
+        <div class="book-desk-shadow" aria-hidden="true"></div>
 
-        <!-- 2-Page Open Book Spread with 3D Page-Flip Engine -->
+        <!-- 2-Page Physical 3D Hardcover Book Spread -->
         <div class="album-book-spread" id="album-book-spread">
-          <!-- Book outer cover rim & shadow -->
+          <!-- Book hardcover & layered page stacks -->
+          <div class="book-stack-edge left" id="book-stack-left" aria-hidden="true"></div>
+          <div class="book-stack-edge right" id="book-stack-right" aria-hidden="true"></div>
+          <div class="book-bottom-edge" aria-hidden="true"></div>
+
           <div class="album-page-slot left-page" id="album-page-left"></div>
           <div class="album-spine-crease" aria-hidden="true">
             <div class="spine-stitch"></div>
           </div>
           <div class="album-page-slot right-page" id="album-page-right"></div>
 
-          <!-- 3D Rotating Two-Sided Leaf during Page Turn -->
+          <!-- Dynamic Cast Shadow during Page Turn -->
+          <div class="album-cast-shadow" id="album-cast-shadow" aria-hidden="true"></div>
+
+          <!-- Wide Full-Height Side-Edge Click Zones (Left & Right Page Outer Edges) -->
+          <div class="album-edge-zone left" id="album-edge-left" role="button" tabindex="0" aria-label="Перелистнуть назад" title="Нажмите на левый край страницы, чтобы перелистнуть назад"></div>
+          <div class="album-edge-zone right" id="album-edge-right" role="button" tabindex="0" aria-label="Перелистнуть вперёд" title="Нажмите на правый край страницы, чтобы перелистнуть вперёд"></div>
+
+          <!-- 8-Strip Curved 3D Two-Sided Turning Page -->
           <div class="album-flip-leaf" id="album-flip-leaf" aria-hidden="true"></div>
         </div>
 
         <!-- Single Page View Container -->
         <div class="album-single-wrap" id="album-single-wrap" style="display:none;"></div>
-
-        <!-- Large Right Page Turn Arrow -->
-        <button class="album-big-arrow right" id="album-arrow-right" aria-label="Следующая страница" title="Перелистнуть вперёд">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <polyline points="9 18 15 12 9 6"/>
-          </svg>
-        </button>
+      </div>
+      <div class="album-interaction-hint mono-muted">
+        Нажмите на правый или левый боковой край страницы, чтобы перелистнуть альбом в 3D
       </div>
 
       <!-- Thumbnails Drawer View -->
@@ -951,144 +1478,551 @@
     <!-- ==========================================
          VIEW 3: ISOMETRIC BUILDER (ИЗОМЕТРИЧЕСКИЙ КОНСТРУКТОР)
          ========================================== -->
-    <section id="view-builder" class="view-section">
-      <div class="lab-header-bar">
-        <div>
-          <span class="tech-kicker">МОДУЛЬ 03 // ПРОСТРАНСТВЕННЫЙ КОНСТРУКТОР</span>
-          <h2 class="section-title">ISOMETRIC BUILDER — ИЗОМЕТРИЧЕСКИЙ КОНСТРУКТОР</h2>
+    <section id="view-builder" class="view-section ws-studio-section ws-editor-shell">
+      <!-- TOP MENU BAR (Файл, Редактирование, Объект, Геометрия, Вид, Настройки) -->
+      <div class="ws-menubar" role="menubar" aria-label="Меню 3D-редактора">
+        <div class="ws-menu-left">
+          <button type="button" class="btn-back-account ws-back-compact" data-back-to-account aria-label="Назад в аккаунт">
+            <svg class="back-arrow-svg" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 10H4.5M9.5 5L4.5 10L9.5 15"/></svg>
+            <span>Назад в аккаунт</span>
+          </button>
+
+          <div class="ws-menu-item">
+            <button type="button" class="ws-menu-trigger" data-ws-menu="file">Файл</button>
+            <div class="ws-dropdown" data-ws-drop="file">
+              <button type="button" data-ws-cmd="new">📄 Новый проект</button>
+              <button type="button" data-ws-cmd="open">📂 Открыть проект...</button>
+              <button type="button" data-ws-cmd="save">💾 Сохранить проект</button>
+              <hr />
+              <button type="button" data-ws-cmd="gallery">📚 Готовые 3D-модели...</button>
+              <button type="button" data-ws-cmd="clear">✕ Очистить сцену</button>
+            </div>
+          </div>
+
+          <div class="ws-menu-item">
+            <button type="button" class="ws-menu-trigger" data-ws-menu="edit">Редактирование</button>
+            <div class="ws-dropdown" data-ws-drop="edit">
+              <button type="button" data-ws-cmd="undo">↶ Отменить действие</button>
+              <button type="button" data-ws-cmd="redo">↷ Повторить действие</button>
+              <hr />
+              <button type="button" data-ws-cmd="dup">⧉ Дублировать объект</button>
+              <button type="button" data-ws-cmd="del">🗑 Удалить выбранное</button>
+              <hr />
+              <button type="button" data-ws-cmd="sel_all">☑ Выделить все</button>
+              <button type="button" data-ws-cmd="sel_none">☐ Снять выделение</button>
+            </div>
+          </div>
+
+          <div class="ws-menu-item">
+            <button type="button" class="ws-menu-trigger" data-ws-menu="object">Объект</button>
+            <div class="ws-dropdown" data-ws-drop="object">
+              <button type="button" data-ws-cmd="group">⊞ Сгруппировать</button>
+              <button type="button" data-ws-cmd="ungroup">⊟ Разгруппировать</button>
+              <hr />
+              <button type="button" data-ws-cmd="align_floor">⬇ На пол (Z = 0)</button>
+              <button type="button" data-ws-cmd="align_center">⌖ В центр XY</button>
+              <button type="button" data-ws-cmd="align_snap">⊞ Выровнять по сетке</button>
+            </div>
+          </div>
+
+          <div class="ws-menu-item">
+            <button type="button" class="ws-menu-trigger" data-ws-menu="geometry">Геометрия</button>
+            <div class="ws-dropdown" data-ws-drop="geometry">
+              <button type="button" data-ws-cmd="shapes">🧊 Все 48 геометрических фигур...</button>
+              <hr />
+              <button type="button" data-ws-cmd="csg_union">∪ Объединить тела (A ∪ B)</button>
+              <button type="button" data-ws-cmd="csg_sub">− Вычесть тело (A − B)</button>
+              <button type="button" data-ws-cmd="csg_inter">∩ Пересечение тел (A ∩ B)</button>
+            </div>
+          </div>
+
+          <div class="ws-menu-item">
+            <button type="button" class="ws-menu-trigger" data-ws-menu="view">Вид</button>
+            <div class="ws-dropdown" data-ws-drop="view">
+              <button type="button" data-ws-cmd="cam_iso">⬡ Изометрия</button>
+              <button type="button" data-ws-cmd="cam_front">◻ Спереди</button>
+              <button type="button" data-ws-cmd="cam_top">⬇ Сверху</button>
+              <button type="button" data-ws-cmd="cam_left">◧ Сбоку (слева)</button>
+              <button type="button" data-ws-cmd="cam_right">◨ Справа</button>
+              <button type="button" data-ws-cmd="cam_back">◼ Сзади</button>
+              <button type="button" data-ws-cmd="cam_bottom">⬆ Снизу</button>
+              <hr />
+              <button type="button" data-ws-cmd="persp">◫ Перспектива / Ортогональ</button>
+              <button type="button" data-ws-cmd="wire">⬡ Каркасный режим</button>
+              <button type="button" data-ws-cmd="ortho_panel">📐 3 ортогональные проекции</button>
+              <button type="button" data-ws-cmd="ruler">📏 3D-линейка и габариты</button>
+            </div>
+          </div>
+
+          <div class="ws-menu-item">
+            <button type="button" class="ws-menu-trigger" data-ws-menu="settings">Настройки</button>
+            <div class="ws-dropdown" data-ws-drop="settings">
+              <button type="button" data-ws-cmd="toggle_grid">⊞ Показать / скрыть сетку</button>
+              <button type="button" data-ws-cmd="toggle_axes">🧭 Показать / скрыть оси X, Y, Z</button>
+              <button type="button" data-ws-cmd="learning">🎓 Режим обучения</button>
+              <button type="button" data-ws-cmd="reset_cam">⌖ Сбросить камеру</button>
+            </div>
+          </div>
         </div>
-        <div class="builder-top-stats">
-          <div class="b-stat">ЭЛЕМЕНТОВ: <strong id="builder-count">0</strong></div>
-          <div class="b-stat">ВЫБРАНО: <strong id="builder-selected-name" class="accent-cyan">НЕТ</strong></div>
-          <div class="b-stat">СЕТКА: <strong>1.0 ЕД. (SNAP)</strong></div>
+
+        <div class="ws-menu-right">
+          <input type="text" id="ws-project-name" class="ws-proj-name-inp" value="Мой 3D-проект" title="Переименовать проект" aria-label="Название проекта" />
+          <span class="ws-autosave-pill" id="ws-autosave-status" title="Автосохранение активно">✓ Авто</span>
+          <span class="ws-sep"></span>
+          <button type="button" class="ws-top-btn ws-c-blue" id="ws-new-project" title="Новый проект">+ Новый</button>
+          <button type="button" class="ws-top-btn ws-c-indigo" id="ws-open-project-btn" title="Открыть проект">📂</button>
+          <button type="button" class="ws-top-btn ws-c-emerald" id="ws-top-save" title="Сохранить проект">💾</button>
+          <button type="button" class="ws-top-btn" id="b-undo" title="Отменить">↶</button>
+          <button type="button" class="ws-top-btn" id="b-redo" title="Повторить">↷</button>
+          <span class="ws-sep"></span>
+          <button type="button" class="ws-top-btn" id="ws-toggle-ortho-panel" title="3 ортогональные проекции">📐</button>
+          <button type="button" class="ws-top-btn ws-c-violet" id="ws-open-models-gallery" title="Готовые 3D-модели">📚 Модели</button>
+          <button type="button" class="ws-top-btn ws-c-amber" id="ws-toggle-learning" title="Учебный режим">🎓</button>
+          <button type="button" class="ws-top-btn ws-c-cyan" id="ws-fullscreen-btn" title="Полноэкранный режим браузера">⛶ На весь экран</button>
+          <button type="button" id="b-clear" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="ws-clear-confirm" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="b-wire-toggle" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="b-reset" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="ws-tool-ruler" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="b-grp-group" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="b-grp-ungroup" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="b-csg-union" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="b-csg-sub" style="display:none;" aria-hidden="true"></button>
+          <button type="button" id="b-csg-inter" style="display:none;" aria-hidden="true"></button>
         </div>
       </div>
 
-      <div class="builder-layout">
-        <!-- Left Palette: Primitives -->
-        <aside class="builder-palette">
-          <div class="panel-block">
-            <div class="panel-title">ГЕОМЕТРИЧЕСКИЕ ЭЛЕМЕНТЫ</div>
-            <p class="panel-hint">Нажмите на элемент, чтобы добавить его на изометрическую сетку, или выберите готовый макет.</p>
-            <div class="primitive-grid">
-              <button class="prim-btn" data-prim="cube">
-                <span class="prim-icon">⬡</span>
-                <span class="prim-name">Куб</span>
-                <span class="prim-dim">1×1×1</span>
-              </button>
-              <button class="prim-btn" data-prim="block">
-                <span class="prim-icon">▭</span>
-                <span class="prim-name">Прямоуг. блок</span>
-                <span class="prim-dim">2×1×1</span>
-              </button>
-              <button class="prim-btn" data-prim="cylinder">
-                <span class="prim-icon">⌭</span>
-                <span class="prim-name">Цилиндр</span>
-                <span class="prim-dim">Ø1×1</span>
-              </button>
-              <button class="prim-btn" data-prim="sphere">
-                <span class="prim-icon">◯</span>
-                <span class="prim-name">Сфера</span>
-                <span class="prim-dim">Ø1.0</span>
-              </button>
-              <button class="prim-btn" data-prim="prism">
-                <span class="prim-icon">△</span>
-                <span class="prim-name">Призма</span>
-                <span class="prim-dim">1×1×1</span>
-              </button>
-              <button class="prim-btn" data-prim="pyramid">
-                <span class="prim-icon">▲</span>
-                <span class="prim-name">Пирамида</span>
-                <span class="prim-dim">1×1×1</span>
-              </button>
-            </div>
-          </div>
+      <!-- INTERACTIVE LEARNING MODE DOCK -->
+      <div id="ws-learning-bar" class="ws-learning-bar" style="display:none;"></div>
 
-          <!-- Selected Element Inspector & Transform -->
-          <div class="panel-block" id="builder-inspector">
-            <div class="panel-title">ТРАНСФОРМАЦИЯ ДЕТАЛИ</div>
-            <div class="coord-nudger-grid">
-              <div class="nudge-row">
-                <span class="axis-tag x">ОСЬ X</span>
-                <button class="nudge-btn" data-move="x" data-dir="-1">−X</button>
-                <span class="coord-readout" id="sel-x">0</span>
-                <button class="nudge-btn" data-move="x" data-dir="1">+X</button>
-              </div>
-              <div class="nudge-row">
-                <span class="axis-tag y">ОСЬ Y</span>
-                <button class="nudge-btn" data-move="y" data-dir="-1">−Y</button>
-                <span class="coord-readout" id="sel-y">0</span>
-                <button class="nudge-btn" data-move="y" data-dir="1">+Y</button>
-              </div>
-              <div class="nudge-row">
-                <span class="axis-tag z">ВЫСОТА Z</span>
-                <button class="nudge-btn" data-move="z" data-dir="-1">−Z</button>
-                <span class="coord-readout" id="sel-z">0</span>
-                <button class="nudge-btn" data-move="z" data-dir="1">+Z</button>
-              </div>
-            </div>
-
-            <div class="inspector-actions">
-              <button class="btn-secondary small" id="builder-rotate-part">ПОВЕРНУТЬ 90°</button>
-              <button class="btn-danger small" id="builder-delete-part">УДАЛИТЬ [DEL]</button>
-            </div>
-          </div>
-
-          <!-- Preset Blueprints -->
-          <div class="panel-block">
-            <div class="panel-title">ГОТОВЫЕ КОНСТРУКЦИИ</div>
-            <div class="preset-list">
-              <button class="preset-item" data-preset="arch">Инженерная арка с колоннами</button>
-              <button class="preset-item" data-preset="tower">Машиностроительный узел</button>
-              <button class="preset-item" data-preset="stepped">Ступенчатая база ГОСТ</button>
-            </div>
-          </div>
+      <!-- FULL-VIEWPORT 3-COLUMN WORKSPACE: 52px LEFT RAIL | ~78% FULL-HEIGHT CANVAS | 268px RIGHT PANEL -->
+      <div class="ws-editor-workspace ws-fullvp-workspace">
+        <!-- LEFT NARROW VERTICAL TOOL RAIL (15 COLOR-CODED TOOLS + ALL 48 SHAPES) -->
+        <aside class="ws-narrow-rail" aria-label="Панель инструментов">
+          <button type="button" class="ws-rail-btn ws-r-indigo active" data-ws-tool="select" title="Выделение объекта (Shift+клик — несколько)">↖</button>
+          <button type="button" class="ws-rail-btn ws-r-indigo" data-ws-tool="move" title="Перемещение по осям X, Y, Z">✥</button>
+          <button type="button" class="ws-rail-btn ws-r-indigo" data-ws-tool="rotate" title="Поворот по трём осям">↻</button>
+          <button type="button" class="ws-rail-btn ws-r-indigo" data-ws-tool="scale" title="Изменение размера (W, D, H)">⤢</button>
+          <span class="ws-rail-div"></span>
+          <button type="button" class="ws-rail-btn ws-r-emerald" data-ws-add="cube" title="Куб">🧊</button>
+          <button type="button" class="ws-rail-btn ws-r-emerald" data-ws-add="sphere" title="Сфера">⚪</button>
+          <button type="button" class="ws-rail-btn ws-r-emerald" data-ws-add="cylinder" title="Цилиндр">⌭</button>
+          <button type="button" class="ws-rail-btn ws-r-emerald" data-ws-add="cone" title="Конус">▲</button>
+          <button type="button" class="ws-rail-btn ws-r-emerald" data-ws-add="pyramid" title="Пирамида">△</button>
+          <button type="button" class="ws-rail-btn ws-r-emerald" data-ws-add="prism" title="Призма">⬡</button>
+          <button type="button" class="ws-rail-btn ws-r-teal" data-ws-add="edge_line" title="Линия">╱</button>
+          <button type="button" class="ws-rail-btn ws-r-teal" data-ws-add="thin_plate" title="Плоскость">▱</button>
+          <button type="button" class="ws-rail-btn ws-r-violet" data-ws-add="cube_hole" title="Отверстия и вырезы">◉</button>
+          <span class="ws-rail-div"></span>
+          <button type="button" class="ws-rail-btn ws-r-amber" data-ws-tool="measure" title="Линейка и измерение расстояния">📏</button>
+          <button type="button" class="ws-rail-btn ws-r-red" id="builder-delete-part" title="Удалить выбранные объекты [Del]">🗑</button>
+          <span class="ws-rail-div"></span>
+          <button type="button" class="ws-rail-btn ws-r-blue" id="ws-open-shapes-modal" title="Все 48 геометрических фигур">＋</button>
         </aside>
 
-        <!-- Center: Isometric 3D Canvas + Bottom CAD Dock -->
-        <div class="builder-stage-wrap">
-          <div class="viewport-topbar">
-            <span class="vp-title">ИЗОМЕТРИЧЕСКАЯ СЦЕНА // SNAP-TO-GRID 3D</span>
-            <div class="vp-controls-inline">
-              <span class="mono-muted">Клик по объекту: выбор • Стрелки / WASD / Q,E: точное перемещение по сетке</span>
+        <!-- CENTER: FULL-HEIGHT 75-80% 3D CANVAS WITH FLOATING EDGE CAMERA & ZOOM CONTROLS -->
+        <div class="ws-center-stage ws-fullvp-center">
+          <div class="ws-canvas-card ws-editor-canvas-card ws-fullvp-canvas-card" id="ws-canvas-stage">
+            <canvas id="builder-canvas" width="1200" height="720"></canvas>
+
+            <!-- Floating Top-Right 7 Camera Views + Perspective/Ortho -->
+            <div class="ws-float-cam-bar" aria-label="Быстрые виды камеры">
+              <button type="button" class="ws-cam-pill active" data-ws-cam="iso" title="Изометрия">ИЗО</button>
+              <button type="button" class="ws-cam-pill" data-ws-cam="front" title="Вид спереди">Спереди</button>
+              <button type="button" class="ws-cam-pill" data-ws-cam="back" title="Вид сзади">Сзади</button>
+              <button type="button" class="ws-cam-pill" data-ws-cam="top" title="Вид сверху">Сверху</button>
+              <button type="button" class="ws-cam-pill" data-ws-cam="bottom" title="Вид снизу">Снизу</button>
+              <button type="button" class="ws-cam-pill" data-ws-cam="left" title="Вид слева">Слева</button>
+              <button type="button" class="ws-cam-pill" data-ws-cam="right" title="Вид справа">Справа</button>
+              <span class="ws-float-sep"></span>
+              <button type="button" class="ws-cam-pill ws-persp-pill" id="ws-toggle-persp" title="Переключить перспективу и ортогональ">◫ Перспектива</button>
             </div>
+
+            <!-- Floating Bottom-Right Zoom (+ / − / Reset / Fit) + Camera Orbit / Pan / Reset -->
+            <div class="ws-float-zoom-bar" aria-label="Управление масштабом и камерой">
+              <button type="button" class="ws-fz-btn" id="ws-zoom-out" title="Уменьшить масштаб">−</button>
+              <span class="ws-zoom-pill" id="ws-quick-zoom-val" title="Текущий масштаб">100%</span>
+              <button type="button" class="ws-fz-btn" id="ws-zoom-in" title="Увеличить масштаб">+</button>
+              <button type="button" class="ws-fz-btn ws-fz-txt" id="ws-zoom-reset" title="Сбросить масштаб до 100%">1:1</button>
+              <button type="button" class="ws-fz-btn ws-fz-txt ws-fz-accent" id="ws-fit-screen" title="Вписать объект в экран">⤢ Вписать</button>
+              <span class="ws-float-sep"></span>
+              <button type="button" class="ws-fz-btn active" id="ws-cam-orbit-mode" title="Режим вращения камеры ЛКМ">↻</button>
+              <button type="button" class="ws-fz-btn" id="ws-cam-pan-mode" title="Режим перемещения (панорамирования) камеры ЛКМ">✋</button>
+              <button type="button" class="ws-fz-btn" id="ws-cam-home" title="Вернуть камеру в исходное положение">⌖</button>
+            </div>
+
+            <div class="ws-canvas-hint">ЛКМ: вращение • Shift+ЛКМ / ✋: перемещение • Колесо: масштаб</div>
           </div>
 
-          <div class="canvas-wrapper builder-canvas-wrap">
-            <canvas id="builder-canvas" width="920" height="520"></canvas>
-          </div>
-
-          <!-- Bottom CAD Action Bar -->
-          <div class="builder-bottom-dock">
-            <div class="dock-group">
-              <button class="dock-btn" id="b-undo" title="Отменить действие (Ctrl+Z)">↶ UNDO</button>
-              <button class="dock-btn" id="b-redo" title="Повторить действие (Ctrl+Y)">↷ REDO</button>
-              <button class="dock-btn" id="b-reset" title="Сбросить камеру">⌖ RESET CAM</button>
-              <button class="dock-btn danger" id="b-clear" title="Очистить сцену">✕ CLEAR</button>
+          <!-- Collapsible Live 3-View Orthographic Projections -->
+          <div id="ws-bottom-projections" class="b-stage-bottom-grid" style="display:none;">
+            <div class="panel-block">
+              <div class="panel-title">ЖИВЫЕ ОРТОГОНАЛЬНЫЕ ПРОЕКЦИИ (3 ВИДА)</div>
+              <canvas id="builder-mini-ortho" width="360" height="230"></canvas>
             </div>
-            <div class="dock-group">
-              <button class="dock-btn active" id="b-grid-toggle">⊞ GRID: ON</button>
-              <button class="dock-btn" id="b-wire-toggle">⬡ WIREFRAME: OFF</button>
-            </div>
-            <div class="dock-group">
-              <button class="btn-primary small" id="b-save-construction">💾 SAVE CONSTRUCTION</button>
+            <div class="panel-block">
+              <div class="panel-title">БУЛЕВЫ ОПЕРАЦИИ И ГРУППИРОВКА</div>
+              <div class="b-paint-tools-grid">
+                <button type="button" class="b-paint-btn" data-ws-cmd="csg_union">∪ Объединить</button>
+                <button type="button" class="b-paint-btn" data-ws-cmd="csg_sub">− Вычесть</button>
+                <button type="button" class="b-paint-btn" data-ws-cmd="csg_inter">∩ Пересечь</button>
+                <button type="button" class="b-paint-btn" data-ws-cmd="group">⊞ Группа</button>
+                <button type="button" class="b-paint-btn" data-ws-cmd="ungroup">⊟ Разгрупп.</button>
+                <button type="button" class="b-paint-btn" data-ws-cmd="dup">⧉ Дублировать</button>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Right Mini Live Projections of User Construction + Saved List -->
-        <aside class="builder-right-panel">
-          <div class="panel-block">
-            <div class="panel-title">ЖИВЫЕ ПРОЕКЦИИ СБОРКИ</div>
-            <canvas id="builder-mini-ortho" width="240" height="270"></canvas>
-          </div>
-          <div class="panel-block">
-            <div class="panel-title">СОХРАНЁННЫЕ СБОРКИ</div>
-            <div class="saved-constructions-list" id="saved-constructions-list">
-              <!-- Populated by JS -->
+        <!-- RIGHT SIDE PANEL: COLOR PALETTE AT TOP + OBJECT PROPERTIES + OUTLINER -->
+        <aside class="ws-right-panel ws-editor-right ws-fullvp-right">
+          <!-- Always-Visible Rich Color Palette (Top of Right Panel) -->
+          <div class="ws-prop-card b-color-studio" id="b-color-studio-panel">
+            <div class="b-inline-color-head">
+              <div class="ws-sec-title ws-t-violet" style="margin:0;">🎨 ПАЛИТРА ЦВЕТОВ</div>
+              <div class="b-active-color-pill" title="Активный цвет">
+                <span class="b-col-preview-box b-col-preview-sm" id="b-color-preview"></span>
+                <strong id="b-color-preview-hex">#6366F1</strong>
+              </div>
+            </div>
+            <div class="b-cat-tabs b-col-cat-tabs" id="b-color-cat-tabs"></div>
+            <div class="b-col-palette-grid" id="b-color-palette-grid"></div>
+            <div class="b-more-colors-row">
+              <button type="button" class="b-more-colors-btn" id="b-more-colors-toggle" aria-expanded="false">
+                <span>⚙ HEX / RGB / Любимые</span>
+                <span class="b-more-arrow">▾</span>
+              </button>
+              <input type="color" id="b-inp-color" class="b-color-picker" title="Свой цвет" />
+              <button type="button" class="b-fav-add-btn" id="b-add-fav-color" title="В любимые">★</button>
+            </div>
+            <div class="b-advanced-color-drawer" id="b-advanced-color-drawer" style="display:none;">
+              <div class="b-col-rgb-readout">RGB: <span id="b-color-preview-rgb">rgb(99, 102, 241)</span></div>
+              <div class="b-fav-colors-grid" id="b-fav-colors-grid" style="margin-bottom:8px;"></div>
+              <div class="b-hsl-sliders">
+                <label class="b-hsl-row"><span>H</span><input type="range" id="b-hsl-h" class="b-hue-slider" min="0" max="360" value="239" /><em id="b-hsl-h-val">239°</em></label>
+                <label class="b-hsl-row"><span>S</span><input type="range" id="b-hsl-s" min="0" max="100" value="84" /><em id="b-hsl-s-val">84%</em></label>
+                <label class="b-hsl-row"><span>L</span><input type="range" id="b-hsl-l" min="0" max="100" value="67" /><em id="b-hsl-l-val">67%</em></label>
+              </div>
+              <div class="b-hex-rgb-grid">
+                <label class="b-hex-col">HEX <input type="text" id="b-inp-hex" class="b-num-inp" maxlength="7" value="#6366F1" /></label>
+                <label>R <input type="number" id="b-inp-r" class="b-num-inp" min="0" max="255" value="99" /></label>
+                <label>G <input type="number" id="b-inp-g" class="b-num-inp" min="0" max="255" value="102" /></label>
+                <label>B <input type="number" id="b-inp-b" class="b-num-inp" min="0" max="255" value="241" /></label>
+              </div>
             </div>
           </div>
+
+          <!-- 5-Tab Selected Object Properties Inspector -->
+          <div class="ws-prop-card" id="ws-obj-tabs-wrap">
+            <div class="ws-prop-tabs" role="tablist">
+              <button type="button" class="ws-ptab active" data-ws-ptab="obj">Объект</button>
+              <button type="button" class="ws-ptab" data-ws-ptab="geom">Размеры</button>
+              <button type="button" class="ws-ptab" data-ws-ptab="pos">Коорд.</button>
+              <button type="button" class="ws-ptab" data-ws-ptab="color">Материал</button>
+              <button type="button" class="ws-ptab" data-ws-ptab="info">Инфо</button>
+            </div>
+
+            <div id="b-insp-empty" style="display:none;"></div>
+            <div id="b-insp-fields">
+              <!-- TAB 1: ОБЪЕКТ -->
+              <div class="ws-prop-pane" data-ws-pane="obj">
+                <div class="b-insp-row">
+                  <label for="b-inp-name">Название</label>
+                  <input type="text" id="b-inp-name" class="b-insp-input" />
+                </div>
+                <div class="b-insp-row">
+                  <label>Фигура</label>
+                  <strong id="ws-obj-type" class="ws-type-badge">Куб</strong>
+                </div>
+                <div class="inspector-actions" style="margin:8px 0;">
+                  <button type="button" class="btn-secondary small" id="builder-dup-part">⧉ Дублировать</button>
+                  <button type="button" class="btn-danger small" data-ws-cmd="del">🗑 Удалить</button>
+                </div>
+                <div class="b-insp-section-lbl">ВЫРАВНИВАНИЕ</div>
+                <div class="b-align-grid">
+                  <button type="button" class="b-align-btn" data-align="floor">На пол Z=0</button>
+                  <button type="button" class="b-align-btn" data-align="center_xy">Центр XY</button>
+                  <button type="button" class="b-align-btn" data-align="snap">По сетке</button>
+                  <button type="button" class="b-align-btn" data-align="align_x">Выровн. X</button>
+                  <button type="button" class="b-align-btn" data-align="align_y">Выровн. Y</button>
+                  <button type="button" class="b-align-btn" data-align="align_z">Выровн. Z</button>
+                </div>
+              </div>
+
+              <!-- TAB 2: РАЗМЕРЫ (X, Y, Z) -->
+              <div class="ws-prop-pane" data-ws-pane="geom" style="display:none;">
+                <div class="b-insp-section-lbl" style="margin-top:0;">РАЗМЕРЫ X, Y, Z (ММ)</div>
+                <div class="b-dim-grid">
+                  <label>X (Ш) <input type="number" min="4" max="200" step="2" id="b-inp-w" class="b-num-inp" /></label>
+                  <label>Y (Г) <input type="number" min="4" max="200" step="2" id="b-inp-d" class="b-num-inp" /></label>
+                  <label>Z (В) <input type="number" min="3" max="200" step="2" id="b-inp-h" class="b-num-inp" /></label>
+                </div>
+                <div class="b-insp-row" id="b-row-inner" style="display:none;margin-top:8px;">
+                  <label for="b-inp-inner">Отверстие (%)</label>
+                  <input type="number" min="18" max="84" step="4" id="b-inp-inner" class="b-num-inp" />
+                </div>
+                <div class="b-insp-row" id="b-row-sides" style="display:none;margin-top:8px;">
+                  <label for="b-inp-sides">Сторон</label>
+                  <input type="number" min="3" max="16" step="1" id="b-inp-sides" class="b-num-inp" />
+                </div>
+              </div>
+
+              <!-- TAB 3: КООРДИНАТЫ И ПОВОРОТ -->
+              <div class="ws-prop-pane" data-ws-pane="pos" style="display:none;">
+                <div class="b-insp-section-lbl" style="margin-top:0;">КООРДИНАТЫ (X, Y, Z)</div>
+                <div class="b-xyz-grid">
+                  <div class="b-xyz-cell">
+                    <span class="axis-tag x">X</span>
+                    <button type="button" class="nudge-btn" data-move="x" data-dir="-1">−</button>
+                    <input type="number" step="0.25" id="b-inp-x" class="b-num-inp" />
+                    <button type="button" class="nudge-btn" data-move="x" data-dir="1">+</button>
+                  </div>
+                  <div class="b-xyz-cell">
+                    <span class="axis-tag y">Y</span>
+                    <button type="button" class="nudge-btn" data-move="y" data-dir="-1">−</button>
+                    <input type="number" step="0.25" id="b-inp-y" class="b-num-inp" />
+                    <button type="button" class="nudge-btn" data-move="y" data-dir="1">+</button>
+                  </div>
+                  <div class="b-xyz-cell">
+                    <span class="axis-tag z">Z</span>
+                    <button type="button" class="nudge-btn" data-move="z" data-dir="-1">−</button>
+                    <input type="number" step="0.25" id="b-inp-z" class="b-num-inp" />
+                    <button type="button" class="nudge-btn" data-move="z" data-dir="1">+</button>
+                  </div>
+                </div>
+                <div class="b-insp-section-lbl">ПОВОРОТ (°)</div>
+                <div class="b-rot-grid">
+                  <label>RX <input type="number" step="15" id="b-inp-rx" class="b-num-inp" /><button type="button" class="b-rot-btn" data-rot-axis="x">+90°</button></label>
+                  <label>RY <input type="number" step="15" id="b-inp-ry" class="b-num-inp" /><button type="button" class="b-rot-btn" data-rot-axis="y">+90°</button></label>
+                  <label>RZ <input type="number" step="15" id="b-inp-rz" class="b-num-inp" /><button type="button" class="b-rot-btn" data-rot-axis="z">+90°</button></label>
+                </div>
+              </div>
+
+              <!-- TAB 4: МАТЕРИАЛ -->
+              <div class="ws-prop-pane" data-ws-pane="color" style="display:none;">
+                <div class="b-insp-section-lbl" style="margin-top:0;">МАТЕРИАЛ (СТЕКЛО — ПРОЗРАЧНОЕ)</div>
+                <div class="b-material-grid" id="b-material-grid"></div>
+                <div class="b-insp-section-lbl">ОКРАШИВАНИЕ</div>
+                <div class="b-paint-tools-grid">
+                  <button type="button" class="b-paint-btn" id="b-toggle-face-paint">🖌 Грани</button>
+                  <button type="button" class="b-paint-btn" id="b-clear-faces">↺ Сброс</button>
+                  <button type="button" class="b-paint-btn" id="b-eyedropper-btn">💧 Пипетка</button>
+                  <button type="button" class="b-paint-btn" id="b-copy-color-btn">⧉ Копир.</button>
+                  <button type="button" class="b-paint-btn" id="b-paste-color-btn" disabled>📋 Вставить</button>
+                  <button type="button" class="b-paint-btn" id="b-apply-all-color">🎨 Вся модель</button>
+                  <button type="button" class="b-paint-btn b-paint-reset" id="b-reset-color">✕ Исходный цвет</button>
+                </div>
+              </div>
+
+              <!-- TAB 5: ИНФОРМАЦИЯ -->
+              <div class="ws-prop-pane" data-ws-pane="info" style="display:none;">
+                <div id="b-shape-info-card" class="b-shape-info-card"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scene Settings (when NO object is selected) -->
+          <div class="ws-prop-card" id="ws-scene-settings" style="display:none;">
+            <div class="ws-sec-title ws-t-indigo">НАСТРОЙКИ ВСЕЙ СЦЕНЫ</div>
+            <label class="tech-toggle">
+              <input type="checkbox" id="ws-scene-grid-chk" checked />
+              <span class="toggle-slider"></span>
+              <span class="toggle-text">Координатная сетка</span>
+            </label>
+            <label class="tech-toggle">
+              <input type="checkbox" id="ws-scene-axes-chk" checked />
+              <span class="toggle-slider"></span>
+              <span class="toggle-text">Цветные оси X, Y, Z</span>
+            </label>
+            <button type="button" class="dock-btn active full-width" id="b-grid-toggle" style="margin-top:8px;">⊞ СЕТКА: ВКЛ</button>
+          </div>
+
+          <!-- Scene Objects Outliner -->
+          <div class="ws-prop-card">
+            <div class="b-panel-head-row">
+              <div class="ws-sec-title" style="margin:0;">ОБЪЕКТЫ СЦЕНЫ</div>
+              <div class="b-ol-actions">
+                <button type="button" class="b-mini-link" id="b-sel-all">Все</button>
+                <button type="button" class="b-mini-link" id="b-sel-none">Сброс</button>
+              </div>
+            </div>
+            <div id="b-scene-outliner" class="b-scene-outliner"></div>
+          </div>
         </aside>
+      </div>
+
+      <!-- COMPACT BOTTOM STATUS BAR -->
+      <div class="ws-status-bar ws-editor-statusbar" id="ws-status-bar">
+        <div class="ws-st-item"><span class="ws-st-dot"></span><strong id="ws-status-tool">Выделение</strong></div>
+        <div class="ws-st-item" id="ws-status-coords">X: 0 • Y: 0 • Z: 0</div>
+        <div class="ws-st-item">Масштаб: <strong id="ws-status-zoom">100%</strong></div>
+        <div class="ws-st-item">Проекция: <strong id="ws-status-proj">Перспектива</strong></div>
+        <div class="ws-st-item"><strong id="ws-status-count">0 объ.</strong></div>
+        <span id="builder-count" style="display:none;">0</span>
+        <span id="builder-selected-name" style="display:none;">НЕТ</span>
+      </div>
+
+      <!-- MODAL 1: READY 3D MODELS GALLERY -->
+      <div class="modal-backdrop" id="ws-models-modal" style="display:none;" role="dialog" aria-modal="true" aria-label="Готовые 3D-модели">
+        <div class="modal-card ws-gallery-modal-card">
+          <div class="modal-header">
+            <div>
+              <span class="tech-kicker">ГОТОВЫЕ ИНТЕРАКТИВНЫЕ 3D-МОДЕЛИ</span>
+              <h3 style="margin:2px 0 0;">Выберите модель для открытия на холсте</h3>
+            </div>
+            <button type="button" class="modal-close" id="ws-models-modal-close" aria-label="Закрыть">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="b-cat-tabs" id="ws-gallery-tabs" style="margin-bottom:12px;"></div>
+            <div class="ws-gallery-grid" id="ws-gallery-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 2: OPEN / SAVE PROJECTS -->
+      <div class="modal-backdrop" id="ws-open-project-modal" style="display:none;" role="dialog" aria-modal="true" aria-label="Мои сохранённые проекты">
+        <div class="modal-card" style="max-width:520px;width:92%;">
+          <div class="modal-header">
+            <div>
+              <span class="tech-kicker">УПРАВЛЕНИЕ ПРОЕКТАМИ</span>
+              <h3 style="margin:2px 0 0;">Сохранённые 3D-проекты</h3>
+            </div>
+            <button type="button" class="modal-close" id="ws-open-project-close" aria-label="Закрыть">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="b-save-group" style="margin-bottom:12px;">
+              <input type="text" id="b-save-name-input" class="b-save-input" placeholder="Название нового сохранения..." style="flex:1;" />
+              <button type="button" class="btn-primary small" id="b-save-construction">💾 Сохранить текущий</button>
+            </div>
+            <div class="saved-constructions-list" id="saved-constructions-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL 3: ALL 48 GEOMETRIC SHAPES -->
+      <div class="modal-backdrop" id="ws-shapes-modal" style="display:none;" role="dialog" aria-modal="true" aria-label="Все 48 геометрических фигур">
+        <div class="modal-card ws-gallery-modal-card">
+          <div class="modal-header">
+            <div>
+              <span class="tech-kicker">ПОЛНАЯ БИБЛИОТЕКА ГЕОМЕТРИИ</span>
+              <h3 style="margin:2px 0 0;">Все 48 геометрических элементов</h3>
+            </div>
+            <button type="button" class="modal-close" id="ws-shapes-modal-close" aria-label="Закрыть">✕</button>
+          </div>
+          <div class="modal-body">
+            <input type="search" id="b-shape-search" class="b-search-input" placeholder="Поиск среди 48 фигур..." autocomplete="off" style="margin-bottom:8px;" />
+            <div class="b-cat-tabs" id="b-cat-tabs" style="margin-bottom:10px;"></div>
+            <div class="b-shape-grid" id="b-shape-grid" style="max-height:50vh;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 3B: 2D CAD DRAFTING EDITOR (ЧЕРТЁЖНЫЙ РЕДАКТОР)
+         ========================================== -->
+    <section id="view-drafting" class="view-section">
+      <div class="lab-header-bar">
+        <div>
+          <span class="tech-kicker">МОДУЛЬ CAD // 2D-ЧЕРТЁЖНЫЙ РЕДАКТОР ПО ГОСТ</span>
+          <h2 class="section-title">ЧЕРТЁЖНЫЙ РЕДАКТОР — ЛИНИИ, РАЗМЕРЫ, ЭКСПОРТ PNG / PDF</h2>
+        </div>
+        <div class="builder-top-stats">
+          <div class="b-stat">ЭЛЕМЕНТОВ: <strong id="cad-obj-count">0</strong></div>
+          <div class="b-stat">КООРДИНАТЫ: <strong id="cad-cursor-coords" class="accent-cyan">X: 0 мм • Y: 0 мм</strong></div>
+          <div class="b-stat">МАСШТАБ: <strong id="cad-zoom-val">100%</strong></div>
+        </div>
+      </div>
+
+      <div class="cad-studio-layout">
+        <!-- Left Toolbar: Tools, Line Style, Colors & Exact Dimensions -->
+        <aside class="cad-sidebar">
+          <div class="panel-block">
+            <div class="panel-title">ИНСТРУМЕНТЫ ЧЕРЧЕНИЯ</div>
+            <div class="cad-tools-grid">
+              <button type="button" class="cad-tool-btn" data-cad-tool="select">↖ Выбор</button>
+              <button type="button" class="cad-tool-btn active" data-cad-tool="line">╱ Линия</button>
+              <button type="button" class="cad-tool-btn" data-cad-tool="rect">▭ Прямоуг.</button>
+              <button type="button" class="cad-tool-btn" data-cad-tool="circle">◯ Круг</button>
+              <button type="button" class="cad-tool-btn" data-cad-tool="poly">⬡ Многоуг.</button>
+              <button type="button" class="cad-tool-btn" data-cad-tool="guide">┄ Направл.</button>
+              <button type="button" class="cad-tool-btn" data-cad-tool="dim">↔ Размер</button>
+              <button type="button" class="cad-tool-btn" data-cad-tool="text">T Подпись</button>
+            </div>
+          </div>
+
+          <div class="panel-block">
+            <div class="panel-title">ТИП И ЦВЕТ ЛИНИИ</div>
+            <div class="cad-style-row">
+              <button type="button" class="b-cat-tab active" data-cad-style="solid">Сплошная</button>
+              <button type="button" class="b-cat-tab" data-cad-style="dashed">Штриховая</button>
+              <button type="button" class="b-cat-tab" data-cad-style="axis">Осевая</button>
+            </div>
+            <div class="cad-color-row">
+              <button type="button" class="b-swatch-btn active" data-cad-color="#D4AF37" style="background:#D4AF37" title="Золото"></button>
+              <button type="button" class="b-swatch-btn" data-cad-color="#FFFFFF" style="background:#FFFFFF" title="Белый / Чёрный"></button>
+              <button type="button" class="b-swatch-btn" data-cad-color="#38BDF8" style="background:#38BDF8" title="Голубой"></button>
+              <button type="button" class="b-swatch-btn" data-cad-color="#EF4444" style="background:#EF4444" title="Красный"></button>
+              <button type="button" class="b-swatch-btn" data-cad-color="#22C55E" style="background:#22C55E" title="Зелёный"></button>
+              <button type="button" class="b-swatch-btn" data-cad-color="#94A3B8" style="background:#94A3B8" title="Графит"></button>
+            </div>
+          </div>
+
+          <div class="panel-block">
+            <div class="panel-title">ТОЧНЫЕ РАЗМЕРЫ (ММ)</div>
+            <div class="cad-exact-grid">
+              <label>X (мм) <input type="number" id="cad-ex-x" class="b-num-inp" value="40" /></label>
+              <label>Y (мм) <input type="number" id="cad-ex-y" class="b-num-inp" value="40" /></label>
+              <label>Длина / R <input type="number" id="cad-ex-w" class="b-num-inp" value="60" /></label>
+              <label>Высота <input type="number" id="cad-ex-h" class="b-num-inp" value="35" /></label>
+            </div>
+            <input type="text" id="cad-text-inp" class="b-search-input" placeholder="Текст подписи (для T)..." value="ГОСТ 2.307" style="margin:8px 0;" />
+            <button type="button" class="btn-primary small full-width" id="cad-add-exact">+ Добавить по размерам</button>
+          </div>
+
+          <div class="panel-block">
+            <div class="panel-title">СОХРАНЁННЫЕ ЧЕРТЕЖИ</div>
+            <div class="cad-save-row">
+              <input type="text" id="cad-save-name" class="b-search-input" placeholder="Название чертежа..." />
+              <button type="button" class="btn-secondary small" id="cad-save-btn">💾 Сохранить</button>
+            </div>
+            <div id="cad-saved-list" class="saved-constructions-list" style="margin-top:8px;"></div>
+          </div>
+        </aside>
+
+        <!-- Main CAD Canvas + Top & Bottom Action Bars -->
+        <div class="cad-main-stage">
+          <div class="b-bool-bar">
+            <div class="b-bool-group">
+              <button type="button" class="dock-btn" id="cad-undo">↶ Отмена</button>
+              <button type="button" class="dock-btn" id="cad-redo">↷ Повтор</button>
+              <button type="button" class="dock-btn" id="cad-del-selected" disabled>✕ Удалить</button>
+              <button type="button" class="dock-btn danger" id="cad-clear">Очистить</button>
+              <button type="button" class="dock-btn" id="cad-sample">Образец ГОСТ</button>
+            </div>
+            <div class="b-bool-group">
+              <button type="button" class="dock-btn active" id="cad-snap-toggle">⊞ Привязка: ВКЛ</button>
+              <button type="button" class="dock-btn" id="cad-paper-toggle">◐ Лист: Тёмный CAD</button>
+              <button type="button" class="mini-btn" id="cad-zoom-out">−</button>
+              <button type="button" class="mini-btn" id="cad-zoom-in">+</button>
+              <button type="button" class="mini-btn" id="cad-zoom-reset">100%</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrapper cad-canvas-wrap">
+            <canvas id="cad-draft-canvas" width="960" height="580"></canvas>
+          </div>
+
+          <div class="builder-bottom-dock">
+            <div class="dock-group">
+              <span class="mono-muted">Перетащите на сетке для построения • Линейки в мм • Привязка 5 мм</span>
+            </div>
+            <div class="dock-group">
+              <button type="button" class="btn-secondary small" id="cad-export-png">⬇ Экспорт PNG</button>
+              <button type="button" class="btn-primary small" id="cad-export-pdf">⬇ Экспорт PDF</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1154,40 +2088,79 @@
     <section id="view-challenges" class="view-section">
       <div class="lab-header-bar">
         <div>
-          <span class="tech-kicker">МОДУЛЬ 05 // ТРЕНИРОВКА ПРОСТРАНСТВЕННОГО МЫШЛЕНИЯ</span>
+          <span class="tech-kicker">МОДУЛЬ 05 // ТЕСТИРОВАНИЕ И ЧТЕНИЕ ЧЕРТЕЖЕЙ ПО ГОСТ</span>
           <h2 class="section-title">ИСПЫТАНИЯ — ПРОВЕРКА ЧТЕНИЯ ЧЕРТЕЖЕЙ</h2>
         </div>
         <div class="challenge-hud-pills">
-          <div class="c-pill">СЕРИЯ: <strong id="chal-streak" class="accent-orange">0</strong></div>
-          <div class="c-pill">ОЧКИ ИСПЫТАНИЙ: <strong id="chal-score" class="accent-cyan">0</strong></div>
-          <div class="c-pill">ЗАДАНИЕ: <strong id="chal-index">1 / 4</strong></div>
+          <div class="c-pill">ВЕРНО: <strong id="chal-correct-cnt" class="accent-cyan">0</strong></div>
+          <div class="c-pill">ОШИБОК: <strong id="chal-wrong-cnt">0</strong></div>
+          <div class="c-pill">БАЛЛЫ: <strong id="chal-score" class="accent-cyan">0</strong></div>
+          <div class="c-pill">ВОПРОС: <strong id="chal-index">1 / 6</strong></div>
         </div>
       </div>
 
-      <div class="challenge-layout">
+      <!-- Test Progress Bar -->
+      <div class="chal-progress-wrap">
+        <div class="chal-progress-track">
+          <div class="chal-progress-fill" id="chal-progress-fill" style="width:16%;"></div>
+        </div>
+        <div class="chal-nav-dots" id="chal-nav-dots" aria-label="Навигация по вопросам"></div>
+      </div>
+
+      <div class="challenge-layout" id="chal-active-layout">
         <div class="challenge-3d-card">
           <div class="card-header-row">
-            <span class="card-kicker" id="chal-category">ЗАДАНИЕ #1 // ОПРЕДЕЛЕНИЕ ПРОЕКЦИИ</span>
-            <span class="reward-pill" id="chal-xp-reward">+100 XP</span>
+            <span class="card-kicker" id="chal-category">ЗАДАНИЕ #1 // ЧТЕНИЕ ВИДА СВЕРХУ (H)</span>
+            <span class="reward-pill" id="chal-xp-reward">+20 PTS</span>
           </div>
-          <h3 class="chal-prompt" id="chal-question">Внимательно изучите 3D-деталь. Какой из четырёх чертежей является правильным ВИДОМ СВЕРХУ (H)?</h3>
+          <h3 class="chal-prompt" id="chal-question">Изучите 3D-модель и выберите верный чертёж.</h3>
+          <div class="chal-view-presets" role="group" aria-label="Ракурсы 3D-детали">
+            <button type="button" class="mini-btn active" data-chal-cam="iso">3D Изометрия</button>
+            <button type="button" class="mini-btn" data-chal-cam="front">Спереди (V)</button>
+            <button type="button" class="mini-btn" data-chal-cam="top">Сверху (H)</button>
+            <button type="button" class="mini-btn" data-chal-cam="left">Сбоку (W)</button>
+          </div>
           <div class="chal-3d-viewport">
-            <canvas id="challenge-3d-canvas" width="520" height="360"></canvas>
-            <div class="viewport-hint">Вращайте 3D-деталь мышью для анализа всех пазов и отверстий</div>
+            <canvas id="challenge-3d-canvas" width="520" height="340"></canvas>
+            <div class="viewport-hint">Вращайте непрозрачную 3D-деталь мышью или выберите вид выше</div>
+          </div>
+          <div class="chal-ref-views-strip" id="chal-ref-views-strip">
+            <div class="chal-ref-mini">
+              <span>Вид спереди (V)</span>
+              <canvas id="chal-ref-front" width="160" height="110"></canvas>
+            </div>
+            <div class="chal-ref-mini">
+              <span>Вид сверху (H)</span>
+              <canvas id="chal-ref-top" width="160" height="110"></canvas>
+            </div>
+            <div class="chal-ref-mini">
+              <span>Вид слева (W)</span>
+              <canvas id="chal-ref-left" width="160" height="110"></canvas>
+            </div>
           </div>
         </div>
 
         <div class="challenge-options-card">
-          <div class="panel-title">ВЫБЕРИТЕ ВЕРНЫЙ ЧЕРТЁЖ (A, B, C, D)</div>
+          <div class="panel-title" id="chal-options-title">ВЫБЕРИТЕ ВЕРНЫЙ ЧЕРТЁЖ (A, B, C, D)</div>
           <div class="chal-options-grid" id="chal-options-grid">
-            <!-- 4 interactive canvas options rendered by JS -->
+            <!-- 4 large interactive canvas or multi-choice options rendered by JS -->
           </div>
           <div class="chal-feedback-box" id="chal-feedback-box">
-            <span id="chal-feedback-text">Выберите один из четырёх вариантов чертежа для проверки по ГОСТ.</span>
-            <button class="btn-primary small" id="chal-next-btn" style="display:none;">СЛЕДУЮЩЕЕ ИСПЫТАНИЕ →</button>
+            <div id="chal-feedback-text">Выберите вариант ответа и нажмите «Проверить ответ».</div>
+            <div class="chal-controls-row">
+              <button type="button" class="btn-secondary small" id="chal-prev-btn">← Предыдущий</button>
+              <button type="button" class="btn-secondary small" id="chal-next-btn">Следующий →</button>
+              <button type="button" class="btn-primary small" id="chal-finish-btn" disabled>Завершить тест (0 / 6)</button>
+            </div>
           </div>
         </div>
       </div>
+
+      <!-- Final Test Summary Card -->
+      <div class="dash-card chal-summary-card" id="chal-summary-card" style="display:none;"></div>
+
+      <!-- Educational Infographics Section inside Challenges -->
+      <div class="infographics-mount" id="chal-infographics-mount" style="margin-top:24px;"></div>
     </section>
 
     <!-- ==========================================
@@ -1218,13 +2191,114 @@
     </section>
 
     <!-- ==========================================
-         NEW VIEW A: GEOMETRY FIGURES CATALOG (11 ФИГУР)
+         NEW VIEW: FULL INTERACTIVE TEXTBOOK (12 CHAPTERS)
          ========================================== -->
-    <section id="view-figures" class="view-section">
+    <section id="view-textbook" class="view-section">
+      <div class="section-back-bar">
+        <button type="button" class="btn-back-account" data-back-to-account aria-label="Назад в аккаунт">
+          <svg class="back-arrow-svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 10H4.5M9.5 5L4.5 10L9.5 15"/></svg>
+          <span>Назад в аккаунт</span>
+        </button>
+      </div>
       <div class="lab-header-bar">
         <div>
-          <span class="tech-kicker" data-i18n="fig_kicker">КАТАЛОГ ГЕОМЕТРИЧЕСКИХ ТЕЛ // ОТ ПРОСТОГО К СЛОЖНОМУ</span>
-          <h2 class="section-title" data-i18n="fig_title">ГЕОМЕТРИЧЕСКИЕ ФИГУРЫ — ПОНЯТНОЕ ИЗУЧЕНИЕ</h2>
+          <span class="tech-kicker">ИНТЕРАКТИВНЫЙ УЧЕБНИК // 12 ПОЛНОЦЕННЫХ ГЛАВ • ЕСКД И 3D</span>
+          <h2 class="section-title">УЧЕБНИК ПО ИНЖЕНЕРНОЙ ГРАФИКЕ И ГЕОМЕТРИИ</h2>
+        </div>
+        <div class="tb-header-actions">
+          <div class="b-stat">ПРОЧИТАНО: <strong id="tb-progress-summary" class="accent-cyan">0 / 12 (0%)</strong></div>
+          <button class="btn-ghost small" id="tb-filter-bookmarks">★ Закладки (<span id="tb-bm-count">0</span>)</button>
+          <button class="btn-primary small" id="tb-continue-reading">Продолжить чтение →</button>
+        </div>
+      </div>
+
+      <div class="textbook-layout">
+        <aside class="textbook-sidebar">
+          <div class="panel-title">СОДЕРЖАНИЕ УЧЕБНИКА</div>
+          <div class="lp-track" style="margin-bottom:12px;">
+            <div class="lp-fill" id="tb-overall-bar" style="width:0%;"></div>
+          </div>
+          <div class="tb-toc-list" id="tb-toc-list"></div>
+        </aside>
+        <article class="textbook-reader" id="tb-reader-root"></article>
+      </div>
+      <div class="infographics-mount" id="textbook-infographics-mount" style="margin-top:24px;"></div>
+    </section>
+
+    <!-- ==========================================
+         NEW VIEW: PRACTICE & ASSIGNMENTS HUB
+         ========================================== -->
+    <section id="view-practice" class="view-section">
+      <div class="lab-header-bar">
+        <div>
+          <span class="tech-kicker">ПРАКТИКА ПО ТЕМАМ УЧЕБНИКА // 12 ТЕМАТИЧЕСКИХ РАЗДЕЛОВ • 36 ЗАДАНИЙ</span>
+          <h2 class="section-title">ПРАКТИКА — ЗАДАНИЯ, ТЕСТЫ И ПОСТРОЕНИЯ ПО ТЕМАМ</h2>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-ghost small" data-go="textbook">📖 Открыть учебник</button>
+          <button class="btn-secondary small" data-go="account">Мои оценки и баллы →</button>
+        </div>
+      </div>
+
+      <!-- TOPIC-BASED PRACTICE HUB (12 TOPICS LINKED TO TEXTBOOK VIA topic_id) -->
+      <div id="practice-topics-root" style="margin-bottom:26px;"></div>
+
+      <div class="practice-hub-grid">
+        <div class="dash-card prac-hub-card">
+          <div class="cab-fc-top"><span class="cab-fc-icon">📐</span><span class="cab-fc-badge">V / H / W + Эпюр</span></div>
+          <h3>Лаборатория проекций (Метод Монжа)</h3>
+          <p class="cab-fc-desc">6 инженерных 3D-деталей с синхронным построением трёх ортогональных видов, линий связи 45°, скрытых рёбер и лазерного сканирования.</p>
+          <button class="btn-primary small" data-go="projection">Открыть Лабораторию проекций →</button>
+        </div>
+
+        <div class="dash-card prac-hub-card">
+          <div class="cab-fc-top"><span class="cab-fc-icon">🧭</span><span class="cab-fc-badge">Пошаговое 3D</span></div>
+          <h3>Guided Build — Построение по шагам</h3>
+          <p class="cab-fc-desc">Интерактивное пошаговое 3D-построение с точными размерами (мм), подсказками, проверкой каждого шага и начислением GRAFIX Points.</p>
+          <button class="btn-primary small" data-go="guided">Начать пошаговое построение →</button>
+        </div>
+
+        <div class="dash-card prac-hub-card">
+          <div class="cab-fc-top"><span class="cab-fc-icon">✏️</span><span class="cab-fc-badge">Черчение 2D</span></div>
+          <h3>Чертёжные тренировки (Геометрические построения)</h3>
+          <p class="cab-fc-desc">Интерактивное построение сопряжений дуг, комплексного чертежа Монжа и изометрического овала с управлением параметрами.</p>
+          <button class="btn-primary small" data-go="training">Открыть тренировки →</button>
+        </div>
+
+        <div class="dash-card prac-hub-card">
+          <div class="cab-fc-top"><span class="cab-fc-icon">🎯</span><span class="cab-fc-badge">Проверка чтения</span></div>
+          <h3>Испытания пространственного мышления</h3>
+          <p class="cab-fc-desc">Определите правильный ортогональный чертёж по интерактивной 3D-модели детали, соберите серию верных ответов и получите баллы.</p>
+          <button class="btn-primary small" data-go="challenges">Пройти испытания →</button>
+        </div>
+      </div>
+
+      <div class="dash-card" style="margin-top:20px;">
+        <div class="card-header-row">
+          <div>
+            <span class="card-kicker">НАЗНАЧЕННЫЕ ЗАДАНИЯ И ПРАКТИКА ПО УРОКАМ</span>
+            <h3 class="card-title-sm">Самостоятельные задания с оценкой</h3>
+          </div>
+          <button class="btn-ghost small" data-go="lessons">Все 12 уроков с тестами →</button>
+        </div>
+        <div class="prac-assignments-list" id="prac-assignments-list"></div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         NEW VIEW A: GEOMETRY FIGURES CATALOG (11 ФИГУР + 3D-ИНСПЕКТОР)
+         ========================================== -->
+    <section id="view-figures" class="view-section">
+      <div class="section-back-bar">
+        <button type="button" class="btn-back-account" data-back-to-account aria-label="Назад в аккаунт">
+          <svg class="back-arrow-svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 10H4.5M9.5 5L4.5 10L9.5 15"/></svg>
+          <span>Назад в аккаунт</span>
+        </button>
+      </div>
+      <div class="lab-header-bar">
+        <div>
+          <span class="tech-kicker" data-i18n="fig_kicker">БИБЛИОТЕКА ГЕОМЕТРИЧЕСКИХ ТЕЛ // ДОСТУПНА НЕЗАВИСИМО ОТ УРОКОВ</span>
+          <h2 class="section-title" data-i18n="fig_title">ГЕОМЕТРИЧЕСКИЕ ФИГУРЫ — 3D-БИБЛИОТЕКА И ИНСПЕКТОР</h2>
         </div>
         <div class="figures-filter-bar">
           <button class="mode-btn active" data-fig-filter="All">Все (11)</button>
@@ -1233,6 +2307,8 @@
           <button class="mode-btn" data-fig-filter="Advanced">Advanced</button>
         </div>
       </div>
+      <!-- Interactive 3D Figure Inspector (opens when a figure is selected) -->
+      <div id="figure-detail-inspector" class="figure-detail-inspector dash-card" style="display:none;margin-bottom:22px;"></div>
       <div class="figures-catalog-grid" id="figures-catalog-grid"></div>
     </section>
 
@@ -1320,12 +2396,12 @@
     </section>
 
     <!-- ==========================================
-         NEW VIEW D: GRAPHICA POINTS STORE (МАГАЗИН НАГРАД)
+         NEW VIEW D: GRAFIX POINTS STORE (МАГАЗИН НАГРАД)
          ========================================== -->
     <section id="view-store" class="view-section">
       <div class="lab-header-bar">
         <div>
-          <span class="tech-kicker" data-i18n="store_kicker">GRAPHICA POINTS // МАГАЗИН НАГРАД</span>
+          <span class="tech-kicker" data-i18n="store_kicker">GRAFIX POINTS // МАГАЗИН НАГРАД</span>
           <h2 class="section-title" data-i18n="store_title">POINTS STORE — ПОЛЕЗНЫЕ УЛУЧШЕНИЯ</h2>
         </div>
         <div class="b-stat"><span data-i18n="store_balance">Ваш баланс:</span> <strong id="store-balance-val" class="accent-cyan">45 PTS</strong></div>
@@ -1350,16 +2426,16 @@
 
       <div class="account-hero-card">
         <div class="acc-identity">
-          <div class="acc-avatar-circle" id="acc-avatar-circle">ДП</div>
+          <div class="acc-avatar-circle" id="acc-avatar-circle">СТ</div>
           <div>
-            <h3 id="acc-fullname" style="font-size:22px;">Данил Панин</h3>
-            <div class="mono-muted"><span id="acc-email">student@grafika.lab</span> • <span id="acc-inst">Политехнический колледж</span> • Группа: <strong id="acc-group">ИГ-204</strong></div>
-            <div class="mono-muted">Дата регистрации: <span id="acc-regdate">2026-11-23</span></div>
+            <h3 id="acc-fullname" style="font-size:22px;">Профиль студента</h3>
+            <div class="mono-muted"><span id="acc-email">—</span> • <span id="acc-inst">—</span> • Группа: <strong id="acc-group">—</strong></div>
+            <div class="mono-muted">Дата регистрации: <span id="acc-regdate">—</span></div>
           </div>
         </div>
         <div style="display:flex;gap:12px;align-items:center;">
           <div class="b-stat"><strong id="acc-level">УРОВЕНЬ 1</strong></div>
-          <div class="b-stat"><strong id="acc-points" class="accent-cyan">45 PTS</strong></div>
+          <div class="b-stat"><strong id="acc-points" class="accent-cyan">0 PTS</strong></div>
         </div>
       </div>
 
@@ -1394,6 +2470,11 @@
 
         <div style="display:flex;flex-direction:column;gap:18px;">
           <div class="dash-card">
+            <div class="panel-title">КОММЕНТАРИИ ПРЕПОДАВАТЕЛЯ</div>
+            <div id="acc-teacher-comments"><span class="mono-muted">Комментариев от преподавателя пока нет.</span></div>
+          </div>
+
+          <div class="dash-card">
             <div class="panel-title" data-i18n="acc_strengths">СИЛЬНЫЕ СТОРОНЫ</div>
             <div id="acc-strengths-list"></div>
           </div>
@@ -1404,8 +2485,13 @@
           </div>
 
           <div class="dash-card">
-            <div class="panel-title" data-i18n="acc_ledger">ЖУРНАЛ НАЧИСЛЕНИЙ GRAPHICA POINTS</div>
+            <div class="panel-title" data-i18n="acc_ledger">ЖУРНАЛ НАЧИСЛЕНИЙ GRAFIX POINTS</div>
             <div id="acc-points-ledger"></div>
+          </div>
+
+          <div class="dash-card" id="account-appearance-card">
+            <div class="panel-title">ВНЕШНИЙ ВИД — ВЫБОР ЦВЕТОВОЙ ТЕМЫ</div>
+            <div class="theme-preview-cards-grid" id="account-appearance-grid"></div>
           </div>
         </div>
       </div>
@@ -1441,51 +2527,15 @@
           Все ваши результаты, выбранная роль (Преподаватель или Студент), собранные 3D-конструкции и прогресс по карте навыков автоматически сохраняются в браузере.
         </p>
 
-        <!-- Theme Picker inside Settings Modal -->
+        <!-- Theme Picker inside Settings Modal ("Внешний вид") -->
         <div class="modal-theme-section">
-          <div class="panel-title">LIGHT MODE / ATMOSPHERE (ЦВЕТОВАЯ СРЕДА)</div>
-          <div class="modal-theme-grid">
-            <button class="theme-option-item" data-theme-pick="arctic">
-              <span class="theme-radio-dot"></span>
-              <div class="theme-opt-info">
-                <span class="theme-opt-title">Arctic</span>
-                <span class="theme-opt-sub">Арктика</span>
-              </div>
-              <div class="theme-mini-palette">
-                <i style="background:#EAF4F7"></i><i style="background:#D4E7ED"></i><i style="background:#83AEBF"></i><i style="background:#537E91"></i>
-              </div>
-            </button>
-            <button class="theme-option-item" data-theme-pick="pink-graphite">
-              <span class="theme-radio-dot"></span>
-              <div class="theme-opt-info">
-                <span class="theme-opt-title">Pink Graphite</span>
-                <span class="theme-opt-sub">Розовый графит</span>
-              </div>
-              <div class="theme-mini-palette">
-                <i style="background:#F5EEF1"></i><i style="background:#E5CFD8"></i><i style="background:#CBA8B7"></i><i style="background:#A47D91"></i>
-              </div>
-            </button>
-            <button class="theme-option-item" data-theme-pick="fresh-sage">
-              <span class="theme-radio-dot"></span>
-              <div class="theme-opt-info">
-                <span class="theme-opt-title">Fresh Sage</span>
-                <span class="theme-opt-sub">Свежая зелень</span>
-              </div>
-              <div class="theme-mini-palette">
-                <i style="background:#F1F5ED"></i><i style="background:#DCE8D9"></i><i style="background:#94AD8B"></i><i style="background:#668064"></i>
-              </div>
-            </button>
-            <button class="theme-option-item active" data-theme-pick="warm-paper">
-              <span class="theme-radio-dot"></span>
-              <div class="theme-opt-info">
-                <span class="theme-opt-title">Warm Paper</span>
-                <span class="theme-opt-sub">Тёплая бумага</span>
-              </div>
-              <div class="theme-mini-palette">
-                <i style="background:#F5EFE5"></i><i style="background:#E9DCCB"></i><i style="background:#BD8D65"></i><i style="background:#8A6246"></i>
-              </div>
-            </button>
-          </div>
+          <div class="panel-title">ВНЕШНИЙ ВИД — ВЫБОР ЦВЕТОВОЙ ТЕМЫ</div>
+          <div class="theme-preview-cards-grid" id="modal-theme-cards-root"></div>
+          <label class="tech-toggle" style="margin-top:14px;">
+            <input type="checkbox" id="toggle-reduced-motion" />
+            <span class="toggle-slider"></span>
+            <span class="toggle-text">Уменьшить анимацию интерфейса (Reduced Motion)</span>
+          </label>
         </div>
 
         <div class="modal-actions-row">
@@ -1519,15 +2569,73 @@
     </div>
   </div>
 
+  <!-- GUEST ACCESS RESTRICTION MODAL -->
+  <div class="modal-backdrop" id="guest-auth-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="guest-modal-title">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <div>
+          <span class="tech-kicker">ГОСТЕВОЙ РЕЖИМ // GRAFIX LAB</span>
+          <h3 id="guest-modal-title">Требуется аккаунт</h3>
+        </div>
+        <button type="button" class="modal-close" id="guest-modal-close" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc" style="margin-top:0;">Для использования этой функции необходимо войти в аккаунт или зарегистрироваться</p>
+        <div class="modal-actions-row" style="margin-top:18px;gap:10px;">
+          <button type="button" class="btn-primary small" id="guest-modal-login">Войти</button>
+          <button type="button" class="btn-secondary small" id="guest-modal-register">Зарегистрироваться</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILE OBSIDIAN CAD PRO BOTTOM 5-TAB BAR -->
+  <nav id="mobile-bottom-tabbar" class="mobile-bottom-tabbar" aria-label="Мобильная навигация">
+    <button type="button" class="mob-tab-btn active" data-mob-nav="home">
+      <span class="mob-tab-ico">⌂</span>
+      <span>Главная</span>
+    </button>
+    <button type="button" class="mob-tab-btn" data-mob-nav="projection">
+      <span class="mob-tab-ico">⬡</span>
+      <span>3D</span>
+    </button>
+    <button type="button" class="mob-tab-btn" data-mob-nav="drafting">
+      <span class="mob-tab-ico">📐</span>
+      <span>Чертёж</span>
+    </button>
+    <button type="button" class="mob-tab-btn" data-mob-nav="textbook">
+      <span class="mob-tab-ico">▤</span>
+      <span>Библиотека</span>
+    </button>
+    <button type="button" class="mob-tab-btn" data-mob-nav="practice">
+      <span class="mob-tab-ico">✓</span>
+      <span>Практика</span>
+    </button>
+  </nav>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toast-container" class="toast-container"></div>
 
-  <script src="js/i18n.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/models.js"></script>
-  <script src="js/engine3d.js"></script>
-  <script src="js/album.js"></script>
-  <script src="js/edu.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/i18n.js?v=20261208-guestbar"></script>
+  <script src="js/locales-edu.js?v=20261201-i18n"></script>
+  <script src="js/locales-full.js?v=20261201-i18n"></script>
+  <script src="js/api.js?v=20261201-3"></script>
+  <script src="js/auth.js?v=20261203-tests"></script>
+  <script src="js/models.js?v=20261202"></script>
+  <script src="js/models3d_studio.js?v=20261203-studio"></script>
+  <script src="js/engine3d.js?v=20261207-ws"></script>
+  <script src="js/csg3d.js?v=20261203-3d"></script>
+  <script src="js/builder3d.js?v=20261207-ws"></script>
+  <script src="js/workshop3d.js?v=20261208-i18n"></script>
+  <script src="js/drafting.js?v=20261204-obsidian"></script>
+  <script src="js/album.js?v=20261204-obsidian"></script>
+  <script src="js/infographics.js?v=20261202"></script>
+  <script src="js/textbook.js"></script>
+  <script src="js/practice.js?v=20261203-tests"></script>
+  <script src="js/teacher.js?v=20261201-3"></script>
+  <script src="js/edu.js?v=20261203-tests"></script>
+  <script src="js/app.js?v=20261208-guestbar"></script>
+  <script src="js/identity.js"></script>
+  <script src="js/hero3d.js?v=20261202"></script>
 </body>
 </html>

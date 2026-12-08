@@ -1,155 +1,194 @@
 /* ==========================================================================
-   ГРАФИКА LAB — WARM BEIGE & COFFEE DESIGN STUDIO THEME
-   Color Palette:
-   - Background (#F6F0E7)
-   - Light Cream (#FFF9F1)
-   - Warm Beige (#E9DCCB)
-   - Sandy (#D6BFA8)
-   - Caramel (#BD8D65)
-   - Brown Accent (#8A6246)
-   - Dark Text (#40352D)
-   - Secondary Text (#887A6E)
-   - Lines & Dividers (#E4D7C7)
+   GRAPHICA LAB — PREMIUM VISUAL IDENTITY & 4-THEME DESIGN TOKEN SYSTEM
+   Themes:
+   01. SANDSTONE         (#F3EEE5 / #FFFCF6 / #C59B72 / #A97952 / #39352F)
+   02. DIGITAL LAVENDER  (#F3F1FA / #FCFBFF / #A99AE8 / #8170CE / #343044)
+   03. NEO MINT          (#EEF5F1 / #FAFEFB / #91C8B0 / #4F9D80 / #293B34)
+   04. MIDNIGHT GRAPHITE (#171A21 / #222630 / #9C8CE8 / #75CDB2 / #F0F0F5)
    ========================================================================== */
 
+/* THEME 01 — SANDSTONE (Default: Modern Warm Architectural Minimalism) */
 :root,
+html[data-theme="sandstone"],
 html[data-theme="warm-paper"] {
-  --background: #FAF7F1;
-  --surface: #FFFDF9;
-  --surface-secondary: #F1EAE0;
-  --primary: #E3D0BA;
-  --primary-hover: #D6BFA6;
-  --deep-accent: #B49779;
-  --accent: #B49779;
-  --text-primary: #625244;
-  --text-secondary: #A09285;
-  --border: #EAE0D3;
-  --shadow: 0 12px 32px rgba(98, 82, 68, 0.055);
-  --grid-color: rgba(180, 151, 121, 0.055);
-  --object-light: rgba(227, 208, 186, 0.40);
-  --album-paper: #FFFDF9;
-  --album-paper-alt: #F8F3EB;
-  --album-spine: rgba(180, 151, 121, 0.16);
+  --background: #F3EEE5;
+  --surface: #FFFCF6;
+  --surface-secondary: #E9E0D3;
+  --primary: #C59B72;
+  --primary-hover: #A97952;
+  --deep-accent: #A97952;
+  --accent: #C59B72;
+  --accent-secondary: #A97952;
+  --text-primary: #39352F;
+  --text-secondary: #81776B;
+  --border: #DED3C4;
+  --btn-primary-text: #FFFCF6;
+  --surface-glass: rgba(255, 252, 246, 0.84);
+  --shadow: 0 12px 32px rgba(57, 53, 47, 0.06);
+  --shadow-hover: 0 18px 42px rgba(169, 121, 82, 0.13);
+  --grid-color: rgba(169, 121, 82, 0.085);
+  --grid-line: rgba(169, 121, 82, 0.085);
+  --grid-line-bold: rgba(169, 121, 82, 0.17);
+  --object-light: rgba(197, 155, 114, 0.28);
+  --hero-glow-a: rgba(197, 155, 114, 0.16);
+  --hero-glow-b: rgba(169, 121, 82, 0.09);
+  --album-paper: #FFFCF6;
+  --album-paper-alt: #F6F0E6;
+  --album-spine: rgba(169, 121, 82, 0.18);
 
-  /* Mapped legacy tokens */
+  /* Unified Legacy & Component Tokens */
   --bg-main: var(--background);
   --bg-sec: var(--surface-secondary);
   --bg-panel: var(--surface);
-  --bg-panel-hover: #F6EFE6;
+  --bg-panel-hover: #F5EFE6;
   --bg-warm-beige: var(--surface-secondary);
-  --bg-sand: var(--primary);
+  --bg-sand: #E2D5C4;
   --accent-cyan: var(--deep-accent);
-  --accent-cyan-dim: rgba(180, 151, 121, 0.12);
-  --accent-cyan-border: rgba(180, 151, 121, 0.35);
-  --accent-orange: var(--primary-hover);
-  --accent-orange-dim: rgba(227, 208, 186, 0.25);
-  --accent-green: #7A9A78;
-  --accent-red: #C47A72;
+  --accent-cyan-dim: rgba(197, 155, 114, 0.14);
+  --accent-cyan-border: rgba(169, 121, 82, 0.36);
+  --accent-orange: var(--primary);
+  --accent-orange-dim: rgba(197, 155, 114, 0.22);
+  --accent-green: #5B8C6B;
+  --accent-red: #C46B62;
   --text-main: var(--text-primary);
   --text-sec: var(--text-secondary);
   --border-line: var(--border);
-  --border-tech: #DECBB6;
+  --border-tech: #CFC0AD;
   --shadow-soft: var(--shadow);
-  --shadow-card: 0 16px 40px rgba(98, 82, 68, 0.075);
-  --radius-lg: 18px;
-  --radius-md: 12px;
-  --radius-sm: 8px;
+  --shadow-card: 0 16px 40px rgba(57, 53, 47, 0.08);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 9px;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: 'Space Grotesk', 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 }
 
-/* ARCTIC — мягкая арктика */
-html[data-theme="arctic"] {
-  --background: #F4F8FA;
-  --surface: #FCFDFE;
-  --surface-secondary: #EAF1F5;
-  --primary: #B8D2DF;
-  --primary-hover: #A5C4D3;
-  --deep-accent: #7F9EAF;
-  --accent: #7F9EAF;
-  --text-primary: #425766;
-  --text-secondary: #8C9CA6;
-  --border: #DFE8ED;
-  --shadow: 0 12px 32px rgba(66, 87, 102, 0.055);
-  --grid-color: rgba(127, 158, 175, 0.055);
-  --object-light: rgba(184, 210, 223, 0.36);
-  --album-paper: #FCFDFE;
-  --album-paper-alt: #F1F7FA;
-  --album-spine: rgba(127, 158, 175, 0.16);
-
-  --bg-sec: #EAF1F5;
-  --bg-panel-hover: #EFF5F8;
-  --bg-sand: #B8D2DF;
-  --accent-cyan: #7F9EAF;
-  --accent-cyan-dim: rgba(127, 158, 175, 0.13);
-  --accent-cyan-border: rgba(127, 158, 175, 0.35);
-  --accent-orange: #A5C4D3;
-  --accent-orange-dim: rgba(184, 210, 223, 0.25);
-  --border-tech: #C9DCE5;
-  --shadow-card: 0 16px 40px rgba(66, 87, 102, 0.08);
-}
-
-/* PINK GRAPHITE — пудровый розовый */
+/* THEME 02 — DIGITAL LAVENDER (Modern Creative Tech Studio) */
+html[data-theme="digital-lavender"],
 html[data-theme="pink-graphite"] {
-  --background: #FAF5F7;
-  --surface: #FFFCFD;
-  --surface-secondary: #F2E7EC;
-  --primary: #DCC1CF;
-  --primary-hover: #D0B0C0;
-  --deep-accent: #AC899D;
-  --accent: #AC899D;
-  --text-primary: #594853;
-  --text-secondary: #A08D98;
-  --border: #EDE1E8;
-  --shadow: 0 12px 32px rgba(89, 72, 83, 0.055);
-  --grid-color: rgba(172, 137, 157, 0.055);
-  --object-light: rgba(220, 193, 207, 0.36);
-  --album-paper: #FFFCFD;
-  --album-paper-alt: #F9F1F5;
-  --album-spine: rgba(172, 137, 157, 0.16);
+  --background: #F3F1FA;
+  --surface: #FCFBFF;
+  --surface-secondary: #E9E5F5;
+  --primary: #A99AE8;
+  --primary-hover: #8170CE;
+  --deep-accent: #8170CE;
+  --accent: #A99AE8;
+  --accent-secondary: #8170CE;
+  --text-primary: #343044;
+  --text-secondary: #85809B;
+  --border: #DED9ED;
+  --btn-primary-text: #FCFBFF;
+  --surface-glass: rgba(252, 251, 255, 0.86);
+  --shadow: 0 12px 32px rgba(52, 48, 68, 0.065);
+  --shadow-hover: 0 18px 42px rgba(129, 112, 206, 0.16);
+  --grid-color: rgba(129, 112, 206, 0.085);
+  --grid-line: rgba(129, 112, 206, 0.085);
+  --grid-line-bold: rgba(129, 112, 206, 0.17);
+  --object-light: rgba(169, 154, 232, 0.28);
+  --hero-glow-a: rgba(169, 154, 232, 0.18);
+  --hero-glow-b: rgba(129, 112, 206, 0.10);
+  --album-paper: #FCFBFF;
+  --album-paper-alt: #F3EFFB;
+  --album-spine: rgba(129, 112, 206, 0.18);
 
-  --bg-sec: #F2E7EC;
-  --bg-panel-hover: #F7EEF2;
-  --bg-sand: #DCC1CF;
-  --accent-cyan: #AC899D;
-  --accent-cyan-dim: rgba(172, 137, 157, 0.13);
-  --accent-cyan-border: rgba(172, 137, 157, 0.35);
-  --accent-orange: #D0B0C0;
-  --accent-orange-dim: rgba(220, 193, 207, 0.25);
-  --border-tech: #E0CBD6;
-  --shadow-card: 0 16px 40px rgba(89, 72, 83, 0.08);
+  --bg-sec: #E9E5F5;
+  --bg-panel-hover: #F2EFFA;
+  --bg-sand: #D8D1EC;
+  --accent-cyan: #8170CE;
+  --accent-cyan-dim: rgba(169, 154, 232, 0.16);
+  --accent-cyan-border: rgba(129, 112, 206, 0.38);
+  --accent-orange: #A99AE8;
+  --accent-orange-dim: rgba(169, 154, 232, 0.22);
+  --accent-green: #4F9A84;
+  --accent-red: #C76D82;
+  --border-tech: #CBC3E4;
+  --shadow-card: 0 16px 40px rgba(52, 48, 68, 0.085);
 }
 
-/* FRESH SAGE — пастельная зелень */
+/* THEME 03 — NEO MINT (Precision Engineering & Fresh Architecture) */
+html[data-theme="neo-mint"],
 html[data-theme="fresh-sage"] {
-  --background: #F5F8F3;
-  --surface: #FCFDFB;
-  --surface-secondary: #EAF0E7;
-  --primary: #C8D9C3;
-  --primary-hover: #B7CBB1;
-  --deep-accent: #91AA8C;
-  --accent: #91AA8C;
-  --text-primary: #4B5C49;
-  --text-secondary: #929E8D;
-  --border: #E1E9DE;
-  --shadow: 0 12px 32px rgba(75, 92, 73, 0.055);
-  --grid-color: rgba(145, 170, 140, 0.055);
-  --object-light: rgba(200, 217, 195, 0.36);
-  --album-paper: #FCFDFB;
-  --album-paper-alt: #F2F7F0;
-  --album-spine: rgba(145, 170, 140, 0.16);
+  --background: #EEF5F1;
+  --surface: #FAFEFB;
+  --surface-secondary: #DFECE5;
+  --primary: #91C8B0;
+  --primary-hover: #4F9D80;
+  --deep-accent: #4F9D80;
+  --accent: #91C8B0;
+  --accent-secondary: #4F9D80;
+  --text-primary: #293B34;
+  --text-secondary: #7B9187;
+  --border: #D4E3DA;
+  --btn-primary-text: #FAFEFB;
+  --surface-glass: rgba(250, 254, 251, 0.86);
+  --shadow: 0 12px 32px rgba(41, 59, 52, 0.06);
+  --shadow-hover: 0 18px 42px rgba(79, 157, 128, 0.15);
+  --grid-color: rgba(79, 157, 128, 0.09);
+  --grid-line: rgba(79, 157, 128, 0.09);
+  --grid-line-bold: rgba(79, 157, 128, 0.17);
+  --object-light: rgba(145, 200, 176, 0.30);
+  --hero-glow-a: rgba(145, 200, 176, 0.20);
+  --hero-glow-b: rgba(79, 157, 128, 0.10);
+  --album-paper: #FAFEFB;
+  --album-paper-alt: #EDF5F0;
+  --album-spine: rgba(79, 157, 128, 0.18);
 
-  --bg-sec: #EAF0E7;
-  --bg-panel-hover: #EFF5EC;
-  --bg-sand: #C8D9C3;
-  --accent-cyan: #91AA8C;
-  --accent-cyan-dim: rgba(145, 170, 140, 0.13);
-  --accent-cyan-border: rgba(145, 170, 140, 0.35);
-  --accent-orange: #B7CBB1;
-  --accent-orange-dim: rgba(200, 217, 195, 0.25);
-  --border-tech: #CFDEC9;
-  --shadow-card: 0 16px 40px rgba(75, 92, 73, 0.08);
+  --bg-sec: #DFECE5;
+  --bg-panel-hover: #EBF4EE;
+  --bg-sand: #C8DDD2;
+  --accent-cyan: #4F9D80;
+  --accent-cyan-dim: rgba(145, 200, 176, 0.18);
+  --accent-cyan-border: rgba(79, 157, 128, 0.38);
+  --accent-orange: #6FB599;
+  --accent-orange-dim: rgba(145, 200, 176, 0.24);
+  --accent-green: #3E8E6E;
+  --accent-red: #C46F6B;
+  --border-tech: #BED6C9;
+  --shadow-card: 0 16px 40px rgba(41, 59, 52, 0.08);
+}
+
+/* THEME 04 — MIDNIGHT GRAPHITE (Dark Premium Engineering CAD Interface) */
+html[data-theme="midnight-graphite"],
+html[data-theme="arctic"] {
+  color-scheme: dark;
+  --background: #171A21;
+  --surface: #222630;
+  --surface-secondary: #2B303C;
+  --primary: #9C8CE8;
+  --primary-hover: #75CDB2;
+  --deep-accent: #9C8CE8;
+  --accent: #9C8CE8;
+  --accent-secondary: #75CDB2;
+  --text-primary: #F0F0F5;
+  --text-secondary: #A5A9B7;
+  --border: #373D4A;
+  --btn-primary-text: #151820;
+  --surface-glass: rgba(28, 32, 41, 0.88);
+  --shadow: 0 14px 36px rgba(5, 7, 12, 0.42);
+  --shadow-hover: 0 20px 48px rgba(156, 140, 232, 0.18);
+  --grid-color: rgba(156, 140, 232, 0.085);
+  --grid-line: rgba(156, 140, 232, 0.085);
+  --grid-line-bold: rgba(117, 205, 178, 0.17);
+  --object-light: rgba(156, 140, 232, 0.22);
+  --hero-glow-a: rgba(156, 140, 232, 0.15);
+  --hero-glow-b: rgba(117, 205, 178, 0.11);
+  --album-paper: #1D212B;
+  --album-paper-alt: #242936;
+  --album-spine: rgba(156, 140, 232, 0.24);
+
+  --bg-sec: #2B303C;
+  --bg-panel-hover: #2C313E;
+  --bg-sand: #3E4554;
+  --accent-cyan: #9C8CE8;
+  --accent-cyan-dim: rgba(156, 140, 232, 0.16);
+  --accent-cyan-border: rgba(156, 140, 232, 0.42);
+  --accent-orange: #75CDB2;
+  --accent-orange-dim: rgba(117, 205, 178, 0.16);
+  --accent-green: #75CDB2;
+  --accent-red: #E88682;
+  --border-tech: #485063;
+  --shadow-card: 0 18px 44px rgba(4, 6, 11, 0.5);
 }
 
 * {
@@ -183,13 +222,14 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Dynamic drafting paper grid background */
+/* Dynamic drafting paper grid + subtle warm paper grain background */
 body {
   background-image:
+    radial-gradient(rgba(0, 0, 0, 0.014) 1px, transparent 0),
     linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px),
     radial-gradient(circle at 50% 0%, var(--object-light), transparent 65%);
-  background-size: 36px 36px, 36px 36px, 100% 100%;
+  background-size: 18px 18px, 36px 36px, 36px 36px, 100% 100%;
 }
 
 /* Scrollbar */
@@ -224,9 +264,11 @@ body {
   z-index: 5000;
   background-color: var(--bg-main);
   background-image:
-    linear-gradient(to right, rgba(138, 98, 70, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(138, 98, 70, 0.04) 1px, transparent 1px);
-  background-size: 38px 38px;
+    radial-gradient(rgba(0, 0, 0, 0.012) 1px, transparent 0),
+    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px),
+    radial-gradient(circle at 50% 0%, var(--object-light), transparent 70%);
+  background-size: 18px 18px, 38px 38px, 38px 38px, 100% 100%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -552,8 +594,8 @@ body {
 .form-field input:focus,
 .form-field select:focus {
   border-color: var(--accent-cyan);
-  background: #FFFFFF;
-  box-shadow: 0 0 0 3px rgba(138, 98, 70, 0.12);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--accent-cyan-dim);
 }
 
 .role-submit-btn {
@@ -3318,7 +3360,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--surface-glass);
 }
 
 .sheet-top-bar {
@@ -3447,7 +3489,7 @@ body {
   font-family: var(--font-mono);
   font-size: 9.5px;
   color: var(--text-sec);
-  background: rgba(255, 255, 255, 0.82);
+  background: var(--surface-glass);
   padding: 2px 8px;
   border-radius: 99px;
   border: 1px solid var(--border-line);

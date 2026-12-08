@@ -1,0 +1,696 @@
+/* ==========================================================================
+   GRAPHICA LAB — PREMIUM VISUAL IDENTITY & ARCHITECTURAL DESIGN SYSTEM
+   (css/identity.css)
+   Adds:
+   - Architectural drafting grid & coordinate guides
+   - Signature Graphica geometric emblem & 3D accent objects
+   - Layered card hierarchy (Hero / Featured / Calm Secondary)
+   - Interactive color surfaces & refined button / navigation states
+   - Complete Midnight Graphite dark-mode contrast tuning
+   - Upgraded large interactive Theme Preview Cards ("Внешний вид")
+   - Performant GPU-accelerated animations respecting prefers-reduced-motion
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. ARCHITECTURAL DRAFTING GRID & COORDINATE CANVAS BACKGROUND
+   -------------------------------------------------------------------------- */
+body {
+  background-color: var(--background);
+  color: var(--text-primary);
+  background-image:
+    radial-gradient(circle at 12% 8%, var(--hero-glow-a) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, var(--hero-glow-b) 0%, transparent 45%),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  background-attachment: fixed;
+}
+
+.auth-gateway {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(circle at 18% 15%, var(--hero-glow-a) 0%, transparent 46%),
+    radial-gradient(circle at 82% 80%, var(--hero-glow-b) 0%, transparent 46%),
+    linear-gradient(to right, var(--grid-line-bold) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-bold) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+
+/* Subtle architectural coordinate ruler strip in background */
+.gl-arch-coords {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0.55;
+}
+
+.gl-coord-tag {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: var(--text-secondary);
+  opacity: 0.52;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gl-coord-tag::before {
+  content: '+';
+  color: var(--deep-accent);
+  font-weight: 700;
+}
+
+.gl-coord-tag.tl { top: 82px; left: 22px; }
+.gl-coord-tag.tr { top: 82px; right: 22px; }
+.gl-coord-tag.bl { bottom: 18px; left: 22px; }
+.gl-coord-tag.br { bottom: 18px; right: 22px; }
+
+/* --------------------------------------------------------------------------
+   2. SIGNATURE GRAPHICA ELEMENT & 3D GEOMETRIC ACCENT OBJECTS
+   -------------------------------------------------------------------------- */
+.gl-signature-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gl-signature-svg {
+  display: block;
+  overflow: visible;
+}
+
+.gl-signature-svg .sig-orbit {
+  transform-origin: center;
+  animation: glOrbitSpin 38s linear infinite;
+}
+
+.gl-signature-svg .sig-float {
+  animation: glFloatSlow 6.5s ease-in-out infinite;
+}
+
+.gl-signature-svg .sig-pulse {
+  animation: glNodePulse 3.6s ease-in-out infinite;
+}
+
+/* Floating signature inside Auth Gateway hero */
+.gl-auth-signature-wrap {
+  position: absolute;
+  top: 96px;
+  right: max(28px, 5vw);
+  width: 190px;
+  height: 190px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.92;
+}
+
+.gl-auth-accent-left {
+  position: absolute;
+  bottom: 48px;
+  left: max(22px, 4vw);
+  width: 130px;
+  height: 130px;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.72;
+}
+
+/* Signature badge inside Cabinet Hero */
+.cabinet-hero-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.gl-cabinet-signature {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 156px;
+  height: 156px;
+  opacity: 0.88;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cabinet-hero-card > *:not(.gl-cabinet-signature) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Compact architectural sigil for major section headers */
+.gl-section-sigil {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 7px;
+  border-radius: 999px;
+  background: var(--accent-cyan-dim);
+  border: 1px solid var(--accent-cyan-border);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--deep-accent);
+  margin-bottom: 8px;
+  vertical-align: middle;
+}
+
+.gl-section-sigil svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   3. REFINED TOP NAVIGATION BAR (GLASS ARCHITECTURAL BAR)
+   -------------------------------------------------------------------------- */
+.topbar,
+.auth-topbar {
+  background: var(--surface-glass) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.03);
+}
+
+.main-nav .nav-btn {
+  position: relative;
+  border-radius: 11px;
+  font-weight: 600;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s ease, border-color 0.25s ease;
+}
+
+.main-nav .nav-btn.active {
+  background: var(--accent-cyan-dim);
+  color: var(--deep-accent);
+  border-color: var(--accent-cyan-border);
+}
+
+.main-nav .nav-btn.active::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--primary), var(--accent-secondary));
+}
+
+/* --------------------------------------------------------------------------
+   4. LAYERED CARD HIERARCHY & INTERACTIVE COLOR SURFACES
+   -------------------------------------------------------------------------- */
+
+/* Tier A — Hero & Primary Feature Cards (Expressive architectural depth) */
+.cabinet-hero-card,
+.auth-form-card,
+.role-choice-card,
+.tch-hero-banner {
+  background: linear-gradient(145deg, var(--surface) 0%, var(--bg-panel-hover) 100%);
+  border: 1.5px solid var(--border-tech);
+  border-radius: 22px;
+  box-shadow: var(--shadow-card);
+  position: relative;
+}
+
+.cabinet-hero-card::before,
+.auth-form-card::before,
+.role-choice-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 3px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, var(--primary), var(--accent-secondary));
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.role-choice-card {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+}
+
+.role-choice-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--deep-accent);
+  box-shadow: var(--shadow-hover);
+}
+
+/* Tier B — Interactive Module Cards (Lessons, Textbook, Figures, Store, Features) */
+.cab-feature-card,
+.edu-lesson-card,
+.tb-chapter-card,
+.figure-card,
+.store-card {
+  background: var(--surface);
+  border: 1.25px solid var(--border);
+  border-radius: 18px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.28s ease,
+              box-shadow 0.28s ease,
+              background-color 0.35s ease;
+}
+
+.cab-feature-card::after,
+.edu-lesson-card::after,
+.tb-chapter-card::after,
+.figure-card::after,
+.store-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0%;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary), var(--accent-secondary));
+  transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.cab-feature-card:hover,
+.edu-lesson-card:hover,
+.tb-chapter-card:hover,
+.figure-card:hover,
+.store-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent-cyan-border);
+  box-shadow: var(--shadow-hover);
+}
+
+.cab-feature-card:hover::after,
+.edu-lesson-card:hover::after,
+.tb-chapter-card:hover::after,
+.figure-card:hover::after,
+.store-card:hover::after {
+  width: 100%;
+}
+
+/* Tier C — Calm Secondary Cards (Panels, Lists, Rows, Tables) */
+.dash-card,
+.tch-panel-card,
+.tch-student-row-card,
+.tch-sub-card,
+.modal-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+
+.tch-student-row-card:hover,
+.tch-sub-card:hover {
+  border-color: var(--accent-cyan-border);
+  background: var(--bg-panel-hover);
+}
+
+/* --------------------------------------------------------------------------
+   5. REFINED BUTTONS & INTERACTIVE CONTROLS
+   -------------------------------------------------------------------------- */
+.btn-primary {
+  background: linear-gradient(135deg, var(--deep-accent) 0%, var(--primary) 100%) !important;
+  color: var(--btn-primary-text) !important;
+  border: 1px solid var(--deep-accent) !important;
+  box-shadow: 0 6px 18px var(--accent-cyan-dim);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.25s ease !important;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px var(--accent-cyan-border);
+  filter: brightness(1.04);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-secondary,
+.btn-ghost {
+  background: var(--surface-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-tech);
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.2s ease;
+}
+
+.btn-secondary:hover,
+.btn-ghost:hover {
+  background: var(--accent-cyan-dim);
+  border-color: var(--deep-accent);
+  color: var(--deep-accent);
+  transform: translateY(-1px);
+}
+
+/* --------------------------------------------------------------------------
+   6. DARK MODE TUNING (MOVED TO UNIFIED css/themes.css FOR ALL 7 PALETTES)
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   7. UPGRADED LARGE INTERACTIVE THEME PREVIEW CARDS ("ВНЕШНИЙ ВИД")
+   -------------------------------------------------------------------------- */
+.theme-preview-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.theme-preview-card {
+  border-radius: 18px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.28s ease,
+              box-shadow 0.28s ease;
+}
+
+.theme-preview-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--deep-accent);
+  box-shadow: var(--shadow-hover);
+}
+
+.theme-preview-card.is-active {
+  border-color: var(--deep-accent);
+  box-shadow: 0 0 0 2.5px var(--accent-cyan-dim), var(--shadow-card);
+}
+
+.tpc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.tpc-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tpc-code {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.tpc-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.tpc-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.tpc-active-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: var(--accent-cyan-dim);
+  color: var(--deep-accent);
+  border: 1px solid var(--accent-cyan-border);
+  white-space: nowrap;
+}
+
+/* Rich Real-UI Mini Preview */
+.tpc-mockup {
+  border-radius: 13px;
+  padding: 11px;
+  border: 1px solid;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+  min-height: 112px;
+}
+
+.tpc-mockup-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 1px solid;
+}
+
+.tpc-mockup-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.tpc-mockup-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.tpc-mockup-pill {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 99px;
+}
+
+.tpc-mockup-body {
+  display: grid;
+  grid-template-columns: 1.35fr 0.85fr;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.tpc-mockup-card {
+  border-radius: 9px;
+  padding: 8px 9px;
+  border: 1px solid;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.tpc-mockup-heading {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.tpc-mockup-text {
+  font-size: 8.5px;
+  opacity: 0.82;
+  line-height: 1.2;
+}
+
+.tpc-mockup-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.tpc-mockup-btn {
+  font-family: var(--font-sans);
+  font-size: 8px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.tpc-mockup-tag {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid;
+}
+
+.tpc-mockup-side {
+  border-radius: 9px;
+  padding: 7px;
+  border: 1px solid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.tpc-swatches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tpc-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.22);
+}
+
+.tpc-apply-btn {
+  width: 100%;
+  margin-top: auto;
+  padding: 9px 14px;
+  border-radius: 11px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.25px solid var(--border-tech);
+  background: var(--surface-secondary);
+  color: var(--text-primary);
+  transition: all 0.22s ease;
+}
+
+.tpc-apply-btn:hover {
+  background: var(--deep-accent);
+  border-color: var(--deep-accent);
+  color: var(--btn-primary-text);
+  transform: translateY(-1px);
+}
+
+.theme-preview-card.is-active .tpc-apply-btn {
+  background: var(--deep-accent);
+  border-color: var(--deep-accent);
+  color: var(--btn-primary-text);
+}
+
+/* --------------------------------------------------------------------------
+   8. ANIMATIONS & MOTION ACCESSIBILITY
+   -------------------------------------------------------------------------- */
+@keyframes glFloatSlow {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(1.5deg); }
+}
+
+@keyframes glOrbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes glNodePulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
+@keyframes glHeadingReveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.view-section.active {
+  animation: viewEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.view-section.active .section-head h2,
+.view-section.active .cabinet-hero-title {
+  animation: glHeadingReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth theme color transitions across all interactive elements */
+@media (prefers-reduced-motion: no-preference) {
+  body,
+  .topbar,
+  .auth-topbar,
+  .auth-gateway,
+  .cabinet-hero-card,
+  .auth-form-card,
+  .role-choice-card,
+  .cab-feature-card,
+  .edu-lesson-card,
+  .tb-chapter-card,
+  .figure-card,
+  .store-card,
+  .dash-card,
+  .tch-panel-card,
+  .tch-student-row-card,
+  .tch-sub-card,
+  .modal-card,
+  .theme-preview-card,
+  .theme-dropdown-menu {
+    transition: background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-signature-svg .sig-orbit,
+  .gl-signature-svg .sig-float,
+  .gl-signature-svg .sig-pulse,
+  .view-section.active,
+  .view-section.active .section-head h2,
+  .view-section.active .cabinet-hero-title {
+    animation: none !important;
+  }
+}
+
+body.reduced-motion .gl-signature-svg .sig-orbit,
+body.reduced-motion .gl-signature-svg .sig-float,
+body.reduced-motion .gl-signature-svg .sig-pulse {
+  animation: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. RESPONSIVE ADAPTATION
+   -------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  .gl-auth-signature-wrap,
+  .gl-auth-accent-left,
+  .gl-cabinet-signature {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .theme-preview-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .gl-arch-coords {
+    display: none;
+  }
+}

@@ -29,8 +29,8 @@
     currentView: 'home',
     selectedSkillId: 'iso-1',
     userRole: null, // 'teacher' | 'student'
-    userName: 'Данил Панин',
-    userGroup: 'Группа ИГ-204',
+    userName: '',
+    userGroup: '',
     userTrack: 'Инженерная графика и CAD',
     savedConstructions: [
       {
@@ -73,9 +73,10 @@
   function showToast(text) {
     const container = document.getElementById('toast-container');
     if (!container) return;
+    const translated = (window.GrafikaI18n && window.GrafikaI18n.tr) ? window.GrafikaI18n.tr(String(text || '')) : String(text || '');
     const el = document.createElement('div');
     el.className = 'toast-msg';
-    el.textContent = text;
+    el.textContent = translated;
     container.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
@@ -157,69 +158,695 @@
         p.classList.toggle('active', p.id === panelId);
       });
       document.querySelectorAll('.auth-error-box, .auth-success-box').forEach(b => { b.style.display = 'none'; });
+      const topLoginBtn = document.getElementById('btn-topbar-login');
+      const topRegBtn = document.getElementById('btn-topbar-register');
+      if (topLoginBtn) topLoginBtn.classList.toggle('active', panelId === 'auth-panel-login' || panelId === 'auth-panel-forgot');
+      if (topRegBtn) topRegBtn.classList.toggle('active', panelId === 'auth-panel-roles' || panelId === 'auth-panel-student' || panelId === 'auth-panel-teacher');
+      // Always start auth forms with clean validation states
+      if (panelId === 'auth-panel-student' || panelId === 'auth-panel-teacher' || panelId === 'auth-panel-forgot') {
+        const panel = document.getElementById(panelId);
+        const form = panel ? panel.querySelector('form') : null;
+        if (form) {
+          form.reset();
+          form.querySelectorAll('.input-invalid, .input-valid').forEach(i => i.classList.remove('input-invalid', 'input-valid'));
+          form.querySelectorAll('.field-hint-err').forEach(h => { h.textContent = ''; });
+          form.querySelectorAll('.pass-strength-fill').forEach(f => { f.style.width = '0%'; f.className = 'pass-strength-fill'; });
+          form.querySelectorAll('.pass-strength-lbl').forEach(l => { l.textContent = 'Минимум 8 символов'; });
+        }
+      }
+      if (panelId === 'auth-panel-login') {
+        const loginFormEl = document.getElementById('form-login');
+        if (loginFormEl) {
+          loginFormEl.reset();
+          loginFormEl.querySelectorAll('.input-invalid, .input-valid').forEach(i => i.classList.remove('input-invalid', 'input-valid'));
+          loginFormEl.querySelectorAll('.field-hint-err').forEach(h => { h.textContent = ''; });
+        }
+        const lgNameInp = document.getElementById('lg-fullname');
+        const lgPassInp = document.getElementById('lg-pass');
+        const phoneWrap = document.getElementById('lg-phone-wrap');
+        const phoneInp = document.getElementById('lg-phone');
+        if (lgNameInp) lgNameInp.value = '';
+        if (lgPassInp) lgPassInp.value = '';
+        if (phoneWrap) phoneWrap.style.display = 'none';
+        if (phoneInp) phoneInp.value = '';
+      }
     }
 
+    const STUDENT_PROTECTED_VIEWS = new Set([
+      'home', 'lessons', 'account', 'textbook', 'practice', 'album',
+      'projection', 'builder', 'training', 'challenges', 'figures',
+      'guided', 'progress', 'store'
+    ]);
+    const GUEST_PUBLIC_VIEWS = new Set([
+      'home', 'textbook', 'lessons', 'album', 'projection', 'drafting',
+      'figures', 'builder', 'training', 'guided', 'practice', 'challenges'
+    ]);
+    const TEACHER_SUB_TABS = new Set(['home', 'account', 'students', 'reviews', 'journal', 'analytics', 'groups']);
+    let pendingAuthRedirect = null;
+    let isGuestMode = false;
+
+    window.GrafikaIsGuest = () => isGuestMode;
+    window.GrafikaIsGuestPublicView = (v) => GUEST_PUBLIC_VIEWS.has(String(v || '').toLowerCase());
+
+    const guestModal = document.getElementById('guest-auth-modal');
+    function openGuestAuthModal() {
+      if (guestModal) guestModal.style.display = 'flex';
+    }
+    function closeGuestAuthModal() {
+      if (guestModal) guestModal.style.display = 'none';
+    }
+    window.GrafikaOpenGuestAuthModal = openGuestAuthModal;
+
+    function applyGuestUI(active) {
+      document.body.classList.toggle('is-guest-mode', Boolean(active));
+      const mainNav = document.getElementById('main-nav-menu');
+      const teacherNav = document.getElementById('teacher-nav-menu');
+      const roleBadge = document.getElementById('header-role-badge');
+      const userNameEl = document.getElementById('header-user-name');
+      const roleSubEl = document.getElementById('topbar-role-sub');
+      const groupPill = document.getElementById('topbar-group-pill');
+      const logoutBtnEl = document.getElementById('btn-logout-topbar');
+      const rwsBadge = document.getElementById('rws-badge');
+      const rwsGreeting = document.getElementById('rws-greeting');
+      const rwsCourse = document.getElementById('rws-course');
+      const cabJoinFormEl = document.getElementById('cab-join-group-form');
+
+      if (active) {
+        if (mainNav) mainNav.style.display = 'flex';
+        if (teacherNav) teacherNav.style.display = 'none';
+        if (roleBadge) roleBadge.textContent = 'ГОСТЬ';
+        if (userNameEl) userNameEl.textContent = 'Гость';
+        if (roleSubEl) roleSubEl.textContent = 'ГОСТЕВОЙ РЕЖИМ';
+        if (groupPill) groupPill.textContent = 'ОТКРЫТЫЙ ДОСТУП';
+        if (logoutBtnEl) {
+          logoutBtnEl.removeAttribute('data-i18n');
+          logoutBtnEl.textContent = 'Войти';
+        }
+        if (rwsBadge) rwsBadge.textContent = 'ГОСТЕВОЙ РЕЖИМ';
+        if (rwsGreeting) rwsGreeting.textContent = 'Добро пожаловать в GRAFIX LAB!';
+        if (rwsCourse) rwsCourse.textContent = 'Ознакомительный режим • Учебник, уроки, 3D-проекции и альбом';
+        if (cabJoinFormEl) cabJoinFormEl.style.display = 'none';
+      } else {
+        if (logoutBtnEl) {
+          logoutBtnEl.setAttribute('data-i18n', 'btn_logout');
+          logoutBtnEl.textContent = 'Выйти';
+        }
+        if (cabJoinFormEl) cabJoinFormEl.style.display = '';
+      }
+    }
+
+    function enterGuestMode(targetView) {
+      isGuestMode = true;
+      try { sessionStorage.setItem('grafika_guest_mode', '1'); } catch (e) {}
+      closeGuestAuthModal();
+      gateway.classList.add('hidden');
+      applyGuestUI(true);
+      const nextView = (targetView && GUEST_PUBLIC_VIEWS.has(targetView)) ? targetView : 'home';
+      switchView(nextView);
+    }
+
+    function exitGuestMode(panelId) {
+      isGuestMode = false;
+      try { sessionStorage.removeItem('grafika_guest_mode'); } catch (e) {}
+      closeGuestAuthModal();
+      applyGuestUI(false);
+      lockProtectedViews(panelId || 'auth-panel-login');
+    }
+
+    const guestEnterBtn = document.getElementById('btn-guest-enter-site');
+    if (guestEnterBtn) {
+      guestEnterBtn.addEventListener('click', () => enterGuestMode('home'));
+    }
+    const topbarGuestLoginBtn = document.getElementById('topbar-guest-login-btn');
+    if (topbarGuestLoginBtn) {
+      topbarGuestLoginBtn.addEventListener('click', () => exitGuestMode('auth-panel-login'));
+    }
+    const guestModalCloseBtn = document.getElementById('guest-modal-close');
+    const guestModalLoginBtn = document.getElementById('guest-modal-login');
+    const guestModalRegBtn = document.getElementById('guest-modal-register');
+    if (guestModalCloseBtn) guestModalCloseBtn.addEventListener('click', closeGuestAuthModal);
+    if (guestModalLoginBtn) guestModalLoginBtn.addEventListener('click', () => exitGuestMode('auth-panel-login'));
+    if (guestModalRegBtn) guestModalRegBtn.addEventListener('click', () => exitGuestMode('auth-panel-roles'));
+    if (guestModal) {
+      guestModal.addEventListener('click', (e) => {
+        if (e.target === guestModal) closeGuestAuthModal();
+      });
+    }
+
+    function parseRequestedRoute() {
+      const rawHash = (window.location.hash || '').replace(/^#/, '');
+      const hashParts = rawHash.split('?');
+      const hashView = (hashParts[0] || '').toLowerCase();
+      const hashParams = new URLSearchParams(hashParts[1] || '');
+      const params = new URLSearchParams(window.location.search);
+      const qView = (params.get('view') || '').toLowerCase();
+      const target = (hashView && hashView !== 'auth') ? hashView : qView;
+      const directStudentId = params.get('student_id') || hashParams.get('student_id') || '';
+      return { target, directStudentId };
+    }
+
+    function lockProtectedViews(panelId) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+      gateway.classList.remove('hidden');
+      showAuthPanel(panelId || 'auth-panel-login');
+    }
+
+    window.GrafikaRequireAuth = function (requestedView) {
+      if (requestedView && requestedView !== 'auth') {
+        pendingAuthRedirect = { target: String(requestedView).toLowerCase(), directStudentId: '' };
+      }
+      lockProtectedViews('auth-panel-login');
+      if (window.location.hash && window.location.hash !== '#auth') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search + '#auth');
+      }
+    };
+
     function enterPlatformWithUser(user) {
-      if (!user) return;
+      if (!user || !window.GrafikaAuth || !window.GrafikaAuth.isServerVerified()) {
+        lockProtectedViews('auth-panel-login');
+        return;
+      }
+      isGuestMode = false;
+      try { sessionStorage.removeItem('grafika_guest_mode'); } catch (e) {}
+      applyGuestUI(false);
+      closeGuestAuthModal();
       if (window.GrafikaI18n && user.language) {
         window.GrafikaI18n.setLang(user.language, false);
       }
+      if (window.GrafikaAlbumAndTheme) {
+        if (user.selectedColorTheme || user.theme) {
+          window.GrafikaAlbumAndTheme.applyTheme(user.selectedColorTheme || user.theme, false);
+        }
+        if (user.colorMode && window.GrafikaAlbumAndTheme.applyColorMode) {
+          window.GrafikaAlbumAndTheme.applyColorMode(user.colorMode, false);
+        }
+      }
       gateway.classList.add('hidden');
       if (window.GrafikaEdu) window.GrafikaEdu.syncAllAccountUI();
+
+      const redir = pendingAuthRedirect;
+      pendingAuthRedirect = null;
+
+      const TEACHER_SHARED_EDU_VIEWS = new Set(['projection', 'builder', 'figures', 'textbook', 'drafting', 'album']);
       if (user.role === 'teacher') {
+        if (redir && redir.directStudentId && window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.openStudentByDirectUrl) {
+          switchView('teacher');
+          window.GrafikaTeacherPortal.openStudentByDirectUrl(redir.directStudentId);
+          return;
+        }
+        if (redir && redir.target && TEACHER_SHARED_EDU_VIEWS.has(redir.target)) {
+          switchView(redir.target);
+          return;
+        }
+        const desiredTab = (redir && TEACHER_SUB_TABS.has(redir.target)) ? redir.target : 'account';
+        if (window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.setTab) {
+          window.GrafikaTeacherPortal.setTab(desiredTab);
+        }
         switchView('teacher');
       } else {
-        switchView('home');
+        const desiredView = (redir && STUDENT_PROTECTED_VIEWS.has(redir.target)) ? redir.target : 'home';
+        switchView(desiredView);
       }
     }
 
-    // Check existing session on load
-    const existing = window.GrafikaAuth.getCurrentUser();
-    if (existing) {
-      enterPlatformWithUser(existing);
-    } else {
-      gateway.classList.remove('hidden');
-      showAuthPanel('auth-panel-roles');
+    // Strict startup: NEVER trust localStorage alone — lock protected views until server confirms session
+    const initialRoute = parseRequestedRoute();
+    if (initialRoute.target || initialRoute.directStudentId) {
+      pendingAuthRedirect = initialRoute;
+    }
+    lockProtectedViews('auth-panel-login');
+
+    if (window.GrafikaAuth.hydrateFromServer) {
+      window.GrafikaAuth.hydrateFromServer().then((srvUser) => {
+        if (srvUser && window.GrafikaAuth.isServerVerified()) {
+          enterPlatformWithUser(srvUser);
+          enforceRoleUrlGuard();
+        } else {
+          let wasGuest = false;
+          try { wasGuest = sessionStorage.getItem('grafika_guest_mode') === '1'; } catch (e) {}
+          if (wasGuest) {
+            if (initialRoute.target && !GUEST_PUBLIC_VIEWS.has(initialRoute.target)) {
+              enterGuestMode('home');
+              openGuestAuthModal();
+            } else {
+              enterGuestMode(initialRoute.target || 'home');
+            }
+            return;
+          }
+          lockProtectedViews('auth-panel-login');
+          if (initialRoute.target) {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search + '#auth');
+          }
+        }
+      }).catch(() => {
+        lockProtectedViews('auth-panel-login');
+      });
     }
 
-    // Role Selection Cards -> Dedicated Registration Forms
+    // Role Selection Cards -> Dedicated Registration Forms (with active theme selection state)
     const btnSt = document.getElementById('btn-choose-student');
     const btnTc = document.getElementById('btn-choose-teacher');
+    const cardSt = document.getElementById('role-card-student');
+    const cardTc = document.getElementById('role-card-teacher');
     const btnLg = document.getElementById('btn-open-login');
-    if (btnSt) btnSt.addEventListener('click', () => showAuthPanel('auth-panel-student'));
-    if (btnTc) btnTc.addEventListener('click', () => showAuthPanel('auth-panel-teacher'));
-    if (btnLg) btnLg.addEventListener('click', () => showAuthPanel('auth-panel-login'));
+    const btnTopLg = document.getElementById('btn-topbar-login');
+    const btnTopReg = document.getElementById('btn-topbar-register');
+    const btnFg = document.getElementById('btn-open-forgot');
+    const btnFgBack = document.getElementById('btn-forgot-back');
+    const btnLgToReg = document.getElementById('btn-login-to-register');
+
+    function setSelectedAuthRole(role) {
+      const isStudent = role === 'student';
+      const isTeacher = role === 'teacher';
+      if (btnSt) {
+        btnSt.classList.toggle('is-selected', isStudent);
+        btnSt.classList.toggle('is-unselected', isTeacher);
+        btnSt.setAttribute('aria-pressed', isStudent ? 'true' : 'false');
+      }
+      if (btnTc) {
+        btnTc.classList.toggle('is-selected', isTeacher);
+        btnTc.classList.toggle('is-unselected', isStudent);
+        btnTc.setAttribute('aria-pressed', isTeacher ? 'true' : 'false');
+      }
+      if (cardSt) cardSt.classList.toggle('is-selected', isStudent);
+      if (cardTc) cardTc.classList.toggle('is-selected', isTeacher);
+    }
+
+    if (btnSt) {
+      btnSt.addEventListener('click', () => {
+        setSelectedAuthRole('student');
+        showAuthPanel('auth-panel-student');
+      });
+    }
+    if (btnTc) {
+      btnTc.addEventListener('click', () => {
+        setSelectedAuthRole('teacher');
+        showAuthPanel('auth-panel-teacher');
+      });
+    }
+    document.querySelectorAll('[data-open-login]').forEach(btn => {
+      btn.addEventListener('click', () => showAuthPanel('auth-panel-login'));
+    });
+    if (btnTopLg) btnTopLg.addEventListener('click', () => showAuthPanel('auth-panel-login'));
+    if (btnTopReg) btnTopReg.addEventListener('click', () => showAuthPanel('auth-panel-roles'));
+    if (btnFg) btnFg.addEventListener('click', () => showAuthPanel('auth-panel-forgot'));
+    if (btnFgBack) btnFgBack.addEventListener('click', () => showAuthPanel('auth-panel-login'));
+    if (btnLgToReg) btnLgToReg.addEventListener('click', () => showAuthPanel('auth-panel-roles'));
+
+    // Validation helpers (Full Name, Phone, 8+ char Password)
+    function validateFullNameVal(raw) {
+      const clean = (raw || '').trim().replace(/\s+/g, ' ');
+      if (!clean) return 'Укажите ФИО';
+      const parts = clean.split(' ').filter(p => p.length >= 2);
+      if (clean.length < 4 || parts.length < 2) return 'Введите минимум фамилию и имя';
+      if (!/^[\p{L}\-\s']+$/u.test(clean)) return 'ФИО может содержать только буквы, пробелы и дефис';
+      return '';
+    }
+
+    function validatePhoneVal(raw) {
+      const clean = (raw || '').trim();
+      if (!clean) return 'Укажите номер телефона';
+      const digits = clean.replace(/\D/g, '');
+      if (digits.length < 10 || digits.length > 15) return 'Введите корректный номер телефона (10–15 цифр)';
+      return '';
+    }
+
+    function validatePasswordVal(pw) {
+      if (!pw) return 'Введите пароль';
+      if (pw.length < 8) return 'Пароль должен содержать минимум 8 символов';
+      return '';
+    }
+
+    function validatePasswordMatchVal(pw, pw2) {
+      if (!pw2) return 'Повторите пароль';
+      if (pw !== pw2) return 'Пароли не совпадают';
+      return '';
+    }
+
+    // Inline field validation helper
+    function setFieldState(inputId, hintId, msg) {
+      const el = document.getElementById(inputId);
+      const hint = document.getElementById(hintId);
+      if (!el) return;
+      if (msg) {
+        el.classList.add('input-invalid');
+        el.classList.remove('input-valid');
+        if (hint) hint.textContent = msg;
+      } else {
+        el.classList.remove('input-invalid');
+        if (el.value.trim()) el.classList.add('input-valid');
+        else el.classList.remove('input-valid');
+        if (hint) hint.textContent = '';
+      }
+    }
+
+    function clearFormFieldStates(form) {
+      form.querySelectorAll('.input-invalid, .input-valid').forEach(i => {
+        i.classList.remove('input-invalid', 'input-valid');
+      });
+      form.querySelectorAll('.field-hint-err').forEach(h => { h.textContent = ''; });
+    }
+
+    // Password Recovery Submit (Server DB by Phone, min 8 chars)
+    const forgotForm = document.getElementById('form-forgot-pass');
+    if (forgotForm) {
+      forgotForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('err-forgot');
+        const okBox = document.getElementById('ok-forgot');
+        const btn = document.getElementById('btn-submit-forgot');
+        errBox.style.display = 'none';
+        okBox.style.display = 'none';
+        clearFormFieldStates(forgotForm);
+
+        const phoneVal = document.getElementById('fg-phone').value;
+        const pwVal = document.getElementById('fg-pass').value;
+        const pw2Val = document.getElementById('fg-pass2').value;
+        let hasErr = false;
+
+        const phoneErr = validatePhoneVal(phoneVal);
+        setFieldState('fg-phone', 'hint-fg-phone', phoneErr);
+        if (phoneErr) hasErr = true;
+
+        const pwErr = validatePasswordVal(pwVal);
+        setFieldState('fg-pass', 'hint-fg-pass', pwErr);
+        if (pwErr) hasErr = true;
+
+        const pw2Err = validatePasswordMatchVal(pwVal, pw2Val);
+        setFieldState('fg-pass2', 'hint-fg-pass2', pw2Err);
+        if (pw2Err) hasErr = true;
+
+        if (hasErr) {
+          errBox.textContent = 'Исправьте ошибки в форме перед сохранением пароля.';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+        const res = await window.GrafikaAuth.resetPasswordAsync(phoneVal, pwVal, pw2Val);
+        if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+        if (!res.ok) {
+          errBox.textContent = res.error;
+          errBox.style.display = 'block';
+          return;
+        }
+        okBox.textContent = 'Пароль успешно обновлён! Теперь вы можете войти по ФИО и новому паролю.';
+        okBox.style.display = 'block';
+        const lgName = document.getElementById('lg-fullname');
+        if (lgName && res.fullName) lgName.value = res.fullName;
+        setTimeout(() => showAuthPanel('auth-panel-login'), 900);
+      });
+    }
 
     document.querySelectorAll('[data-auth-back]').forEach(b => {
       b.addEventListener('click', () => showAuthPanel('auth-panel-roles'));
     });
 
-    // Quick Demo Sign-in buttons
-    const demoSt = document.getElementById('demo-login-student');
-    const demoTc = document.getElementById('demo-login-teacher');
-    if (demoSt) {
-      demoSt.addEventListener('click', () => {
-        const u = window.GrafikaAuth.demoQuickLogin('student');
-        if (u) {
-          showToast('Демо-вход выполнен: Студент');
-          enterPlatformWithUser(u);
+    // Password Show/Hide Toggles
+    document.querySelectorAll('[data-toggle-pass]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePass);
+        if (!input) return;
+        const isPass = input.type === 'password';
+        input.type = isPass ? 'text' : 'password';
+        btn.classList.toggle('is-visible', isPass);
+        btn.setAttribute('aria-label', isPass ? 'Скрыть пароль' : 'Показать пароль');
+      });
+    });
+
+    // Live Password Strength Evaluator (8+ char minimum) & Live Match Check
+    function bindPasswordStrengthAndMatch(passId, pass2Id, fillId, lblId, hintPassId, hintPass2Id) {
+      const inp = document.getElementById(passId);
+      const inp2 = document.getElementById(pass2Id);
+      const fill = document.getElementById(fillId);
+      const lbl = document.getElementById(lblId);
+      if (!inp) return;
+      const syncStrengthAndMatch = () => {
+        const v = inp.value || '';
+        if (fill && lbl) {
+          let score = 0;
+          if (v.length >= 8) score++;
+          if (v.length >= 11) score++;
+          if (/[A-ZА-ЯЁ]/.test(v) && /[a-zа-яё]/.test(v)) score++;
+          if (/[0-9]/.test(v)) score++;
+          if (/[^A-Za-zА-Яа-яЁё0-9]/.test(v)) score++;
+          const levels = [
+            { pct: 0, text: 'Минимум 8 символов', cls: '' },
+            { pct: 25, text: v.length < 8 ? `Ещё ${8 - v.length} симв. (мин. 8)` : 'Слабый пароль', cls: 'weak' },
+            { pct: 50, text: 'Средний пароль', cls: 'medium' },
+            { pct: 75, text: 'Хороший пароль', cls: 'good' },
+            { pct: 100, text: 'Надёжный пароль', cls: 'strong' }
+          ];
+          const lvl = v.length === 0 ? levels[0] : (v.length < 8 ? levels[1] : levels[Math.min(4, Math.max(1, score))]);
+          fill.style.width = `${lvl.pct}%`;
+          fill.className = `pass-strength-fill ${lvl.cls}`;
+          lbl.textContent = lvl.text;
+        }
+        if (v.length > 0) {
+          setFieldState(passId, hintPassId, validatePasswordVal(v));
+        }
+        if (inp2 && inp2.value.length > 0) {
+          setFieldState(pass2Id, hintPass2Id, validatePasswordMatchVal(v, inp2.value));
+        }
+      };
+      inp.addEventListener('input', syncStrengthAndMatch);
+      if (inp2) {
+        inp2.addEventListener('input', () => {
+          setFieldState(pass2Id, hintPass2Id, validatePasswordMatchVal(inp.value, inp2.value));
+        });
+      }
+    }
+    bindPasswordStrengthAndMatch('st-pass', 'st-pass2', 'st-pass-fill', 'st-pass-lbl', 'hint-st-pass', 'hint-st-pass2');
+    bindPasswordStrengthAndMatch('tc-pass', 'tc-pass2', 'tc-pass-fill', 'tc-pass-lbl', 'hint-tc-pass', 'hint-tc-pass2');
+
+    // Live field validation on blur for instant feedback
+    function bindBlurCheck(inputId, hintId, fn) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.addEventListener('blur', () => {
+        if (el.value.trim()) setFieldState(inputId, hintId, fn(el.value));
+      });
+    }
+    bindBlurCheck('st-fullname', 'hint-st-fullname', validateFullNameVal);
+    bindBlurCheck('st-phone', 'hint-st-phone', validatePhoneVal);
+    bindBlurCheck('tc-fullname', 'hint-tc-fullname', validateFullNameVal);
+    bindBlurCheck('tc-inst', 'hint-tc-inst', (v) => v.trim().length < 2 ? 'Укажите учебное заведение' : '');
+    bindBlurCheck('tc-phone', 'hint-tc-phone', validatePhoneVal);
+
+    // ---- GROUP INVITE CODE CHECK CONTROLLER (Student Registration) ----
+    const studentGroupState = {
+      verified: false,
+      code: '',
+      groupName: '',
+      teacherName: ''
+    };
+
+    function resetStudentGroupState() {
+      studentGroupState.verified = false;
+      studentGroupState.code = '';
+      studentGroupState.groupName = '';
+      studentGroupState.teacherName = '';
+      const box = document.getElementById('st-group-verify-box');
+      if (box) { box.style.display = 'none'; box.className = 'auth-verify-feedback'; box.innerHTML = ''; }
+    }
+
+    const stGroupCodeInp = document.getElementById('st-group-code');
+    const stCheckGroupBtn = document.getElementById('btn-check-group-code');
+    if (stGroupCodeInp) {
+      stGroupCodeInp.addEventListener('input', () => {
+        if (studentGroupState.verified && stGroupCodeInp.value.trim().toUpperCase() !== studentGroupState.code) {
+          resetStudentGroupState();
         }
       });
     }
-    if (demoTc) {
-      demoTc.addEventListener('click', () => {
-        const u = window.GrafikaAuth.demoQuickLogin('teacher');
-        if (u) {
-          showToast('Демо-вход выполнен: Преподаватель (Verified)');
-          enterPlatformWithUser(u);
+    if (stCheckGroupBtn && stGroupCodeInp) {
+      stCheckGroupBtn.addEventListener('click', async () => {
+        const raw = stGroupCodeInp.value.trim().toUpperCase();
+        const box = document.getElementById('st-group-verify-box');
+        resetStudentGroupState();
+        if (!raw) {
+          setFieldState('st-group-code', 'hint-st-group-code', 'Введите код приглашения преподавателя');
+          return;
+        }
+        setFieldState('st-group-code', 'hint-st-group-code', '');
+        stCheckGroupBtn.disabled = true;
+        const res = await window.GrafikaApi.validateGroupCode(raw);
+        stCheckGroupBtn.disabled = false;
+        if (!res.ok) {
+          const errMsg = (res.data && res.data.error) || 'Группа с таким кодом не найдена. Проверьте код у преподавателя';
+          setFieldState('st-group-code', 'hint-st-group-code', errMsg);
+          if (box) {
+            box.className = 'auth-verify-feedback is-error';
+            box.textContent = errMsg;
+            box.style.display = 'block';
+          }
+          return;
+        }
+        studentGroupState.verified = true;
+        studentGroupState.code = res.data.code || raw;
+        studentGroupState.groupName = res.data.groupName || '';
+        studentGroupState.teacherName = res.data.teacherName || '';
+        const capInfo = (res.data.maxMembers) ? ` • Мест занято: ${res.data.memberCount || 0} из ${res.data.maxMembers}` : '';
+        setFieldState('st-group-code', 'hint-st-group-code', '');
+        if (box) {
+          box.className = 'auth-verify-feedback is-valid';
+          box.innerHTML = `<strong>Группа найдена!</strong> Вы присоединитесь к группе: <strong>${studentGroupState.groupName}</strong><br><span class="mono-muted">Преподаватель: ${studentGroupState.teacherName}${capInfo}</span>`;
+          box.style.display = 'block';
         }
       });
     }
 
-    // Student Registration Submit
+    // ---- SMS PHONE VERIFICATION CONTROLLER (Student & Teacher) ----
+    function createPhoneVerificationController(prefix, purpose) {
+      const state = {
+        verified: false,
+        phoneNormalized: '',
+        verificationId: '',
+        token: '',
+        cooldownTimer: null,
+        cooldownLeft: 0
+      };
+
+      const phoneInp = document.getElementById(`${prefix}-phone`);
+      const sendBtn = document.getElementById(`btn-${prefix}-send-sms`);
+      const smsBox = document.getElementById(`${prefix}-sms-box`);
+      const smsCodeInp = document.getElementById(`${prefix}-sms-code`);
+      const verifyBtn = document.getElementById(`btn-${prefix}-verify-sms`);
+      const resendBtn = document.getElementById(`btn-${prefix}-resend-sms`);
+      const resendHint = document.getElementById(`${prefix}-sms-resend-hint`);
+      const verifiedBadge = document.getElementById(`${prefix}-phone-verified-badge`);
+
+      function stopTimer() {
+        if (state.cooldownTimer) {
+          clearInterval(state.cooldownTimer);
+          state.cooldownTimer = null;
+        }
+        state.cooldownLeft = 0;
+      }
+
+      function startCooldown(seconds) {
+        stopTimer();
+        state.cooldownLeft = seconds;
+        if (resendBtn) resendBtn.disabled = true;
+        const tick = () => {
+          if (state.cooldownLeft <= 0) {
+            stopTimer();
+            if (resendBtn) resendBtn.disabled = false;
+            if (resendHint) resendHint.textContent = 'Можно запросить новый SMS-код';
+            return;
+          }
+          if (resendHint) resendHint.textContent = `Повторная отправка через ${state.cooldownLeft} сек.`;
+          state.cooldownLeft--;
+        };
+        tick();
+        state.cooldownTimer = setInterval(tick, 1000);
+      }
+
+      function reset() {
+        stopTimer();
+        state.verified = false;
+        state.phoneNormalized = '';
+        state.verificationId = '';
+        state.token = '';
+        if (smsBox) smsBox.style.display = 'none';
+        if (smsCodeInp) smsCodeInp.value = '';
+        if (verifiedBadge) verifiedBadge.style.display = 'none';
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Подтвердить номер'; }
+        setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, '');
+      }
+
+      if (phoneInp) {
+        phoneInp.addEventListener('input', () => {
+          if (state.verified || state.verificationId) {
+            reset();
+          }
+        });
+      }
+
+      async function requestSms() {
+        if (!phoneInp) return;
+        const phoneVal = phoneInp.value.trim();
+        const err = validatePhoneVal(phoneVal);
+        setFieldState(`${prefix}-phone`, `hint-${prefix}-phone`, err);
+        if (err) return;
+
+        if (sendBtn) sendBtn.disabled = true;
+        if (resendBtn) resendBtn.disabled = true;
+        const res = await window.GrafikaApi.sendPhoneCode(phoneVal, purpose);
+        if (sendBtn) sendBtn.disabled = false;
+
+        if (!res.ok) {
+          const msg = (res.data && res.data.error) || 'Не удалось отправить SMS-код.';
+          setFieldState(`${prefix}-phone`, `hint-${prefix}-phone`, msg);
+          if (res.data && res.data.retryAfterSeconds) {
+            startCooldown(res.data.retryAfterSeconds);
+          } else if (resendBtn) {
+            resendBtn.disabled = false;
+          }
+          return;
+        }
+
+        state.verificationId = (res.data && res.data.verificationId) || '';
+        if (smsBox) smsBox.style.display = 'block';
+        if (smsCodeInp) { smsCodeInp.value = ''; smsCodeInp.focus(); }
+        setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, '');
+        startCooldown((res.data && res.data.cooldownSeconds) || 60);
+        showToast('SMS с одноразовым кодом отправлено.');
+      }
+
+      async function verifySms() {
+        if (!phoneInp || !smsCodeInp) return;
+        const phoneVal = phoneInp.value.trim();
+        const codeVal = smsCodeInp.value.trim();
+        if (!/^\d{6}$/.test(codeVal)) {
+          setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, 'Введите 6-значный код из SMS');
+          return;
+        }
+        if (verifyBtn) verifyBtn.disabled = true;
+        const res = await window.GrafikaApi.verifyPhoneCode(phoneVal, codeVal, state.verificationId);
+        if (verifyBtn) verifyBtn.disabled = false;
+
+        if (!res.ok) {
+          const msg = (res.data && res.data.error) || 'Неверный SMS-код.';
+          setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, msg);
+          return;
+        }
+
+        stopTimer();
+        state.verified = true;
+        state.token = (res.data && res.data.phoneVerificationToken) || '';
+        state.phoneNormalized = (res.data && res.data.phoneNormalized) || '';
+        setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, '');
+        setFieldState(`${prefix}-phone`, `hint-${prefix}-phone`, '');
+        if (smsBox) smsBox.style.display = 'none';
+        if (verifiedBadge) verifiedBadge.style.display = 'inline-flex';
+        if (sendBtn) { sendBtn.textContent = 'Подтверждён ✓'; sendBtn.disabled = true; }
+        showToast('Номер телефона подтверждён!');
+      }
+
+      if (sendBtn) sendBtn.addEventListener('click', requestSms);
+      if (resendBtn) resendBtn.addEventListener('click', requestSms);
+      if (verifyBtn) verifyBtn.addEventListener('click', verifySms);
+
+      return { state, reset };
+    }
+
+    const stPhoneCtrl = createPhoneVerificationController('st', 'register_student');
+    const tcPhoneCtrl = createPhoneVerificationController('tc', 'register_teacher');
+
+    // Reset verification widgets whenever returning to role selection
+    document.querySelectorAll('[data-auth-back]').forEach(b => {
+      b.addEventListener('click', () => {
+        resetStudentGroupState();
+        stPhoneCtrl.reset();
+        tcPhoneCtrl.reset();
+      });
+    });
+
+    // Student Registration Submit (MANDATORY: verified Group Invite Code + SMS-verified Phone + 8+ char Password)
     const regStudentForm = document.getElementById('form-reg-student');
     if (regStudentForm) {
-      regStudentForm.addEventListener('submit', (e) => {
+      regStudentForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const errBox = document.getElementById('err-student');
         const okBox = document.getElementById('ok-student');
@@ -228,37 +855,85 @@
         okBox.style.display = 'none';
 
         const payload = {
-          firstName: document.getElementById('st-fname').value,
-          lastName: document.getElementById('st-lname').value,
-          email: document.getElementById('st-email').value,
-          institution: document.getElementById('st-inst').value,
-          group: document.getElementById('st-group').value,
-          joinCode: document.getElementById('st-join').value,
+          fullName: document.getElementById('st-fullname').value,
+          groupCode: document.getElementById('st-group-code').value.trim().toUpperCase(),
+          phone: document.getElementById('st-phone').value,
+          phoneVerificationToken: stPhoneCtrl.state.token,
           password: document.getElementById('st-pass').value,
-          password2: document.getElementById('st-pass2').value,
-          language: document.getElementById('st-lang').value
+          password2: document.getElementById('st-pass2').value
         };
 
-        const res = window.GrafikaAuth.registerStudent(payload);
+        let hasErr = false;
+        const nameErr = validateFullNameVal(payload.fullName);
+        setFieldState('st-fullname', 'hint-st-fullname', nameErr);
+        if (nameErr) hasErr = true;
+
+        if (!payload.groupCode || !studentGroupState.verified || studentGroupState.code !== payload.groupCode) {
+          setFieldState('st-group-code', 'hint-st-group-code', 'Введите действительный код преподавателя и нажмите «Проверить код»');
+          hasErr = true;
+        } else {
+          setFieldState('st-group-code', 'hint-st-group-code', '');
+        }
+
+        const phoneErr = validatePhoneVal(payload.phone);
+        if (phoneErr) {
+          setFieldState('st-phone', 'hint-st-phone', phoneErr);
+          hasErr = true;
+        } else if (!stPhoneCtrl.state.verified || !stPhoneCtrl.state.token) {
+          setFieldState('st-phone', 'hint-st-phone', 'Подтвердите номер телефона по SMS перед завершением регистрации');
+          hasErr = true;
+        } else {
+          setFieldState('st-phone', 'hint-st-phone', '');
+        }
+
+        const pwErr = validatePasswordVal(payload.password);
+        setFieldState('st-pass', 'hint-st-pass', pwErr);
+        if (pwErr) hasErr = true;
+
+        const pw2Err = validatePasswordMatchVal(payload.password, payload.password2);
+        setFieldState('st-pass2', 'hint-st-pass2', pw2Err);
+        if (pw2Err) hasErr = true;
+
+        if (hasErr) {
+          errBox.textContent = 'Проверьте код группы, подтвердите номер телефона по SMS и заполните все поля.';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+        const res = await window.GrafikaAuth.registerStudentAsync(payload);
         if (!res.ok) {
+          if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+          if (res.field === 'phone') setFieldState('st-phone', 'hint-st-phone', res.error);
+          if (res.field === 'fullName') setFieldState('st-fullname', 'hint-st-fullname', res.error);
+          if (res.field === 'groupCode') setFieldState('st-group-code', 'hint-st-group-code', res.error);
+          if (res.field === 'password') setFieldState('st-pass', 'hint-st-pass', res.error);
+          if (res.field === 'password2') setFieldState('st-pass2', 'hint-st-pass2', res.error);
           errBox.textContent = res.error;
           errBox.style.display = 'block';
           return;
         }
-        if (btn) btn.disabled = true;
-        okBox.textContent = window.GrafikaI18n.t('auth_success_student');
+        okBox.textContent = `Аккаунт создан и привязан к группе «${res.user.group}»! Теперь войдите в созданный аккаунт.`;
         okBox.style.display = 'block';
+        showToast('Регистрация выполнена! Войдите в аккаунт.');
         setTimeout(() => {
-          if (btn) btn.disabled = false;
-          enterPlatformWithUser(res.user);
+          if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+          resetStudentGroupState();
+          stPhoneCtrl.reset();
+          showAuthPanel('auth-panel-login');
+          const loginOk = document.getElementById('ok-login');
+          if (loginOk) {
+            loginOk.textContent = 'Аккаунт студента создан! Введите ФИО и пароль для входа.';
+            loginOk.style.display = 'block';
+          }
         }, 550);
       });
     }
 
-    // Teacher Registration Submit (with DEMO Verification Status)
+    // Teacher Registration Submit (MANDATORY: SMS-verified Phone + 8+ char Password)
     const regTeacherForm = document.getElementById('form-reg-teacher');
     if (regTeacherForm) {
-      regTeacherForm.addEventListener('submit', (e) => {
+      regTeacherForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const errBox = document.getElementById('err-teacher');
         const okBox = document.getElementById('ok-teacher');
@@ -267,97 +942,288 @@
         okBox.style.display = 'none';
 
         const payload = {
-          firstName: document.getElementById('tc-fname').value,
-          lastName: document.getElementById('tc-lname').value,
-          email: document.getElementById('tc-email').value,
+          fullName: document.getElementById('tc-fullname').value,
           institution: document.getElementById('tc-inst').value,
-          position: document.getElementById('tc-pos').value,
-          subject: document.getElementById('tc-subj').value,
-          verifyMethod: document.getElementById('tc-vmethod').value,
-          verifyCode: document.getElementById('tc-vcode').value,
+          phone: document.getElementById('tc-phone').value,
+          phoneVerificationToken: tcPhoneCtrl.state.token,
           password: document.getElementById('tc-pass').value,
-          password2: document.getElementById('tc-pass2').value,
-          language: document.getElementById('tc-lang').value
+          password2: document.getElementById('tc-pass2').value
         };
 
-        const res = window.GrafikaAuth.registerTeacher(payload);
+        let hasErr = false;
+        const nameErr = validateFullNameVal(payload.fullName);
+        setFieldState('tc-fullname', 'hint-tc-fullname', nameErr);
+        if (nameErr) hasErr = true;
+
+        const instErr = payload.institution.trim().length < 2 ? 'Укажите учебное заведение' : '';
+        setFieldState('tc-inst', 'hint-tc-inst', instErr);
+        if (instErr) hasErr = true;
+
+        const phoneErr = validatePhoneVal(payload.phone);
+        if (phoneErr) {
+          setFieldState('tc-phone', 'hint-tc-phone', phoneErr);
+          hasErr = true;
+        } else if (!tcPhoneCtrl.state.verified || !tcPhoneCtrl.state.token) {
+          setFieldState('tc-phone', 'hint-tc-phone', 'Подтвердите номер телефона по SMS перед завершением регистрации');
+          hasErr = true;
+        } else {
+          setFieldState('tc-phone', 'hint-tc-phone', '');
+        }
+
+        const pwErr = validatePasswordVal(payload.password);
+        setFieldState('tc-pass', 'hint-tc-pass', pwErr);
+        if (pwErr) hasErr = true;
+
+        const pw2Err = validatePasswordMatchVal(payload.password, payload.password2);
+        setFieldState('tc-pass2', 'hint-tc-pass2', pw2Err);
+        if (pw2Err) hasErr = true;
+
+        if (hasErr) {
+          errBox.textContent = 'Подтвердите номер телефона по SMS и проверьте все обязательные поля.';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+        const res = await window.GrafikaAuth.registerTeacherAsync(payload);
         if (!res.ok) {
+          if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+          if (res.field === 'phone') setFieldState('tc-phone', 'hint-tc-phone', res.error);
+          if (res.field === 'fullName') setFieldState('tc-fullname', 'hint-tc-fullname', res.error);
+          if (res.field === 'institution') setFieldState('tc-inst', 'hint-tc-inst', res.error);
+          if (res.field === 'password') setFieldState('tc-pass', 'hint-tc-pass', res.error);
+          if (res.field === 'password2') setFieldState('tc-pass2', 'hint-tc-pass2', res.error);
           errBox.textContent = res.error;
           errBox.style.display = 'block';
           return;
         }
-        if (btn) btn.disabled = true;
-        okBox.textContent = res.user.verificationStatus === 'Verified'
-          ? window.GrafikaI18n.t('auth_success_teacher_v')
-          : window.GrafikaI18n.t('auth_success_teacher_p');
+        okBox.textContent = 'Аккаунт преподавателя создан! Теперь войдите в созданный аккаунт.';
         okBox.style.display = 'block';
+        showToast('Регистрация выполнена! Войдите в аккаунт.');
         setTimeout(() => {
-          if (btn) btn.disabled = false;
-          enterPlatformWithUser(res.user);
-        }, 650);
+          if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+          tcPhoneCtrl.reset();
+          showAuthPanel('auth-panel-login');
+          const loginOk = document.getElementById('ok-login');
+          if (loginOk) {
+            loginOk.textContent = 'Аккаунт преподавателя создан! Введите ФИО и пароль для входа.';
+            loginOk.style.display = 'block';
+          }
+        }, 550);
       });
     }
 
-    // Login Form Submit
+    // Login Form Submit (ФИО + Пароль, with phone disambiguation if duplicate ФИО)
     const loginForm = document.getElementById('form-login');
     if (loginForm) {
-      loginForm.addEventListener('submit', (e) => {
+      loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const errBox = document.getElementById('err-login');
+        const okBox = document.getElementById('ok-login');
+        const btn = document.getElementById('btn-submit-login');
+        const phoneWrap = document.getElementById('lg-phone-wrap');
+        const phoneInp = document.getElementById('lg-phone');
         errBox.style.display = 'none';
-        const res = window.GrafikaAuth.login(
-          document.getElementById('lg-email').value,
-          document.getElementById('lg-pass').value
+        if (okBox) okBox.style.display = 'none';
+        clearFormFieldStates(loginForm);
+
+        const fullNameVal = document.getElementById('lg-fullname').value.trim();
+        const passVal = document.getElementById('lg-pass').value;
+        const phoneVisible = phoneWrap && phoneWrap.style.display !== 'none';
+        const phoneVal = phoneVisible && phoneInp ? phoneInp.value.trim() : '';
+
+        let hasErr = false;
+        if (!fullNameVal) {
+          setFieldState('lg-fullname', 'hint-lg-fullname', 'Введите ФИО');
+          hasErr = true;
+        }
+        if (!passVal) {
+          setFieldState('lg-pass', 'hint-lg-pass', 'Введите пароль');
+          hasErr = true;
+        }
+        if (phoneVisible && validatePhoneVal(phoneVal)) {
+          setFieldState('lg-phone', 'hint-lg-phone', validatePhoneVal(phoneVal));
+          hasErr = true;
+        }
+        if (hasErr) {
+          errBox.textContent = 'Заполните обязательные поля для входа.';
+          errBox.style.display = 'block';
+          return;
+        }
+
+        const rememberEl = document.getElementById('lg-remember');
+        if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+        const res = await window.GrafikaAuth.loginAsync(
+          fullNameVal,
+          passVal,
+          rememberEl ? rememberEl.checked : true,
+          phoneVal
         );
         if (!res.ok) {
+          if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+          if (res.requirePhone && phoneWrap) {
+            phoneWrap.style.display = 'block';
+            if (phoneInp) phoneInp.focus();
+          }
           errBox.textContent = res.error;
           errBox.style.display = 'block';
           return;
         }
-        showToast(`Добро пожаловать, ${res.user.firstName}!`);
-        enterPlatformWithUser(res.user);
+        const displayName = res.user.fullName || `${res.user.firstName || ''} ${res.user.lastName || ''}`.trim();
+        if (okBox) {
+          okBox.textContent = `Вход выполнен (${res.user.role === 'teacher' ? 'Преподаватель' : 'Студент'})! Открываем кабинет...`;
+          okBox.style.display = 'block';
+        }
+        if (btn) {
+          btn.classList.remove('is-loading');
+          btn.classList.add('is-success');
+        }
+        showToast(`Добро пожаловать, ${displayName}!`);
+        setTimeout(() => {
+          if (btn) { btn.disabled = false; btn.classList.remove('is-loading', 'is-success'); }
+          enterPlatformWithUser(res.user);
+        }, 380);
       });
     }
 
-    // Logout Button (Clean sign-out; no post-login role switching!)
+    // Strict URL Hash / Query Guard & Direct Student Link Server Protection
+    function enforceRoleUrlGuard() {
+      const { target, directStudentId } = parseRequestedRoute();
+      const verified = window.GrafikaAuth && window.GrafikaAuth.isServerVerified();
+      const u = verified ? window.GrafikaAuth.getCurrentUser() : null;
+      if (!u) {
+        if (isGuestMode) {
+          if (target && !GUEST_PUBLIC_VIEWS.has(target)) {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search + '#home');
+            openGuestAuthModal();
+          } else if (target && GUEST_PUBLIC_VIEWS.has(target)) {
+            switchView(target);
+          }
+          return;
+        }
+        if (target || directStudentId) {
+          pendingAuthRedirect = { target, directStudentId };
+          window.history.replaceState(null, '', window.location.pathname + window.location.search + '#auth');
+        }
+        lockProtectedViews('auth-panel-login');
+        return;
+      }
+      if (target === 'teacher' && u.role !== 'teacher') {
+        window.history.replaceState(null, '', '#home');
+        showToast('Доступ запрещён: студент не может перейти в кабинет преподавателя через URL.');
+        switchView('home');
+        return;
+      }
+      if (u.role === 'teacher') {
+        if (directStudentId && window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.openStudentByDirectUrl) {
+          switchView('teacher');
+          window.GrafikaTeacherPortal.openStudentByDirectUrl(directStudentId);
+          return;
+        }
+        if (target && TEACHER_SUB_TABS.has(target) && window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.setTab) {
+          window.GrafikaTeacherPortal.setTab(target);
+          switchView('teacher');
+          return;
+        }
+        const TEACHER_SHARED_EDU = new Set(['projection', 'builder', 'figures', 'textbook', 'drafting', 'album']);
+        if (target && TEACHER_SHARED_EDU.has(target)) {
+          switchView(target);
+          return;
+        }
+        if (target && target !== 'teacher' && STUDENT_PROTECTED_VIEWS.has(target)) {
+          window.history.replaceState(null, '', '#teacher');
+          switchView('teacher');
+        }
+      } else if (target && STUDENT_PROTECTED_VIEWS.has(target)) {
+        switchView(target);
+      }
+    }
+    window.addEventListener('hashchange', enforceRoleUrlGuard);
+    window.addEventListener('storage', () => {
+      const hasToken = window.GrafikaApi && window.GrafikaApi.getToken();
+      const u = window.GrafikaAuth.getCurrentUser();
+      if (!hasToken || !u) {
+        window.GrafikaAuth.logout();
+        lockProtectedViews('auth-panel-login');
+      }
+    });
+
+    // Logout Button (In Guest Mode: opens Login; when authenticated: invalidates server session & locks all protected pages)
     const logoutBtn = document.getElementById('btn-logout-topbar');
     if (logoutBtn) {
       logoutBtn.addEventListener('click', () => {
+        if (isGuestMode) {
+          exitGuestMode('auth-panel-login');
+          return;
+        }
+        pendingAuthRedirect = null;
         window.GrafikaAuth.logout();
-        showAuthPanel('auth-panel-roles');
-        gateway.classList.remove('hidden');
+        lockProtectedViews('auth-panel-login');
+        window.history.replaceState(null, '', window.location.pathname + '#auth');
         showToast('Вы вышли из аккаунта');
       });
     }
 
-    // About & Help buttons on welcome page
+    // About & Help buttons on minimalist auth page (clean dedicated info modal)
     const aboutBtn = document.getElementById('auth-about-btn');
     const helpBtn = document.getElementById('auth-help-btn');
-    const modal = document.getElementById('profile-modal');
-    const mKicker = document.getElementById('modal-kicker');
-    const mTitle = document.getElementById('modal-title');
-    const mDesc = document.getElementById('modal-desc');
+    const infoModal = document.getElementById('auth-info-modal');
+    const infoKicker = document.getElementById('auth-info-kicker');
+    const infoTitle = document.getElementById('auth-info-title');
+    const infoBody = document.getElementById('auth-info-body');
+    const infoClose = document.getElementById('auth-info-close');
+    const infoOk = document.getElementById('auth-info-ok');
 
-    if (aboutBtn && modal) {
+    function openAuthInfoModal(kicker, title, htmlBody) {
+      if (!infoModal) return;
+      if (infoKicker) infoKicker.textContent = kicker;
+      if (infoTitle) infoTitle.textContent = title;
+      if (infoBody) infoBody.innerHTML = htmlBody;
+      infoModal.style.display = 'flex';
+    }
+    function closeAuthInfoModal() {
+      if (infoModal) infoModal.style.display = 'none';
+    }
+
+    if (aboutBtn && infoModal) {
       aboutBtn.addEventListener('click', () => {
-        if (mKicker) mKicker.textContent = 'О ПРОЕКТЕ // ГРАФИКА LAB';
-        if (mTitle) mTitle.textContent = 'Интерактивная образовательная 3D-платформа';
-        if (mDesc) {
-          mDesc.textContent = '«Графика LAB» объединяет наглядный 3D-тренажёр ортогональных проекций по ГОСТ 2.305-2008, каталог 11 фигур, пошаговый конструктор Guided Build, альбом чертежей, уроки с оценками, систему Graphica Points и кабинет преподавателя.';
-        }
-        modal.style.display = 'flex';
+        openAuthInfoModal(
+          'О ПРОЕКТЕ // GRAFIX LAB',
+          'GRAFIX LAB — 3D-платформа инженерной графики',
+          '<p class="modal-desc"><strong>GRAFIX LAB</strong> — современная интерактивная 3D-платформа инженерной графики, ортогональных проекций и пространственного моделирования.</p>' +
+          '<ul class="auth-info-list">' +
+          '<li><strong>Электронный учебник и практика:</strong> теоретические главы по ГОСТ 2.305-2008 и 36 практических заданий с проверкой.</li>' +
+          '<li><strong>3D-лаборатория проекций и конструктор:</strong> интерактивные ортогональные проекции и пошаговое 3D-моделирование.</li>' +
+          '<li><strong>Альбом чертежей и кабинет преподавателя:</strong> объёмный 3D-альбом, электронный журнал, аналитика и управление группами.</li>' +
+          '</ul>'
+        );
       });
     }
-    if (helpBtn && modal) {
+    if (helpBtn && infoModal) {
       helpBtn.addEventListener('click', () => {
-        if (mKicker) mKicker.textContent = 'СПРАВКА И ПОМОЩЬ';
-        if (mTitle) mTitle.textContent = 'Как начать работу в лаборатории';
-        if (mDesc) {
-          mDesc.textContent = 'Выберите вашу роль («Я студент» или «Я преподаватель») и заполните форму регистрации. Роль закрепляется за аккаунтом постоянно. Для быстрого ознакомления вы также можете воспользоваться кнопками демо-входа.';
-        }
-        modal.style.display = 'flex';
+        openAuthInfoModal(
+          'ПОМОЩЬ // ВХОД И РЕГИСТРАЦИЯ',
+          'Как войти или создать аккаунт',
+          '<ul class="auth-info-list">' +
+          '<li><strong>Вход:</strong> нажмите «Вход» в верхней панели и введите ваши ФИО и пароль. Роль определится автоматически.</li>' +
+          '<li><strong>Регистрация:</strong> выберите роль «Я студент» или «Я преподаватель», заполните 5 обязательных полей и задайте пароль от 8 символов.</li>' +
+          '<li><strong>Восстановление доступа:</strong> на форме входа нажмите «Забыли пароль?», чтобы обновить пароль по номеру телефона.</li>' +
+          '</ul>'
+        );
       });
     }
+    if (infoClose) infoClose.addEventListener('click', closeAuthInfoModal);
+    if (infoOk) infoOk.addEventListener('click', closeAuthInfoModal);
+    if (infoModal) {
+      infoModal.addEventListener('click', (e) => {
+        if (e.target === infoModal) closeAuthInfoModal();
+      });
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && infoModal && infoModal.style.display === 'flex') {
+        closeAuthInfoModal();
+      }
+    });
   }
 
   // ==========================================================================
@@ -529,12 +1395,32 @@
   // 2. NAVIGATION BETWEEN VIEWS
   // ==========================================================================
   function switchView(viewName) {
-    // Role guard: prevent students from accessing teacher view
-    if (viewName === 'teacher' && window.GrafikaAuth) {
-      const u = window.GrafikaAuth.getCurrentUser();
-      if (!u || u.role !== 'teacher') {
-        showToast('Доступ к Teacher Dashboard открыт только для преподавателей.');
+    // Guest Mode routing: allow open public views, show auth prompt modal for restricted pages
+    if (!window.GrafikaAuth || !window.GrafikaAuth.isServerVerified()) {
+      if (window.GrafikaIsGuest && window.GrafikaIsGuest()) {
+        if (window.GrafikaIsGuestPublicView && window.GrafikaIsGuestPublicView(viewName)) {
+          // Permitted public view in Guest Mode — proceed without user account
+        } else {
+          if (window.GrafikaOpenGuestAuthModal) window.GrafikaOpenGuestAuthModal();
+          return;
+        }
+      } else {
+        if (window.GrafikaRequireAuth) window.GrafikaRequireAuth(viewName);
         return;
+      }
+    } else {
+      // Strict RBAC Role Guard for authenticated users
+      const u = window.GrafikaAuth.getCurrentUser();
+      if (!u) {
+        if (window.GrafikaRequireAuth) window.GrafikaRequireAuth(viewName);
+        return;
+      }
+      const TEACHER_SHARED_VIEWS = new Set(['teacher', 'projection', 'builder', 'figures', 'textbook', 'drafting', 'album']);
+      if (viewName === 'teacher' && u.role !== 'teacher') {
+        showToast('Доступ к кабинету преподавателя открыт только для преподавателей.');
+        viewName = 'home';
+      } else if (u.role === 'teacher' && !TEACHER_SHARED_VIEWS.has(viewName)) {
+        viewName = 'teacher';
       }
     }
 
@@ -548,10 +1434,15 @@
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.nav === viewName);
     });
+    document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mobNav === viewName);
+    });
 
     // Trigger immediate redraw for the activated view
     if (viewName === 'projection') {
       renderProjectionLabAll();
+    } else if (viewName === 'drafting' && window.GrafikaDrafting) {
+      window.GrafikaDrafting.init();
     } else if (viewName === 'album' && window.GrafikaAlbumAndTheme) {
       window.GrafikaAlbumAndTheme.renderAlbumView();
     } else if (viewName === 'builder') {
@@ -562,6 +1453,11 @@
       renderCurrentChallenge();
     } else if (viewName === 'progress') {
       renderProgressPage();
+    } else if (viewName === 'textbook' && window.GrafikaTextbook) {
+      window.GrafikaTextbook.renderTextbook();
+    } else if (viewName === 'practice') {
+      if (window.GrafikaPractice) window.GrafikaPractice.renderPracticeHub();
+      if (window.GrafikaEdu) window.GrafikaEdu.renderPracticeHub();
     } else if (viewName === 'figures' && window.GrafikaEdu) {
       window.GrafikaEdu.renderFiguresCatalog();
     } else if (viewName === 'guided' && window.GrafikaEdu) {
@@ -575,6 +1471,9 @@
     } else if (viewName === 'teacher' && window.GrafikaEdu) {
       window.GrafikaEdu.renderTeacherDashboard();
     }
+    if (window.GrafikaI18n && window.GrafikaI18n.applyDOMLocalization) {
+      window.GrafikaI18n.applyDOMLocalization();
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   window.GrafikaSwitchView = switchView;
@@ -583,8 +1482,113 @@
     document.querySelectorAll('[data-nav]').forEach(el => {
       el.addEventListener('click', (e) => {
         e.preventDefault();
-        switchView(el.dataset.nav);
+        const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        if (curUser && curUser.role === 'teacher' && (el.dataset.nav === 'home' || el.dataset.nav === 'account')) {
+          switchView('teacher');
+          if (window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.setTab) {
+            window.GrafikaTeacherPortal.setTab('account');
+          }
+        } else {
+          switchView(el.dataset.nav);
+        }
+        const navMenu = document.getElementById('main-nav-menu');
+        const teacherNavMenu = document.getElementById('teacher-nav-menu');
+        const toggleBtn = document.getElementById('mobile-nav-toggle');
+        if (navMenu) navMenu.classList.remove('mobile-open');
+        if (teacherNavMenu) teacherNavMenu.classList.remove('mobile-open');
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
       });
+    });
+
+    // Teacher Topbar Tabs
+    document.querySelectorAll('[data-teacher-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchView('teacher');
+        if (window.GrafikaTeacherPortal) {
+          window.GrafikaTeacherPortal.setTab(btn.dataset.teacherTab);
+        }
+      });
+    });
+
+    // Student Join Group by Invite Code form inside Cabinet (server-enforced lock)
+    const cabJoinForm = document.getElementById('cab-join-group-form');
+    if (cabJoinForm) {
+      cabJoinForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('cab-join-code-input');
+        const res = window.GrafikaAuth.joinGroupByCodeAsync
+          ? await window.GrafikaAuth.joinGroupByCodeAsync(inp ? inp.value : '')
+          : window.GrafikaAuth.joinGroupByCode(inp ? inp.value : '');
+        if (!res.ok) {
+          showToast(res.error);
+          return;
+        }
+        if (inp) inp.value = '';
+        showToast(`Вы успешно присоединились к группе «${res.group.name}»!`);
+        if (window.GrafikaEdu) window.GrafikaEdu.syncAllAccountUI();
+      });
+    }
+
+    // Mobile & compact responsive menu toggle (clean state management for Student & Teacher nav)
+    const mobileToggle = document.getElementById('mobile-nav-toggle');
+    const navMenu = document.getElementById('main-nav-menu');
+    const teacherNavMenu = document.getElementById('teacher-nav-menu');
+    let isMobileNavOpen = false;
+
+    function getActiveRoleNav() {
+      const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+      return (curUser && curUser.role === 'teacher' && teacherNavMenu) ? teacherNavMenu : navMenu;
+    }
+
+    function setMobileNavOpen(open) {
+      isMobileNavOpen = Boolean(open);
+      if (navMenu) navMenu.classList.remove('mobile-open');
+      if (teacherNavMenu) teacherNavMenu.classList.remove('mobile-open');
+      const activeNav = getActiveRoleNav();
+      if (isMobileNavOpen && activeNav) {
+        activeNav.classList.add('mobile-open');
+      }
+      if (mobileToggle) {
+        mobileToggle.setAttribute('aria-expanded', isMobileNavOpen ? 'true' : 'false');
+        mobileToggle.textContent = isMobileNavOpen ? '✕' : '☰';
+        mobileToggle.setAttribute('aria-label', isMobileNavOpen ? 'Закрыть меню навигации' : 'Открыть меню навигации');
+      }
+    }
+
+    if (mobileToggle) {
+      mobileToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMobileNavOpen(!isMobileNavOpen);
+      });
+    }
+    if (teacherNavMenu) {
+      teacherNavMenu.addEventListener('click', (e) => e.stopPropagation());
+      teacherNavMenu.querySelectorAll('[data-teacher-tab]').forEach(btn => {
+        btn.addEventListener('click', () => setMobileNavOpen(false));
+      });
+    }
+    if (navMenu) {
+      navMenu.addEventListener('click', (e) => e.stopPropagation());
+      navMenu.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => setMobileNavOpen(false));
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (!isMobileNavOpen) return;
+      const activeNav = getActiveRoleNav();
+      if (mobileToggle && mobileToggle.contains(e.target)) return;
+      if (activeNav && activeNav.contains(e.target)) return;
+      setMobileNavOpen(false);
+    });
+    window.addEventListener('resize', () => {
+      if (isMobileNavOpen && window.innerWidth > 1180) {
+        setMobileNavOpen(false);
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isMobileNavOpen) {
+        setMobileNavOpen(false);
+      }
     });
 
     document.querySelectorAll('[data-go]').forEach(el => {
@@ -931,21 +1935,30 @@
   }
 
   // ==========================================================================
-  // 5. PROJECTION LAB — ORTHOGRAPHIC PROJECTION TRAINER (MODULE 02)
+  // 5. PROJECTION LAB — 32 REALISTIC 3D MODELS & LINKED GOST TECHNICAL DRAWINGS
   // ==========================================================================
   const projState = {
-    modelIdx: 0,
+    modelId: 'arch_house2',
+    category: 'all',
+    search: '',
     mesh: null,
+    parts: [],
+    hiddenParts: new Set(),
+    selectedPartId: null,
+    explodeFactor: 0,
+    scaleX: 1.0,
+    scaleY: 1.0,
+    scaleZ: 1.0,
     yaw: -0.68,
-    pitch: 0.50,
-    targetYaw: -0.68,
-    targetPitch: 0.50,
-    scale: 1.75,
+    pitch: 0.46,
+    scale: 1.95,
+    drawingZoom: 1.0,
     mode: '3d', // '3d' | 'ortho' | 'wireframe' | 'hidden'
     showAxes: true,
     showHidden: true,
     showHelpers: true,
     showDims: true,
+    showSection: false,
     showPlanes: false,
     isDragging: false,
     lastX: 0,
@@ -954,20 +1967,189 @@
     orthoDrawProgress: 1
   };
 
-  function initProjectionLab() {
+  function renderProjModelList() {
+    const Studio = window.GrafikaModelsStudio;
     const listEl = document.getElementById('proj-model-list');
-    if (listEl) {
-      listEl.innerHTML = Models.PROJECTION_MODELS.map((m, idx) => `
-        <button class="model-item-btn ${idx === 0 ? 'active' : ''}" data-model-idx="${idx}">
-          <span>${m.name}</span>
-          <span class="model-code">${m.difficulty}</span>
-        </button>
-      `).join('');
+    const tabsEl = document.getElementById('proj-cat-tabs');
+    if (!Studio || !listEl) return;
 
-      listEl.querySelectorAll('.model-item-btn').forEach(btn => {
+    if (tabsEl && !tabsEl.dataset.bound) {
+      tabsEl.innerHTML = Studio.STUDIO_CATEGORIES.map(c => {
+        const cnt = c.id === 'all' ? Studio.STUDIO_MODELS.length : Studio.STUDIO_MODELS.filter(m => m.cat === c.id).length;
+        return `<button type="button" class="b-cat-tab ${c.id === projState.category ? 'active' : ''}" data-proj-cat="${c.id}">${c.label} <span>${cnt}</span></button>`;
+      }).join('');
+      tabsEl.querySelectorAll('[data-proj-cat]').forEach(btn => {
         btn.addEventListener('click', () => {
-          selectProjectionModel(parseInt(btn.dataset.modelIdx, 10));
+          projState.category = btn.dataset.projCat;
+          tabsEl.querySelectorAll('[data-proj-cat]').forEach(b => b.classList.toggle('active', b.dataset.projCat === projState.category));
+          renderProjModelList();
         });
+      });
+      tabsEl.dataset.bound = '1';
+    }
+
+    const q = (projState.search || '').trim().toLowerCase();
+    const list = Studio.STUDIO_MODELS.filter(m => {
+      if (projState.category !== 'all' && m.cat !== projState.category) return false;
+      if (!q) return true;
+      return m.name.toLowerCase().includes(q) || m.note.toLowerCase().includes(q) || m.code.toLowerCase().includes(q);
+    });
+
+    if (!list.length) {
+      listEl.innerHTML = `<div class="b-empty-msg">Ничего не найдено</div>`;
+      return;
+    }
+
+    listEl.innerHTML = list.map(m => `
+      <button type="button" class="model-item-btn ${m.id === projState.modelId ? 'active' : ''}" data-model-id="${m.id}">
+        <span>${m.name}</span>
+        <span class="model-code">${m.difficulty}</span>
+      </button>
+    `).join('');
+
+    listEl.querySelectorAll('[data-model-id]').forEach(btn => {
+      btn.addEventListener('click', () => selectProjectionModel(btn.dataset.modelId));
+    });
+  }
+
+  function renderProjPartsList() {
+    const el = document.getElementById('proj-parts-list');
+    if (!el) return;
+    if (!projState.parts.length) {
+      el.innerHTML = `<div class="b-empty-msg">Нет отдельных частей</div>`;
+      return;
+    }
+    el.innerHTML = projState.parts.map(p => {
+      const isHidden = projState.hiddenParts.has(p.partId);
+      const isSel = projState.selectedPartId === p.partId;
+      return `
+        <div class="proj-part-row ${isSel ? 'selected' : ''} ${isHidden ? 'is-hidden' : ''}" data-part-select="${p.partId}">
+          <input type="checkbox" class="proj-part-vis" data-part-vis="${p.partId}" ${!isHidden ? 'checked' : ''} title="Показать / скрыть деталь" />
+          <span class="b-ol-swatch" style="background:${p.color}"></span>
+          <span class="b-ol-name">${p.name}</span>
+        </div>
+      `;
+    }).join('');
+
+    el.querySelectorAll('[data-part-select]').forEach(row => {
+      row.addEventListener('click', (e) => {
+        if (e.target.classList.contains('proj-part-vis')) return;
+        const pid = row.dataset.partSelect;
+        projState.selectedPartId = projState.selectedPartId === pid ? null : pid;
+        renderProjPartsList();
+        renderProjectionLabAll();
+      });
+    });
+
+    el.querySelectorAll('[data-part-vis]').forEach(chk => {
+      chk.addEventListener('change', () => {
+        const pid = chk.dataset.partVis;
+        if (chk.checked) projState.hiddenParts.delete(pid);
+        else projState.hiddenParts.add(pid);
+        rebuildActiveProjMesh();
+      });
+    });
+  }
+
+  function renderReadyProjectsGrid() {
+    const Studio = window.GrafikaModelsStudio;
+    const grid = document.getElementById('proj-ready-projects-grid');
+    if (!Studio || !grid) return;
+
+    grid.innerHTML = Studio.READY_PROJECTS.map(pr => {
+      const built = Studio.buildModel(pr.modelId);
+      const partTags = built.parts.slice(0, 6).map(p => `<span>${p.name}</span>`).join('');
+      const stepsHtml = pr.steps.map(st => `<li>${st}</li>`).join('');
+      return `
+        <article class="proj-ready-card">
+          <div class="proj-ready-top">
+            <span class="proj-ready-cat">${pr.category}</span>
+            <span class="proj-ready-diff">${pr.difficulty}</span>
+          </div>
+          <h4>${pr.title}</h4>
+          <p class="proj-ready-desc">${pr.desc}</p>
+          <div class="proj-ready-parts-tags">${partTags}</div>
+          <ol class="proj-ready-steps">${stepsHtml}</ol>
+          <div class="proj-ready-actions">
+            <button type="button" class="btn-primary small" data-open-project="${pr.modelId}">Открыть 3D + Чертёж</button>
+            <button type="button" class="btn-secondary small" data-edit-project="${pr.modelId}">✎ В 3D-конструктор</button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-open-project]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectProjectionModel(btn.dataset.openProject);
+        const topEl = document.getElementById('view-projection');
+        if (topEl) topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    grid.querySelectorAll('[data-edit-project]').forEach(btn => {
+      btn.addEventListener('click', () => openStudioModelInBuilder(btn.dataset.editProject));
+    });
+  }
+
+  function openStudioModelInBuilder(modelId) {
+    const Studio = window.GrafikaModelsStudio;
+    if (!Studio || !window.GrafikaBuilder3D) return;
+    const def = Studio.MODEL_MAP[modelId] || Studio.STUDIO_MODELS[0];
+    const items = Studio.toBuilderItems(def.id, {
+      scaleX: projState.scaleX,
+      scaleY: projState.scaleY,
+      scaleZ: projState.scaleZ,
+      hiddenParts: projState.hiddenParts
+    });
+    switchView('builder');
+    window.GrafikaBuilder3D.loadExternalAssembly(items, def.name);
+  }
+
+  function rebuildActiveProjMesh() {
+    const Studio = window.GrafikaModelsStudio;
+    if (!Studio) return;
+    const built = Studio.buildModel(projState.modelId, {
+      scaleX: projState.scaleX,
+      scaleY: projState.scaleY,
+      scaleZ: projState.scaleZ,
+      hiddenParts: projState.hiddenParts
+    });
+    projState.mesh = built.mesh;
+    projState.parts = built.parts;
+    const def = built.def;
+
+    // Update specification & live dimensions
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const v of projState.mesh.vertices) {
+      minX = Math.min(minX, v[0]); maxX = Math.max(maxX, v[0]);
+      minY = Math.min(minY, v[1]); maxY = Math.max(maxY, v[1]);
+      minZ = Math.min(minZ, v[2]); maxZ = Math.max(maxZ, v[2]);
+    }
+    const dx = isFinite(minX) ? Math.round(maxX - minX) : 0;
+    const dy = isFinite(minY) ? Math.round(maxY - minY) : 0;
+    const dz = isFinite(minZ) ? Math.round(maxZ - minZ) : 0;
+
+    const setT = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+    setT('spec-code', def.code);
+    setT('spec-dims', `${dx} × ${dy} × ${dz} мм`);
+    setT('spec-topo', `${projState.parts.length} част. / ${projState.mesh.faces.length} гран.`);
+    setT('spec-diff', def.difficulty);
+    setT('spec-note', def.note);
+    setT('proj-active-title', `3D-МОДЕЛЬ // ${def.name.toUpperCase()}`);
+
+    renderProjPartsList();
+    renderProjectionLabAll();
+  }
+
+  function initProjectionLab() {
+    renderProjModelList();
+    renderReadyProjectsGrid();
+
+    const searchInp = document.getElementById('proj-model-search');
+    if (searchInp) {
+      searchInp.addEventListener('input', () => {
+        projState.search = searchInp.value;
+        renderProjModelList();
       });
     }
 
@@ -978,9 +2160,7 @@
         btn.classList.add('active');
         const m = btn.dataset.projMode;
         projState.mode = m;
-
         if (m === 'ortho') {
-          // Snap to true isometric orthographic angle (yaw -45 deg, pitch 35.26 deg)
           projState.yaw = -Math.PI / 4;
           projState.pitch = 0.61548;
         } else if (m === 'hidden') {
@@ -1005,49 +2185,143 @@
     bindToggle('proj-toggle-hidden', 'showHidden');
     bindToggle('proj-toggle-helpers', 'showHelpers');
     bindToggle('proj-toggle-dims', 'showDims');
+    bindToggle('proj-toggle-section', 'showSection');
     bindToggle('proj-toggle-planes', 'showPlanes');
 
-    // Camera presets
+    // Explode & live X/Y/Z scale sliders
+    const bindSlider = (id, lblId, onVal) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const v = parseInt(el.value, 10) || 0;
+        const lbl = document.getElementById(lblId);
+        if (lbl) lbl.textContent = `${v}%`;
+        onVal(v);
+      });
+    };
+    bindSlider('proj-explode-slider', 'proj-explode-val', v => { projState.explodeFactor = (v / 100) * 32; renderProjectionLabAll(); });
+    bindSlider('proj-scale-x', 'proj-scale-x-val', v => { projState.scaleX = v / 100; rebuildActiveProjMesh(); });
+    bindSlider('proj-scale-y', 'proj-scale-y-val', v => { projState.scaleY = v / 100; rebuildActiveProjMesh(); });
+    bindSlider('proj-scale-z', 'proj-scale-z-val', v => { projState.scaleZ = v / 100; rebuildActiveProjMesh(); });
+
+    const showAllBtn = document.getElementById('proj-show-all-parts');
+    if (showAllBtn) {
+      showAllBtn.addEventListener('click', () => {
+        projState.hiddenParts.clear();
+        projState.selectedPartId = null;
+        rebuildActiveProjMesh();
+      });
+    }
+
+    const resetModelBtn = document.getElementById('proj-reset-model-btn');
+    if (resetModelBtn) {
+      resetModelBtn.addEventListener('click', () => {
+        projState.explodeFactor = 0;
+        projState.scaleX = 1; projState.scaleY = 1; projState.scaleZ = 1;
+        projState.hiddenParts.clear();
+        projState.selectedPartId = null;
+        [['proj-explode-slider', 'proj-explode-val', 0], ['proj-scale-x', 'proj-scale-x-val', 100], ['proj-scale-y', 'proj-scale-y-val', 100], ['proj-scale-z', 'proj-scale-z-val', 100]].forEach(([s, l, val]) => {
+          const se = document.getElementById(s), le = document.getElementById(l);
+          if (se) se.value = val;
+          if (le) le.textContent = `${val}%`;
+        });
+        rebuildActiveProjMesh();
+        showToast('Модель собрана и возвращена в исходное состояние');
+      });
+    }
+
+    const openBuilderBtn = document.getElementById('proj-open-in-builder');
+    if (openBuilderBtn) {
+      openBuilderBtn.addEventListener('click', () => openStudioModelInBuilder(projState.modelId));
+    }
+
+    // Drawing Zoom controls
+    const updateDrawZoom = (nextZoom) => {
+      projState.drawingZoom = Math.max(0.6, Math.min(2.4, Math.round(nextZoom * 100) / 100));
+      const lbl = document.getElementById('proj-draw-zoom-val');
+      if (lbl) lbl.textContent = `${Math.round(projState.drawingZoom * 100)}%`;
+      renderProjectionLabAll();
+    };
+    const dzIn = document.getElementById('proj-draw-zoom-in');
+    const dzOut = document.getElementById('proj-draw-zoom-out');
+    const dzRes = document.getElementById('proj-draw-zoom-reset');
+    if (dzIn) dzIn.addEventListener('click', () => updateDrawZoom(projState.drawingZoom + 0.2));
+    if (dzOut) dzOut.addEventListener('click', () => updateDrawZoom(projState.drawingZoom - 0.2));
+    if (dzRes) dzRes.addEventListener('click', () => updateDrawZoom(1.0));
+
+    // Smooth 3D camera transition helper
+    let projCamAnimId = null;
+    function animateProjCamera(targetYaw, targetPitch, targetScale) {
+      if (projCamAnimId) cancelAnimationFrame(projCamAnimId);
+      const startYaw = projState.yaw;
+      const startPitch = projState.pitch;
+      const startScale = projState.scale;
+      const endScale = typeof targetScale === 'number' ? targetScale : startScale;
+      const t0 = performance.now();
+      const dur = 360;
+      function frame(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        const ease = 1 - Math.pow(1 - p, 3);
+        projState.yaw = startYaw + (targetYaw - startYaw) * ease;
+        projState.pitch = startPitch + (targetPitch - startPitch) * ease;
+        projState.scale = startScale + (endScale - startScale) * ease;
+        renderProjectionLabAll();
+        if (p < 1) projCamAnimId = requestAnimationFrame(frame);
+      }
+      projCamAnimId = requestAnimationFrame(frame);
+    }
+
+    // Camera presets (all 6 standard views + Isometry)
     document.querySelectorAll('[data-cam]').forEach(btn => {
       btn.addEventListener('click', () => {
         const preset = btn.dataset.cam;
-        if (preset === 'iso') {
-          projState.yaw = -0.68;
-          projState.pitch = 0.50;
-        } else if (preset === 'front') {
-          projState.yaw = 0;
-          projState.pitch = 0;
-        } else if (preset === 'top') {
-          projState.yaw = 0;
-          projState.pitch = Math.PI / 2;
-        } else if (preset === 'left') {
-          projState.yaw = -Math.PI / 2;
-          projState.pitch = 0;
-        }
-        renderProjectionLabAll();
+        if (preset === 'iso') animateProjCamera(-0.68, 0.46);
+        else if (preset === 'front') animateProjCamera(0, 0);
+        else if (preset === 'back') animateProjCamera(Math.PI, 0);
+        else if (preset === 'top') animateProjCamera(0, Math.PI / 2);
+        else if (preset === 'bottom') animateProjCamera(0, -Math.PI / 2);
+        else if (preset === 'left') animateProjCamera(-Math.PI / 2, 0);
       });
     });
 
-    // Zoom & reset buttons
+    // Mobile Obsidian CAD Pro Bottom 5-Tab Bar
+    document.querySelectorAll('[data-mob-nav]').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.mobNav));
+    });
+
+    // Role-aware "← Назад в аккаунт" button in 3D Models, 3D Constructor, Figures & Textbook
+    document.querySelectorAll('[data-back-to-account]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isAuth = window.GrafikaAuth && window.GrafikaAuth.isServerVerified && window.GrafikaAuth.isServerVerified();
+        const user = isAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        if (user && user.role === 'teacher') {
+          switchView('teacher');
+          const tchAccTab = document.querySelector('#teacher-nav-menu [data-teacher-tab="account"]');
+          if (tchAccTab) tchAccTab.click();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (user) {
+          switchView('account');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          switchView('home');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    });
+
+    // 3D Zoom & reset buttons
     const zIn = document.getElementById('proj-zoom-in');
     const zOut = document.getElementById('proj-zoom-out');
     const zRes = document.getElementById('proj-reset-cam');
-    if (zIn) zIn.addEventListener('click', () => { projState.scale = Math.min(3.0, projState.scale * 1.15); renderProjectionLabAll(); });
-    if (zOut) zOut.addEventListener('click', () => { projState.scale = Math.max(0.8, projState.scale * 0.87); renderProjectionLabAll(); });
-    if (zRes) zRes.addEventListener('click', () => {
-      projState.yaw = -0.68;
-      projState.pitch = 0.50;
-      projState.scale = 1.75;
-      renderProjectionLabAll();
-    });
+    if (zIn) zIn.addEventListener('click', () => { projState.scale = Math.min(3.6, projState.scale * 1.15); renderProjectionLabAll(); });
+    if (zOut) zOut.addEventListener('click', () => { projState.scale = Math.max(0.7, projState.scale * 0.87); renderProjectionLabAll(); });
+    if (zRes) zRes.addEventListener('click', () => animateProjCamera(-0.68, 0.46, 1.95));
 
     // SCAN OBJECT button
     const scanBtn = document.getElementById('btn-scan-object');
-    if (scanBtn) {
-      scanBtn.addEventListener('click', triggerObjectLaserScan);
-    }
+    if (scanBtn) scanBtn.addEventListener('click', triggerObjectLaserScan);
 
-    // 3D viewport drag orbit
+    // 3D viewport drag orbit + touch support
     const canvas3d = document.getElementById('proj-3d-canvas');
     if (canvas3d) {
       canvas3d.addEventListener('mousedown', (e) => {
@@ -1065,42 +2339,59 @@
         projState.pitch = Math.max(-1.4, Math.min(1.55, projState.pitch + dy * 0.009));
         renderProjectionLabAll();
       });
-      window.addEventListener('mouseup', () => {
-        projState.isDragging = false;
-      });
+      window.addEventListener('mouseup', () => { projState.isDragging = false; });
       canvas3d.addEventListener('wheel', (e) => {
         e.preventDefault();
-        projState.scale = Math.max(0.85, Math.min(3.1, projState.scale * (e.deltaY > 0 ? 0.92 : 1.08)));
+        projState.scale = Math.max(0.75, Math.min(3.6, projState.scale * (e.deltaY > 0 ? 0.92 : 1.08)));
         renderProjectionLabAll();
       }, { passive: false });
+      canvas3d.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          projState.isDragging = true;
+          projState.lastX = e.touches[0].clientX;
+          projState.lastY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      canvas3d.addEventListener('touchmove', (e) => {
+        if (!projState.isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - projState.lastX;
+        const dy = e.touches[0].clientY - projState.lastY;
+        projState.lastX = e.touches[0].clientX;
+        projState.lastY = e.touches[0].clientY;
+        projState.yaw += dx * 0.009;
+        projState.pitch = Math.max(-1.4, Math.min(1.55, projState.pitch + dy * 0.009));
+        renderProjectionLabAll();
+      }, { passive: true });
+      canvas3d.addEventListener('touchend', () => { projState.isDragging = false; });
     }
 
-    selectProjectionModel(0);
+    selectProjectionModel('arch_house2');
   }
 
-  function selectProjectionModel(idx) {
-    projState.modelIdx = idx;
-    const modelDef = Models.PROJECTION_MODELS[idx];
-    projState.mesh = modelDef.build();
+  function selectProjectionModel(modelId) {
+    const Studio = window.GrafikaModelsStudio;
+    if (!Studio) return;
+    if (typeof modelId === 'number') {
+      const m = Studio.STUDIO_MODELS[modelId] || Studio.STUDIO_MODELS[0];
+      modelId = m.id;
+    }
+    projState.modelId = Studio.MODEL_MAP[modelId] ? modelId : Studio.STUDIO_MODELS[0].id;
+    projState.hiddenParts.clear();
+    projState.selectedPartId = null;
+    projState.explodeFactor = 0;
+    projState.scaleX = 1; projState.scaleY = 1; projState.scaleZ = 1;
 
-    document.querySelectorAll('#proj-model-list .model-item-btn').forEach((btn, i) => {
-      btn.classList.toggle('active', i === idx);
+    [['proj-explode-slider', 'proj-explode-val', 0], ['proj-scale-x', 'proj-scale-x-val', 100], ['proj-scale-y', 'proj-scale-y-val', 100], ['proj-scale-z', 'proj-scale-z-val', 100]].forEach(([s, l, val]) => {
+      const se = document.getElementById(s), le = document.getElementById(l);
+      if (se) se.value = val;
+      if (le) le.textContent = `${val}%`;
     });
 
-    // Update specification table
-    const codeEl = document.getElementById('spec-code');
-    const dimsEl = document.getElementById('spec-dims');
-    const topoEl = document.getElementById('spec-topo');
-    const diffEl = document.getElementById('spec-diff');
-    const noteEl = document.getElementById('spec-note');
+    document.querySelectorAll('#proj-model-list .model-item-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.modelId === projState.modelId);
+    });
 
-    if (codeEl) codeEl.textContent = modelDef.code;
-    if (dimsEl) dimsEl.textContent = modelDef.dims;
-    if (topoEl) topoEl.textContent = `${projState.mesh.vertices.length} / ${projState.mesh.faces.length}`;
-    if (diffEl) diffEl.textContent = modelDef.difficulty;
-    if (noteEl) noteEl.textContent = modelDef.note;
-
-    renderProjectionLabAll();
+    rebuildActiveProjMesh();
   }
 
   function triggerObjectLaserScan() {
@@ -1112,7 +2403,7 @@
     if (axesChk) axesChk.checked = true;
 
     const start = performance.now();
-    const duration = 1500;
+    const duration = 1200;
 
     function step(now) {
       const p = Math.min(1, (now - start) / duration);
@@ -1127,7 +2418,7 @@
         projState.orthoDrawProgress = 1;
         if (banner) banner.classList.remove('active');
         renderProjectionLabAll();
-        addXP(40, 'Лазерное сканирование и построение 3 проекций');
+        addXP(40, 'Построение ортогональных проекций по 3D-модели');
       }
     }
     requestAnimationFrame(step);
@@ -1156,16 +2447,19 @@
         showHiddenEdges: projState.showHidden || projState.mode === 'hidden',
         showDimensions: projState.showDims,
         showPlanes: projState.showPlanes,
+        explodeFactor: projState.explodeFactor,
+        selectedPartId: projState.selectedPartId,
         highlightOutline: projState.scanProgress !== null,
         scanProgress: projState.scanProgress
       });
     }
 
     const orthoOpts = {
-      scale: 1.35,
+      zoom: projState.drawingZoom,
       showHidden: projState.showHidden,
       showAxes: projState.showAxes,
       showDims: projState.showDims,
+      showSection: projState.showSection,
       drawProgress: projState.orthoDrawProgress
     };
 
@@ -1174,7 +2468,7 @@
     if (cTop) Engine.renderOrthoView(cTop.getContext('2d'), projState.mesh, 'top', orthoOpts);
     if (cEpure) {
       Engine.renderMongeEpure(cEpure.getContext('2d'), projState.mesh, {
-        scale: 0.50,
+        zoom: projState.drawingZoom,
         showHelpers: projState.showHelpers,
         showHidden: projState.showHidden
       });
@@ -1218,7 +2512,12 @@
   }
 
   function initIsometricBuilder() {
-    // Load initial preset construction so the scene looks impressive right away
+    window.showToast = showToast;
+    if (window.GrafikaBuilder3D) {
+      window.GrafikaBuilder3D.init();
+      return;
+    }
+    // Fallback if Builder3D unavailable
     loadBuilderPreset('arch', false);
 
     // Add Primitive buttons
@@ -1559,6 +2858,10 @@
   }
 
   function renderBuilderAll() {
+    if (window.GrafikaBuilder3D) {
+      window.GrafikaBuilder3D.renderAll();
+      return;
+    }
     const canvas = document.getElementById('builder-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -1974,29 +3277,290 @@
   }
 
   // ==========================================================================
-  // 8. SPATIAL REASONING CHALLENGES (MODULE 05)
+  // 8. SPATIAL REASONING CHALLENGES & LOCKED TESTING ENGINE (MODULE 05)
   // ==========================================================================
+  const CHAL_TEST_KEY = 'challenges:gost_v1';
   const chalState = {
     idx: 0,
-    streak: 0,
-    score: 0,
-    answered: false,
     yaw: -0.68,
     pitch: 0.50,
     isDragging: false,
     lastX: 0,
     lastY: 0,
-    currentMesh: null
+    currentMesh: null,
+    finished: false,
+    completedAt: '',
+    resultSaved: false,
+    answers: {} // { [chalId]: { selected: number[], checked: boolean, isCorrect: boolean } }
   };
 
-  function initChallengesModule() {
-    const nextBtn = document.getElementById('chal-next-btn');
-    if (nextBtn) {
-      nextBtn.addEventListener('click', () => {
-        chalState.idx = (chalState.idx + 1) % Models.CHALLENGES.length;
-        renderCurrentChallenge();
+  function getChalAnswer(chalId) {
+    if (!chalState.answers[chalId]) {
+      chalState.answers[chalId] = { selected: [], checked: false, isCorrect: false };
+    }
+    return chalState.answers[chalId];
+  }
+
+  function restoreCompletedChallengesIfAny() {
+    if (!window.GrafikaAuth || !window.GrafikaAuth.getCompletedTest) return false;
+    const saved = window.GrafikaAuth.getCompletedTest(CHAL_TEST_KEY);
+    if (!saved || !saved.locked) return false;
+    chalState.finished = true;
+    chalState.resultSaved = true;
+    chalState.completedAt = saved.completedAt || '';
+    chalState.answers = {};
+    Models.CHALLENGES.forEach(c => {
+      const picked = (saved.answers && Array.isArray(saved.answers[c.id])) ? saved.answers[c.id].slice() : [];
+      const expected = (c.correctOptions || [0]).slice().sort((a, b) => a - b);
+      const sortedPicked = picked.slice().sort((a, b) => a - b);
+      const ok = expected.length === sortedPicked.length && expected.every((v, i) => v === sortedPicked[i]);
+      chalState.answers[c.id] = { selected: picked, checked: true, isCorrect: ok };
+    });
+    return true;
+  }
+
+  function updateChallengeHUD() {
+    const total = Models.CHALLENGES.length;
+    let answeredCnt = 0, correctCnt = 0, wrongCnt = 0, score = 0;
+    Models.CHALLENGES.forEach(c => {
+      const a = chalState.answers[c.id];
+      if (a && a.selected && a.selected.length > 0) answeredCnt++;
+      if (chalState.finished && a && a.checked) {
+        if (a.isCorrect) { correctCnt++; score += c.xp; }
+        else wrongCnt++;
+      }
+    });
+    const setEl = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setEl('chal-correct-cnt', chalState.finished ? correctCnt : 0);
+    setEl('chal-wrong-cnt', chalState.finished ? wrongCnt : 0);
+    setEl('chal-score', chalState.finished ? score : 0);
+    setEl('chal-index', `${chalState.idx + 1} / ${total}`);
+
+    const fill = document.getElementById('chal-progress-fill');
+    if (fill) {
+      const pct = chalState.finished ? 100 : Math.round((answeredCnt / total) * 100);
+      fill.style.width = `${Math.max(8, pct)}%`;
+    }
+
+    const finishBtn = document.getElementById('chal-finish-btn');
+    if (finishBtn) {
+      if (chalState.finished) {
+        finishBtn.disabled = true;
+        finishBtn.textContent = 'Тест завершён ✓';
+      } else {
+        const allAnswered = answeredCnt === total;
+        finishBtn.disabled = !allAnswered;
+        finishBtn.textContent = allAnswered ? 'Завершить тест ✓' : `Завершить тест (${answeredCnt} / ${total})`;
+      }
+    }
+
+    const dots = document.getElementById('chal-nav-dots');
+    if (dots) {
+      dots.innerHTML = Models.CHALLENGES.map((c, i) => {
+        const a = chalState.answers[c.id];
+        let cls = i === chalState.idx ? 'is-current' : '';
+        if (chalState.finished && a) {
+          cls += a.isCorrect ? ' is-ok' : ' is-err';
+        } else if (a && a.selected && a.selected.length > 0 && i !== chalState.idx) {
+          cls += ' is-selected-dot';
+        }
+        return `<button type="button" class="chal-dot-btn ${cls.trim()}" data-chal-jump="${i}" title="Вопрос ${i + 1}">${i + 1}</button>`;
+      }).join('');
+      dots.querySelectorAll('[data-chal-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          chalState.idx = parseInt(btn.dataset.chalJump, 10);
+          renderCurrentChallenge();
+        });
       });
     }
+    return { total, answeredCnt, correctCnt, wrongCnt, score };
+  }
+
+  function renderChallengesSummaryCard() {
+    const summary = document.getElementById('chal-summary-card');
+    if (!summary) return;
+    if (!chalState.finished) {
+      summary.style.display = 'none';
+      return;
+    }
+    const { total, correctCnt, wrongCnt, score } = updateChallengeHUD();
+    const pct = Math.round((correctCnt / total) * 100);
+    const topicsToReview = Models.CHALLENGES
+      .filter(c => !(chalState.answers[c.id] && chalState.answers[c.id].isCorrect))
+      .map(c => c.topic);
+
+    summary.style.display = 'block';
+    summary.innerHTML = `
+      <div class="test-locked-banner">
+        <span>✓ Тест завершён и зафиксирован • Изменение ответов заблокировано</span>
+        <span class="mono-muted">${chalState.completedAt || ''}</span>
+      </div>
+      <div class="chal-summary-head">
+        <div>
+          <span class="tech-badge auth-theme-badge">ИТОГОВЫЙ РЕЗУЛЬТАТ</span>
+          <h3 style="margin:8px 0 4px;">Результат: <span class="accent-cyan">${pct}%</span></h3>
+          <p class="mono-muted" style="margin:0;">Правильные ответы подсвечены зелёным ниже. Вы можете просматривать любой вопрос (1–${total}) в режиме чтения.</p>
+        </div>
+        <div class="chal-summary-kpis">
+          <div class="tch-mini-kpi"><strong style="color:#16A34A;">${correctCnt} / ${total}</strong><span>Правильно</span></div>
+          <div class="tch-mini-kpi"><strong style="color:#DC2626;">${wrongCnt}</strong><span>Ошибок</span></div>
+          <div class="tch-mini-kpi"><strong class="accent-cyan">+${score}</strong><span>Баллов</span></div>
+        </div>
+      </div>
+
+      ${topicsToReview.length ? `
+        <div class="chal-review-topics-box">
+          <strong>Темы, которые рекомендуется повторить:</strong>
+          <ul>${topicsToReview.map(t => `<li>${t}</li>`).join('')}</ul>
+        </div>
+      ` : `<div class="chal-review-topics-box is-perfect"><strong>Отличный результат!</strong> Все задания по чтению чертежей ГОСТ выполнены безошибочно.</div>`}
+
+      <div class="chal-summary-breakdown">
+        ${Models.CHALLENGES.map((c, idx) => {
+          const a = chalState.answers[c.id];
+          const ok = a && a.isCorrect;
+          return `
+            <div class="chal-break-row ${ok ? 'is-ok' : 'is-err'}">
+              <div>
+                <strong>#${idx + 1}. ${c.topic}</strong>
+                <div class="mono-muted" style="font-size:12.5px;margin-top:2px;">${c.explanation}</div>
+              </div>
+              <span class="status-chip ${ok ? 'done' : 'warn'}">${ok ? 'Верно' : 'Ошибка'}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function finishChallengesTest() {
+    // Hard logic guard: NEVER allow re-submitting a completed test
+    if (chalState.finished) return;
+
+    const total = Models.CHALLENGES.length;
+    const unanswered = Models.CHALLENGES.filter(c => {
+      const a = chalState.answers[c.id];
+      return !a || !a.selected || a.selected.length === 0;
+    });
+    if (unanswered.length > 0) {
+      showToast(`Ответьте на все вопросы перед завершением теста (осталось: ${unanswered.length}).`);
+      return;
+    }
+
+    let correctCnt = 0, wrongCnt = 0, score = 0;
+    const savedAnswers = {};
+    const savedCorrect = {};
+    Models.CHALLENGES.forEach(c => {
+      const a = getChalAnswer(c.id);
+      const expected = (c.correctOptions || [0]).slice().sort((x, y) => x - y);
+      const picked = (a.selected || []).slice().sort((x, y) => x - y);
+      const ok = expected.length === picked.length && expected.every((v, i) => v === picked[i]);
+      a.checked = true;
+      a.isCorrect = ok;
+      savedAnswers[c.id] = picked;
+      savedCorrect[c.id] = expected;
+      if (ok) { correctCnt++; score += c.xp; }
+      else wrongCnt++;
+    });
+
+    chalState.finished = true;
+    chalState.completedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const pct = Math.round((correctCnt / total) * 100);
+    const maxScore = Models.CHALLENGES.reduce((s, c) => s + c.xp, 0);
+
+    // Permanently lock & persist completed test across reloads
+    if (window.GrafikaAuth && window.GrafikaAuth.saveCompletedTest) {
+      window.GrafikaAuth.saveCompletedTest(CHAL_TEST_KEY, {
+        answers: savedAnswers,
+        correctAnswers: savedCorrect,
+        correctCount: correctCnt,
+        wrongCount: wrongCnt,
+        totalCount: total,
+        score,
+        pct,
+        completedAt: chalState.completedAt
+      });
+    }
+
+    // Save result once to student account & server (if authenticated student)
+    const isGuest = window.GrafikaIsGuest && window.GrafikaIsGuest();
+    const user = (!isGuest && window.GrafikaAuth && window.GrafikaAuth.isServerVerified())
+      ? window.GrafikaAuth.getCurrentUser()
+      : null;
+
+    if (user && user.role === 'student' && !chalState.resultSaved) {
+      chalState.resultSaved = true;
+      if (score > 0) addXP(score, `Тест «Испытания» завершён (${correctCnt}/${total})`);
+      const freshUser = window.GrafikaAuth.getCurrentUser() || user;
+      const nowDate = new Date().toISOString().slice(0, 10);
+      if (!Array.isArray(freshUser.gradesHistory)) freshUser.gradesHistory = [];
+      freshUser.gradesHistory.unshift({
+        id: 'chal_test_' + Date.now(),
+        title: `Тест «Испытания по чтению чертежей» (${correctCnt}/${total})`,
+        topic: 'Испытания ГОСТ',
+        date: nowDate,
+        resultPct: pct,
+        score: pct,
+        pointsEarned: score
+      });
+      freshUser.lastActivity = chalState.completedAt;
+      window.GrafikaAuth.saveCurrentUser(freshUser);
+      if (window.GrafikaApi && window.GrafikaApi.submitStudentWork) {
+        window.GrafikaApi.submitStudentWork({
+          lessonId: 'challenges-gost',
+          topic: 'Испытания по чтению чертежей ГОСТ',
+          taskTitle: `Итоговый тест «Испытания» (${correctCnt} из ${total})`,
+          autoScore: pct,
+          workSummary: `Правильных ответов: ${correctCnt} из ${total} (${pct}%). Набрано баллов: ${score} из ${maxScore}.`,
+          errors: Models.CHALLENGES
+            .filter(c => !(chalState.answers[c.id] && chalState.answers[c.id].isCorrect))
+            .map(c => `Повторить тему: ${c.topic}`)
+        }).catch(() => {});
+      }
+    }
+
+    renderCurrentChallenge();
+    const summaryEl = document.getElementById('chal-summary-card');
+    if (summaryEl) summaryEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function initChallengesModule() {
+    const prevBtn = document.getElementById('chal-prev-btn');
+    const nextBtn = document.getElementById('chal-next-btn');
+    const finishBtn = document.getElementById('chal-finish-btn');
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        if (chalState.idx > 0) {
+          chalState.idx--;
+          renderCurrentChallenge();
+        }
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        if (chalState.idx < Models.CHALLENGES.length - 1) {
+          chalState.idx++;
+          renderCurrentChallenge();
+        }
+      });
+    }
+    if (finishBtn) {
+      finishBtn.addEventListener('click', finishChallengesTest);
+    }
+
+    document.querySelectorAll('[data-chal-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-chal-cam]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const preset = btn.dataset.chalCam;
+        if (preset === 'front') { chalState.yaw = 0; chalState.pitch = 0; }
+        else if (preset === 'top') { chalState.yaw = 0; chalState.pitch = Math.PI / 2 - 0.01; }
+        else if (preset === 'left') { chalState.yaw = Math.PI / 2; chalState.pitch = 0; }
+        else { chalState.yaw = -0.68; chalState.pitch = 0.50; }
+        renderChallenge3DOnly();
+      });
+    });
 
     const c3d = document.getElementById('challenge-3d-canvas');
     if (c3d) {
@@ -2020,6 +3584,11 @@
       });
     }
 
+    window.addEventListener('grafika:themechange', () => {
+      renderCurrentChallenge();
+    });
+
+    restoreCompletedChallengesIfAny();
     renderCurrentChallenge();
   }
 
@@ -2037,90 +3606,164 @@
   }
 
   function renderCurrentChallenge() {
+    if (!chalState.finished) restoreCompletedChallengesIfAny();
+
     const chal = Models.CHALLENGES[chalState.idx];
-    chalState.answered = false;
-    chalState.yaw = -0.68;
-    chalState.pitch = 0.50;
+    const ans = getChalAnswer(chal.id);
     chalState.currentMesh = Models.PROJECTION_MODELS[chal.modelIdx].build();
 
     document.getElementById('chal-category').textContent = chal.category;
-    document.getElementById('chal-xp-reward').textContent = `+${chal.xp} XP`;
+    document.getElementById('chal-xp-reward').textContent = `+${chal.xp} PTS`;
     document.getElementById('chal-question').textContent = chal.question;
-    document.getElementById('chal-index').textContent = `${chalState.idx + 1} / ${Models.CHALLENGES.length}`;
-    document.getElementById('chal-feedback-text').textContent = 'Выберите один из четырёх вариантов чертежа для проверки по ГОСТ.';
-    document.getElementById('chal-next-btn').style.display = 'none';
 
+    const prevBtn = document.getElementById('chal-prev-btn');
+    const nextBtn = document.getElementById('chal-next-btn');
+    if (prevBtn) prevBtn.disabled = chalState.idx === 0;
+    if (nextBtn) nextBtn.disabled = chalState.idx === Models.CHALLENGES.length - 1;
+
+    const activeLayout = document.getElementById('chal-active-layout');
+    if (activeLayout) activeLayout.classList.toggle('test-locked', chalState.finished);
+
+    updateChallengeHUD();
+    renderChallengesSummaryCard();
     renderChallenge3DOnly();
 
-    // Generate 4 option canvases (1 exact orthographic drawing + 3 plausible engineering distractors)
+    const refStrip = document.getElementById('chal-ref-views-strip');
+    if (refStrip) {
+      refStrip.style.display = chal.type === 'multi_text' ? 'grid' : 'none';
+      if (chal.type === 'multi_text') {
+        const cf = document.getElementById('chal-ref-front');
+        const ct = document.getElementById('chal-ref-top');
+        const cl = document.getElementById('chal-ref-left');
+        if (cf) Engine.renderOrthoView(cf.getContext('2d'), chalState.currentMesh, 'front', { scale: 0.72, showHidden: true, showAxes: true, showDims: false });
+        if (ct) Engine.renderOrthoView(ct.getContext('2d'), chalState.currentMesh, 'top', { scale: 0.72, showHidden: true, showAxes: true, showDims: false });
+        if (cl) Engine.renderOrthoView(cl.getContext('2d'), chalState.currentMesh, 'left', { scale: 0.72, showHidden: true, showAxes: true, showDims: false });
+      }
+    }
+
     const grid = document.getElementById('chal-options-grid');
+    const optTitle = document.getElementById('chal-options-title');
     if (!grid) return;
 
     const letters = ['A', 'B', 'C', 'D'];
-    grid.innerHTML = letters.map((L, i) => `
-      <div class="chal-opt-btn" data-opt-idx="${i}">
-        <span class="chal-opt-label">ВАРИАНТ ${L}</span>
-        <canvas id="chal-opt-canvas-${i}" width="240" height="165"></canvas>
-      </div>
-    `).join('');
+    const isMulti = chal.type === 'multi_text';
+    const isLocked = chalState.finished;
+    grid.classList.toggle('is-text-options', isMulti);
 
-    const distractors = [
-      { view: chal.targetView, mut: 'swap-hidden' },
-      { view: chal.targetView === 'top' ? 'front' : 'top', mut: null },
-      { view: chal.targetView, mut: 'drop-inner' }
-    ];
-    let dPtr = 0;
+    if (optTitle) {
+      optTitle.textContent = isLocked
+        ? 'РЕЗУЛЬТАТ ВОПРОСА (ОТВЕТЫ ЗАБЛОКИРОВАНЫ)'
+        : (isMulti ? 'ВЫБЕРИТЕ ВСЕ ВЕРНЫЕ ВАРИАНТЫ (НЕСКОЛЬКО ОТВЕТОВ)' : 'ВЫБЕРИТЕ ВЕРНЫЙ ЧЕРТЁЖ ПО ГОСТ (A, B, C, D)');
+    }
 
-    letters.forEach((_, i) => {
-      const c = document.getElementById(`chal-opt-canvas-${i}`);
-      if (!c) return;
-      if (i === chal.correctOption) {
-        Engine.renderOrthoView(c.getContext('2d'), chalState.currentMesh, chal.targetView, {
-          scale: 1.15,
-          showHidden: true,
-          showAxes: true,
-          showDims: false
-        });
-      } else {
-        const d = distractors[dPtr++];
-        Engine.renderOrthoView(c.getContext('2d'), chalState.currentMesh, d.view, {
-          scale: 1.15,
-          showHidden: true,
-          showAxes: true,
-          showDims: false,
-          variantMutation: d.mut
-        });
-      }
-    });
-
-    grid.querySelectorAll('.chal-opt-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (chalState.answered) return;
-        chalState.answered = true;
-        const picked = parseInt(btn.dataset.optIdx, 10);
-        const fb = document.getElementById('chal-feedback-text');
-        const nextBtn = document.getElementById('chal-next-btn');
-
-        if (picked === chal.correctOption) {
-          btn.classList.add('correct');
-          chalState.streak++;
-          chalState.score += chal.xp;
-          appState.tasksDone++;
-          if (fb) fb.innerHTML = `<strong style="color:#5B7F58;">ВЕРНО!</strong> ${chal.explanation}`;
-          addXP(chal.xp, `Испытание #${chal.id} пройдено верно`);
-        } else {
-          btn.classList.add('wrong');
-          const rightEl = grid.querySelector(`[data-opt-idx="${chal.correctOption}"]`);
-          if (rightEl) rightEl.classList.add('correct');
-          chalState.streak = 0;
-          if (fb) fb.innerHTML = `<strong style="color:#B8564B;">ОШИБКА ЧТЕНИЯ ЧЕРТЕЖА.</strong> ${chal.explanation}`;
+    if (isMulti) {
+      grid.innerHTML = chal.textOptions.map((txt, i) => {
+        const isSel = ans.selected.includes(i);
+        const isRight = chal.correctOptions.includes(i);
+        let stateCls = (!isLocked && isSel) ? 'is-selected' : '';
+        let tagHtml = '';
+        if (isLocked) {
+          stateCls += ' test-opt-locked';
+          if (isRight) {
+            stateCls += ' correct test-opt-correct';
+            tagHtml = `<span class="test-opt-tag is-ok">${isSel ? '✓ Верно' : '✓ Правильный ответ'}</span>`;
+          } else if (isSel && !isRight) {
+            stateCls += ' wrong test-opt-wrong';
+            tagHtml = `<span class="test-opt-tag is-err">✕ Ваш выбор</span>`;
+          }
         }
+        return `
+          <button type="button" class="chal-opt-btn chal-text-opt ${stateCls}" data-opt-idx="${i}" ${isLocked ? 'disabled aria-disabled="true"' : ''}>
+            <span class="chal-check-box">${isSel ? '✓' : ''}</span>
+            <span class="chal-opt-label">${letters[i]}.</span>
+            <span class="chal-opt-txt">${txt}</span>
+            ${tagHtml}
+          </button>
+        `;
+      }).join('');
+    } else {
+      grid.innerHTML = letters.map((L, i) => {
+        const isSel = ans.selected.includes(i);
+        const isRight = chal.correctOptions.includes(i);
+        let stateCls = (!isLocked && isSel) ? 'is-selected' : '';
+        let tagHtml = '';
+        if (isLocked) {
+          stateCls += ' test-opt-locked';
+          if (isRight) {
+            stateCls += ' correct test-opt-correct';
+            tagHtml = `<span class="test-opt-tag is-ok">${isSel ? '✓ Верно' : '✓ Правильный'}</span>`;
+          } else if (isSel && !isRight) {
+            stateCls += ' wrong test-opt-wrong';
+            tagHtml = `<span class="test-opt-tag is-err">✕ Ошибка</span>`;
+          }
+        }
+        return `
+          <button type="button" class="chal-opt-btn ${stateCls}" data-opt-idx="${i}" ${isLocked ? 'disabled aria-disabled="true"' : ''}>
+            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:6px;">
+              <span class="chal-opt-label">ВАРИАНТ ${L}</span>
+              ${tagHtml}
+            </div>
+            <canvas id="chal-opt-canvas-${i}" width="280" height="190"></canvas>
+          </button>
+        `;
+      }).join('');
 
-        document.getElementById('chal-streak').textContent = chalState.streak;
-        document.getElementById('chal-score').textContent = chalState.score;
-        if (nextBtn) nextBtn.style.display = 'inline-flex';
+      const distractors = [
+        { view: chal.targetView, mut: 'swap-hidden' },
+        { view: chal.targetView === 'top' ? 'front' : 'top', mut: null },
+        { view: chal.targetView, mut: 'drop-inner' }
+      ];
+      let dPtr = 0;
+
+      letters.forEach((_, i) => {
+        const c = document.getElementById(`chal-opt-canvas-${i}`);
+        if (!c) return;
+        if (chal.correctOptions.includes(i)) {
+          Engine.renderOrthoView(c.getContext('2d'), chalState.currentMesh, chal.targetView, {
+            scale: 1.25, showHidden: true, showAxes: true, showDims: true
+          });
+        } else {
+          const d = distractors[dPtr++];
+          Engine.renderOrthoView(c.getContext('2d'), chalState.currentMesh, d.view, {
+            scale: 1.25, showHidden: true, showAxes: true, showDims: true, variantMutation: d.mut
+          });
+        }
       });
-    });
+    }
+
+    const fb = document.getElementById('chal-feedback-text');
+    if (fb) {
+      if (isLocked) {
+        fb.innerHTML = ans.isCorrect
+          ? `<div class="test-q-explain"><strong style="color:#16A34A;">✓ ВЕРНО!</strong> ${chal.explanation}</div>`
+          : `<div class="test-q-explain is-err"><strong style="color:#DC2626;">✕ НЕВЕРНО.</strong> ${chal.explanation}</div>`;
+      } else {
+        fb.textContent = isMulti
+          ? 'Выберите один или несколько вариантов. Вы можете менять выбор до нажатия «Завершить тест».'
+          : 'Выберите вариант чертежа. Вы можете менять выбор до нажатия «Завершить тест».';
+      }
+    }
+
+    if (!isLocked) {
+      grid.querySelectorAll('.chal-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (chalState.finished) return;
+          const picked = parseInt(btn.dataset.optIdx, 10);
+          if (isMulti) {
+            const pos = ans.selected.indexOf(picked);
+            if (pos === -1) ans.selected.push(picked);
+            else ans.selected.splice(pos, 1);
+          } else {
+            ans.selected = [picked];
+          }
+          renderCurrentChallenge();
+        });
+      });
+    }
+
+    if (window.GrafikaInfographics && window.GrafikaInfographics.renderInto) {
+      window.GrafikaInfographics.renderInto('chal-infographics-mount', { compact: true });
+    }
   }
 
   // ==========================================================================
@@ -2210,9 +3853,12 @@
       ctx.fillText(labels[i], lx, ly + 4);
     }
 
-    // Data polygon
-    ctx.fillStyle = 'rgba(189, 141, 101, 0.28)';
-    ctx.strokeStyle = '#8A6246';
+    // Data polygon (theme-aware)
+    const tcRadar = (window.GrafikaAlbumAndTheme && window.GrafikaAlbumAndTheme.getActiveTheme)
+      ? window.GrafikaAlbumAndTheme.getActiveTheme().canvas
+      : { meshPrimary: '#E3D0BA', inkAccent: '#B49779' };
+    ctx.fillStyle = tcRadar.meshPrimary + '66';
+    ctx.strokeStyle = tcRadar.inkAccent || '#B49779';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
@@ -2226,6 +3872,40 @@
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  }
+
+  // ==========================================================================
+  // 8. SCROLL-REVEAL ANIMATIONS & REDUCED MOTION PREFERENCE
+  // ==========================================================================
+  function initMotionAndReveal() {
+    const toggle = document.getElementById('toggle-reduced-motion');
+    const saved = localStorage.getItem('grafika_reduced_motion') === '1';
+    if (saved) {
+      document.documentElement.classList.add('reduced-motion');
+      if (toggle) toggle.checked = true;
+    }
+    if (toggle) {
+      toggle.addEventListener('change', () => {
+        document.documentElement.classList.toggle('reduced-motion', toggle.checked);
+        localStorage.setItem('grafika_reduced_motion', toggle.checked ? '1' : '0');
+        showToast(toggle.checked ? 'Анимации интерфейса уменьшены' : 'Плавные анимации включены');
+      });
+    }
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+      document.querySelectorAll('.dash-card, .reveal-on-scroll, .figure-card, .store-card').forEach(el => {
+        el.classList.add('reveal-ready');
+        observer.observe(el);
+      });
+    }
   }
 
   // ==========================================================================
@@ -2243,9 +3923,13 @@
     initTrainingModule();
     initChallengesModule();
     initProgressModule();
+    if (window.GrafikaTextbook) {
+      window.GrafikaTextbook.initTextbook();
+    }
     if (window.GrafikaEdu) {
       window.GrafikaEdu.initEduPlatform();
     }
+    initMotionAndReveal();
 
     window.addEventListener('grafika:themechange', () => {
       renderSkillTreeSVG();

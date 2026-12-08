@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="ogBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A0614"/>
+      <stop offset="55%" stop-color="#140A2B"/>
+      <stop offset="100%" stop-color="#05040A"/>
+    </linearGradient>
+    <radialGradient id="ogGlow" cx="28%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#9333EA" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#9333EA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ogG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F3E8FF"/>
+      <stop offset="45%" stop-color="#A855F7"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ogBg)"/>
+  <rect width="1200" height="630" fill="url(#ogGlow)"/>
+  <g transform="translate(150,205)">
+    <rect x="0" y="0" width="220" height="220" rx="48" fill="#0D071C" stroke="#7C3AED" stroke-width="3"/>
+    <path d="M148,72 H86 C70,72 58,84 58,100 V120 C58,136 70,148 86,148 H141 C153,148 162,139 162,127 V110 H114" fill="none" stroke="url(#ogG)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="152" y="44" width="18" height="18" rx="4" fill="#C084FC"/>
+    <rect x="176" y="64" width="12" height="12" rx="3" fill="#E9D5FF"/>
+  </g>
+  <text x="420" y="308" fill="#FFFFFF" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="84" font-weight="800" letter-spacing="6">GRAFIX <tspan fill="#C084FC">LAB</tspan></text>
+  <text x="424" y="368" fill="#C4B5FD" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="28" font-weight="500">Интерактивная 3D-платформа инженерной графики и проекций</text>
+</svg>
