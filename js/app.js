@@ -1483,10 +1483,67 @@
   }
   window.GrafikaSwitchView = switchView;
 
+  function closeGrafixDrawer() {
+    const drawer = document.getElementById('grafix-nav-drawer');
+    const backdrop = document.getElementById('grafix-nav-backdrop');
+    const btn = document.getElementById('grafix-menu-toggle');
+    if (drawer) { drawer.classList.remove('is-open'); drawer.setAttribute('aria-hidden', 'true'); }
+    if (backdrop) { backdrop.classList.remove('is-open'); backdrop.setAttribute('aria-hidden', 'true'); }
+    if (btn) { btn.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); }
+  }
+
+  function openGrafixDrawer() {
+    const drawer = document.getElementById('grafix-nav-drawer');
+    const backdrop = document.getElementById('grafix-nav-backdrop');
+    const btn = document.getElementById('grafix-menu-toggle');
+    if (drawer) { drawer.classList.add('is-open'); drawer.setAttribute('aria-hidden', 'false'); }
+    if (backdrop) { backdrop.classList.add('is-open'); backdrop.setAttribute('aria-hidden', 'false'); }
+    if (btn) { btn.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); }
+    const activeSec = document.querySelector('.view-section.active');
+    const curView = activeSec ? activeSec.id.replace('view-', '') : 'home';
+    document.querySelectorAll('#grafix-nav-drawer .gnd-item[data-nav]').forEach(it => {
+      it.classList.toggle('active', it.dataset.nav === curView);
+    });
+  }
+
   function initNavigation() {
+    const menuToggle = document.getElementById('grafix-menu-toggle');
+    const drawerClose = document.getElementById('grafix-nav-close');
+    const drawerBackdrop = document.getElementById('grafix-nav-backdrop');
+    const drawerGoAcc = document.getElementById('gnd-go-account');
+    if (menuToggle && !menuToggle.dataset.bound) {
+      menuToggle.dataset.bound = '1';
+      menuToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const drawer = document.getElementById('grafix-nav-drawer');
+        if (drawer && drawer.classList.contains('is-open')) closeGrafixDrawer();
+        else openGrafixDrawer();
+      });
+    }
+    if (drawerClose) drawerClose.addEventListener('click', closeGrafixDrawer);
+    if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeGrafixDrawer);
+    if (drawerGoAcc) {
+      drawerGoAcc.addEventListener('click', () => {
+        closeGrafixDrawer();
+        const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        if (curUser && curUser.role === 'teacher') {
+          switchView('teacher');
+          if (window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.setTab) {
+            window.GrafikaTeacherPortal.setTab('account');
+          }
+        } else {
+          switchView('home');
+        }
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeGrafixDrawer();
+    });
+
     document.querySelectorAll('[data-nav]').forEach(el => {
       el.addEventListener('click', (e) => {
         e.preventDefault();
+        closeGrafixDrawer();
         const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
         if (curUser && curUser.role === 'teacher' && (el.dataset.nav === 'home' || el.dataset.nav === 'account')) {
           switchView('teacher');
@@ -1496,6 +1553,9 @@
         } else {
           switchView(el.dataset.nav);
         }
+        document.querySelectorAll('#grafix-nav-drawer .gnd-item[data-nav]').forEach(it => {
+          it.classList.toggle('active', it.dataset.nav === el.dataset.nav);
+        });
         const navMenu = document.getElementById('main-nav-menu');
         const teacherNavMenu = document.getElementById('teacher-nav-menu');
         const toggleBtn = document.getElementById('mobile-nav-toggle');

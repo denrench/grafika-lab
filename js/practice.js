@@ -488,7 +488,9 @@ window.GrafikaPractice = (function () {
               <div class="lp-track"><div class="lp-fill" style="width:${st.pct}%;"></div></div>
             </div>
             <div class="prac-tc-actions">
-              <button type="button" class="btn-primary small" data-open-topic="${ch.topic_id}">Перейти к заданиям →</button>
+              ${st.done >= st.total && st.total > 0
+                ? `<span class="prac-locked-done-pill">✓ Выполнено • ${st.pct}%</span>`
+                : `<button type="button" class="btn-primary small" data-open-topic="${ch.topic_id}">Перейти к заданиям →</button>`}
               <button type="button" class="btn-ghost small" data-open-chapter="${ch.chapter_id}">📖 Учебник</button>
             </div>
           </div>
@@ -579,41 +581,52 @@ window.GrafikaPractice = (function () {
           </div>
         `;
       } else if (task.type === 'match') {
+        const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        const serverLocked = Boolean(curUser && curUser.completedPracticeTasks && curUser.completedPracticeTasks[task.task_id]);
+        const isMatchLocked = serverLocked || Boolean(saved && saved.status === 'done');
         const rightOpts = task.pairs.map((p, idx) => ({ idx, text: p.right }));
-        // Deterministic rotation so options are not in trivial 0,1,2 order
         const rotated = rightOpts.slice(1).concat(rightOpts.slice(0, 1));
         bodyHtml = `
+          ${isMatchLocked ? `<div class="test-locked-banner"><span>✓ Задание успешно выполнено (${saved ? saved.score : 100}%) • Повторное прохождение заблокировано</span></div>` : ''}
           <p class="prac-task-prompt">${task.prompt}</p>
-          <div class="prac-match-list">
+          <div class="prac-match-list ${isMatchLocked ? 'test-locked' : ''}">
             ${task.pairs.map((p, pi) => `
               <div class="prac-match-row">
                 <div class="prac-match-left"><strong>${pi + 1}. ${p.left}</strong></div>
-                <select class="prac-match-select" id="pm-${task.task_id}-${pi}">
+                <select class="prac-match-select" id="pm-${task.task_id}-${pi}" ${isMatchLocked ? 'disabled' : ''}>
                   <option value="">— Выберите соответствие —</option>
-                  ${rotated.map(ro => `<option value="${ro.idx}">${ro.text}</option>`).join('')}
+                  ${rotated.map(ro => `<option value="${ro.idx}" ${isMatchLocked && ro.idx === pi ? 'selected' : ''}>${ro.text}</option>`).join('')}
                 </select>
               </div>
             `).join('')}
           </div>
           <div class="prac-task-actions">
-            <button type="button" class="btn-primary small" data-submit-match="${task.task_id}">Проверить сопоставление</button>
+            ${isMatchLocked
+              ? `<span class="prac-locked-done-pill">✓ Выполнено • ${saved ? saved.score : 100}%</span>`
+              : `<button type="button" class="btn-primary small" data-submit-match="${task.task_id}">Завершить задание</button>`}
             <span class="mono-muted" id="pm-sum-${task.task_id}"></span>
           </div>
         `;
       } else if (task.type === 'lab') {
+        const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        const serverLocked = Boolean(curUser && curUser.completedPracticeTasks && curUser.completedPracticeTasks[task.task_id]);
+        const isLabLocked = serverLocked || Boolean(saved && saved.status === 'done');
         bodyHtml = `
+          ${isLabLocked ? `<div class="test-locked-banner"><span>✓ Практическая работа выполнена (${saved ? saved.score : 100}%) • Изменение результата заблокировано</span></div>` : ''}
           <p class="prac-task-prompt">${task.desc}</p>
-          <div class="prac-lab-checks">
+          <div class="prac-lab-checks ${isLabLocked ? 'test-locked' : ''}">
             ${task.checks.map((chk, ci) => `
               <label class="prac-check-item">
-                <input type="checkbox" class="prac-lab-cb-${task.task_id}" value="${ci}" ${saved && saved.status === 'done' ? 'checked' : ''} />
+                <input type="checkbox" class="prac-lab-cb-${task.task_id}" value="${ci}" ${isLabLocked ? 'checked disabled' : ''} />
                 <span>${chk}</span>
               </label>
             `).join('')}
           </div>
           <div class="prac-task-actions">
-            <button type="button" class="btn-secondary small" data-launch-lab="${task.labView}">${task.labBtn}</button>
-            <button type="button" class="btn-primary small" data-submit-lab="${task.task_id}">Сохранить выполнение работы</button>
+            ${isLabLocked
+              ? `<span class="prac-locked-done-pill">✓ Выполнено • ${saved ? saved.score : 100}%</span>`
+              : `<button type="button" class="btn-secondary small" data-launch-lab="${task.labView}">${task.labBtn}</button>
+                 <button type="button" class="btn-primary small" data-submit-lab="${task.task_id}">Завершить задание</button>`}
           </div>
         `;
       }
@@ -736,15 +749,25 @@ window.GrafikaPractice = (function () {
           });
         }
         saveTaskResult(task, pct, errors, rec);
+        if (pct >= 60 && window.GrafikaApi && window.GrafikaApi.completePracticeTask) {
+          window.GrafikaApi.completePracticeTask({ taskId: task.task_id, score: pct, title: task.title }).then(r => {
+            if (r && r.ok && r.data && r.data.user && window.GrafikaAuth) window.GrafikaAuth.saveCurrentUser(r.data.user);
+          }).catch(() => {});
+        }
         renderPracticeHub();
       });
     });
 
-    // Bind Match submission
+    // Bind Match submission (locks permanently once passed 100%; allows fixing if errors)
     root.querySelectorAll('[data-submit-match]').forEach(btn => {
       btn.addEventListener('click', () => {
         const task = st.tasks.find(t => t.task_id === btn.dataset.submitMatch);
         if (!task) return;
+        const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        if ((results[task.task_id] && results[task.task_id].status === 'done') || (curUser && curUser.completedPracticeTasks && curUser.completedPracticeTasks[task.task_id])) {
+          if (window.GrafikaShowToast) window.GrafikaShowToast('Задание уже выполнено и заблокировано.');
+          return;
+        }
         let correct = 0;
         const errors = [];
         task.pairs.forEach((p, pi) => {
@@ -757,13 +780,18 @@ window.GrafikaPractice = (function () {
           }
         });
         const pct = Math.round((correct / Math.max(1, task.pairs.length)) * 100);
-        const rec = pct === 100 ? 'Безупречное сопоставление всех понятий!' : `Обратите внимание на определения в главе ${ch.num} учебника.`;
+        const rec = pct === 100 ? 'Безупречное сопоставление всех понятий! Задание завершено и заблокировано.' : `Есть ошибки — исправьте и попробуйте снова (см. главу ${ch.num} учебника).`;
         saveTaskResult(task, pct, errors, rec);
+        if (pct === 100 && window.GrafikaApi && window.GrafikaApi.completePracticeTask) {
+          window.GrafikaApi.completePracticeTask({ taskId: task.task_id, score: pct, title: task.title }).then(r => {
+            if (r && r.ok && r.data && r.data.user && window.GrafikaAuth) window.GrafikaAuth.saveCurrentUser(r.data.user);
+          }).catch(() => {});
+        }
         renderPracticeHub();
       });
     });
 
-    // Bind Lab launch & completion
+    // Bind Lab launch & completion (locks permanently once 100% completed)
     root.querySelectorAll('[data-launch-lab]').forEach(btn => {
       btn.addEventListener('click', () => {
         if (window.GrafikaSwitchView) window.GrafikaSwitchView(btn.dataset.launchLab);
@@ -774,12 +802,22 @@ window.GrafikaPractice = (function () {
       btn.addEventListener('click', () => {
         const task = st.tasks.find(t => t.task_id === btn.dataset.submitLab);
         if (!task) return;
+        const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        if ((results[task.task_id] && results[task.task_id].status === 'done') || (curUser && curUser.completedPracticeTasks && curUser.completedPracticeTasks[task.task_id])) {
+          if (window.GrafikaShowToast) window.GrafikaShowToast('Задание уже выполнено и заблокировано.');
+          return;
+        }
         const cbs = Array.from(root.querySelectorAll(`.prac-lab-cb-${task.task_id}`));
         const checkedCount = cbs.filter(c => c.checked).length;
         const pct = Math.round((checkedCount / Math.max(1, cbs.length)) * 100);
         const errors = checkedCount < cbs.length ? [`Выполнено ${checkedCount} из ${cbs.length} пунктов практической работы`] : [];
-        const rec = pct === 100 ? 'Практическая работа полностью выполнена и зафиксирована в профиле!' : 'Отметьте все пункты после выполнения работы в интерактивном модуле.';
+        const rec = pct === 100 ? 'Практическая работа полностью выполнена и зафиксирована!' : 'Отметьте все пункты после выполнения работы, чтобы завершить задание.';
         saveTaskResult(task, pct, errors, rec);
+        if (pct === 100 && window.GrafikaApi && window.GrafikaApi.completePracticeTask) {
+          window.GrafikaApi.completePracticeTask({ taskId: task.task_id, score: pct, title: task.title }).then(r => {
+            if (r && r.ok && r.data && r.data.user && window.GrafikaAuth) window.GrafikaAuth.saveCurrentUser(r.data.user);
+          }).catch(() => {});
+        }
         renderPracticeHub();
       });
     });

@@ -258,12 +258,46 @@ window.GrafikaEngine3D = (function () {
       draw3DFloorGrid(ctx, cx, cy, yaw, pitch, scale, options.gridZ !== undefined ? options.gridZ : -42, 5, 28);
     }
 
+    // Soft studio ground contact shadow under the 3D model
+    if (mode !== 'wireframe' && mesh && mesh.vertices && mesh.vertices.length > 0) {
+      const gz = options.gridZ !== undefined ? options.gridZ : -42;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let vi = 0; vi < mesh.vertices.length; vi++) {
+        const v = mesh.vertices[vi];
+        if (v[0] < minX) minX = v[0];
+        if (v[0] > maxX) maxX = v[0];
+        if (v[1] < minY) minY = v[1];
+        if (v[1] > maxY) maxY = v[1];
+      }
+      const midX = (minX + maxX) / 2;
+      const midY = (minY + maxY) / 2;
+      const rx3 = Math.max(18, (maxX - minX) * 0.62);
+      const ry3 = Math.max(18, (maxY - minY) * 0.62);
+      const pCenter = transformPoint([midX + 6, midY + 6, gz], yaw, pitch, scale, 0, null, perspDist);
+      const pEdgeX = transformPoint([midX + rx3, midY, gz], yaw, pitch, scale, 0, null, perspDist);
+      const pEdgeY = transformPoint([midX, midY + ry3, gz], yaw, pitch, scale, 0, null, perspDist);
+      const rPx = Math.max(18, Math.hypot(pEdgeX.sx - pCenter.sx, pEdgeX.sy - pCenter.sy), Math.hypot(pEdgeY.sx - pCenter.sx, pEdgeY.sy - pCenter.sy));
+      const ryPx = Math.max(10, rPx * 0.56);
+      ctx.save();
+      const grad = ctx.createRadialGradient(cx + pCenter.sx, cy + pCenter.sy, rPx * 0.1, cx + pCenter.sx, cy + pCenter.sy, rPx);
+      const isDark = document.documentElement.getAttribute('data-mode') === 'dark';
+      grad.addColorStop(0, isDark ? 'rgba(0, 0, 0, 0.42)' : 'rgba(15, 23, 42, 0.18)');
+      grad.addColorStop(0.65, isDark ? 'rgba(0, 0, 0, 0.16)' : 'rgba(15, 23, 42, 0.06)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(cx + pCenter.sx, cy + pCenter.sy, rPx, ryPx, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     if (showPlanes) {
       drawProjectionPlanes3D(ctx, cx, cy, yaw, pitch, scale);
     }
 
-    // Transform all vertices per face (to support per-part explode offsets)
+    // Dual-light studio illumination (key directional + soft rim fill)
     const lightDir = Models.vecNorm([-0.45, -0.65, 0.62]);
+    const rimDir = Models.vecNorm([0.65, 0.45, 0.48]);
 
     const hiddenSet = options.hiddenParts || null;
     const selPartId = options.selectedPartId || null;
@@ -282,7 +316,11 @@ window.GrafikaEngine3D = (function () {
       // Facing camera if tNorm[2] < 0
       const isFront = tNorm[2] < 0.02;
       const diffuse = Math.max(0, Models.vecDot(f.normal, lightDir));
-      const brightness = 0.78 + diffuse * 0.34;
+      const rim = Math.max(0, Models.vecDot(f.normal, rimDir)) * 0.14;
+      const spec = (f.material === 'glossy' || f.material === 'metal' || f.material === 'glass')
+        ? Math.pow(Math.max(0, -tNorm[2]), 3) * 0.22
+        : 0;
+      const brightness = Math.min(1.42, 0.72 + diffuse * 0.38 + rim + spec);
       const isPartSel = !!(f.isSelected || (selPartId && f.partId === selPartId));
 
       return {

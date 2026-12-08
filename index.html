@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/upgrade.css" />
   <link rel="stylesheet" href="css/identity.css" />
-  <link rel="stylesheet" href="css/redesign.css?v=20261208-credits" />
+  <link rel="stylesheet" href="css/redesign.css?v=20261208-unified" />
   <link rel="stylesheet" href="css/album3d.css" />
   <link rel="stylesheet" href="css/themes.css?v=20261204-obsidian" />
 </head>
@@ -782,15 +782,57 @@
         <span class="topbar-guest-label" id="topbar-guest-label" data-i18n="topbar_guest_label">Гость</span>
         <button type="button" class="topbar-login-btn" id="topbar-guest-login-btn" data-i18n="topbar_login_btn">Вход</button>
       </div>
-      <button class="profile-btn" data-nav="account" id="topbar-account-btn" title="Профиль и результаты">
+      <button class="profile-btn" data-nav="account" id="topbar-account-btn" title="Личный кабинет">
         <span class="profile-avatar" id="header-role-badge">СТУД</span>
-        <span class="profile-name" id="header-user-name">Профиль</span>
+        <span class="profile-name" id="header-user-name" data-i18n="nav_account">Аккаунт</span>
       </button>
       <button class="switch-role-topbtn" id="btn-logout-topbar" title="Выйти из аккаунта" data-i18n="btn_logout">
         Выйти
       </button>
+      <button type="button" class="grafix-hamburger-btn" id="grafix-menu-toggle" aria-label="Открыть меню разделов" aria-expanded="false" aria-controls="grafix-nav-drawer" title="Меню разделов">
+        <span class="gh-bar"></span>
+        <span class="gh-bar"></span>
+        <span class="gh-bar"></span>
+      </button>
     </div>
   </header>
+
+  <!-- SLIDE-OVER 5-SECTION NAVIGATION DRAWER (☰) -->
+  <div class="grafix-drawer-backdrop" id="grafix-nav-backdrop" aria-hidden="true"></div>
+  <aside class="grafix-nav-drawer" id="grafix-nav-drawer" aria-label="Меню разделов GRAFIX LAB" aria-hidden="true">
+    <div class="gnd-header">
+      <div class="gnd-brand">GRAFIX <span class="accent-cyan">LAB</span></div>
+      <button type="button" class="gnd-close-btn" id="grafix-nav-close" aria-label="Закрыть меню">✕</button>
+    </div>
+    <nav class="gnd-list" role="navigation">
+      <button type="button" class="gnd-item" data-nav="textbook">
+        <span class="gnd-ico">📚</span>
+        <span class="gnd-label" data-i18n="nav_textbook">Учебник</span>
+      </button>
+      <button type="button" class="gnd-item" data-nav="practice">
+        <span class="gnd-ico">✅</span>
+        <span class="gnd-label" data-i18n="nav_practice">Практика</span>
+      </button>
+      <button type="button" class="gnd-item" data-nav="drafting">
+        <span class="gnd-ico">📐</span>
+        <span class="gnd-label">Чертёжный редактор</span>
+      </button>
+      <button type="button" class="gnd-item" data-nav="builder">
+        <span class="gnd-ico">🧱</span>
+        <span class="gnd-label" data-i18n="nav_builder">3D-конструктор</span>
+      </button>
+      <button type="button" class="gnd-item" data-nav="projection">
+        <span class="gnd-ico">🧊</span>
+        <span class="gnd-label">3D-тренажёр</span>
+      </button>
+    </nav>
+    <div class="gnd-footer">
+      <button type="button" class="gnd-account-link" id="gnd-go-account">
+        <span>👤</span>
+        <span data-i18n="nav_home">Главная / Аккаунт</span>
+      </button>
+    </div>
+  </aside>
 
   <!-- ==========================================
        MAIN WORKSPACE CONTAINER
@@ -876,6 +918,9 @@
           </div>
         </div>
       </div>
+
+      <!-- DAILY QUEST CARD (ASIA/ALMATY, 4-STEP PIPELINE, +5 GRAFIX POINTS) -->
+      <div class="dash-card daily-quest-home-card" id="daily-quest-home-card"></div>
 
       <!-- 7 MAIN FUNCTIONAL CABINET CARDS -->
       <div class="cabinet-hub-section">
@@ -1974,6 +2019,7 @@
       <div class="cad-studio-layout">
         <!-- Left Toolbar: Tools, Line Style, Colors & Exact Dimensions -->
         <aside class="cad-sidebar">
+          <div class="panel-block cad-task-panel" id="cad-chapter-task-panel"></div>
           <div class="panel-block">
             <div class="panel-title">ИНСТРУМЕНТЫ ЧЕРЧЕНИЯ</div>
             <div class="cad-tools-grid">
@@ -2461,6 +2507,7 @@
         <span class="tech-badge cyan" id="acc-role-badge">СТУДЕНТ (НЕИЗМЕНЯЕМО)</span>
       </div>
 
+      <div class="dash-card unified-progress-hub" id="unified-progress-hub" style="margin-bottom:16px;"></div>
       <div class="account-hero-card">
         <div class="acc-identity">
           <div class="acc-avatar-circle" id="acc-avatar-circle">СТ</div>
@@ -2656,22 +2703,24 @@
   <script src="js/i18n.js?v=20261208-credits"></script>
   <script src="js/locales-edu.js?v=20261201-i18n"></script>
   <script src="js/locales-full.js?v=20261201-i18n"></script>
-  <script src="js/api.js?v=20261201-3"></script>
+  <script src="js/api.js?v=20261208-unified"></script>
   <script src="js/auth.js?v=20261203-tests"></script>
   <script src="js/models.js?v=20261202"></script>
   <script src="js/models3d_studio.js?v=20261203-studio"></script>
-  <script src="js/engine3d.js?v=20261207-ws"></script>
+  <script src="js/engine3d.js?v=20261208-unified2"></script>
   <script src="js/csg3d.js?v=20261203-3d"></script>
   <script src="js/builder3d.js?v=20261207-ws"></script>
   <script src="js/workshop3d.js?v=20261208-i18n"></script>
-  <script src="js/drafting.js?v=20261204-obsidian"></script>
+  <script src="js/drafting.js?v=20261208-unified"></script>
+  <script src="js/drafting_tasks.js?v=20261208-unified"></script>
+  <script src="js/daily_quest.js?v=20261208-unified"></script>
   <script src="js/album.js?v=20261204-obsidian"></script>
   <script src="js/infographics.js?v=20261202"></script>
   <script src="js/textbook.js"></script>
-  <script src="js/practice.js?v=20261203-tests"></script>
+  <script src="js/practice.js?v=20261208-unified"></script>
   <script src="js/teacher.js?v=20261201-3"></script>
   <script src="js/edu.js?v=20261203-tests"></script>
-  <script src="js/app.js?v=20261208-credits"></script>
+  <script src="js/app.js?v=20261208-unified2"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>
