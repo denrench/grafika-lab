@@ -1756,6 +1756,86 @@ window.GrafikaAlbumAndTheme = (function () {
       }, { passive: false });
     }
 
+    // Mobile-optimized Album: auto single-page mode, touch swipe page flip, inline zoom & portrait hint
+    const mobSpreadEl = document.querySelector('#view-album .album-book-spread');
+    if (mobSpreadEl && !mobSpreadEl.dataset.mobileBound) {
+      mobSpreadEl.dataset.mobileBound = '1';
+      let mobZoom = 1.0;
+
+      const tip = document.createElement('div');
+      tip.className = 'album-portrait-tip';
+      tip.textContent = '💡 Для крупного просмотра чертежа можно повернуть телефон горизонтально';
+
+      const zoomBar = document.createElement('div');
+      zoomBar.className = 'album-mobile-zoom-bar';
+      zoomBar.innerHTML = `
+        <span style="font-size:11.5px;font-weight:700;">Масштаб чертежа:</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="mini-btn" id="alb-mob-zout">−</button>
+          <strong id="alb-mob-zval" style="font-size:12px;min-width:40px;text-align:center;">100%</strong>
+          <button type="button" class="mini-btn" id="alb-mob-zin">+</button>
+          <button type="button" class="mini-btn" id="alb-mob-zreset">1:1</button>
+        </div>
+      `;
+      mobSpreadEl.parentElement.insertBefore(tip, mobSpreadEl);
+      mobSpreadEl.parentElement.insertBefore(zoomBar, mobSpreadEl);
+
+      const mobNavRow = document.createElement('div');
+      mobNavRow.className = 'album-mobile-nav-row';
+      mobNavRow.innerHTML = `
+        <button type="button" class="btn-secondary small" id="alb-mob-prev">← Предыдущая</button>
+        <button type="button" class="btn-primary small" id="alb-mob-next">Следующая →</button>
+      `;
+      mobSpreadEl.parentElement.appendChild(mobNavRow);
+      mobNavRow.querySelector('#alb-mob-prev')?.addEventListener('click', () => flipAlbumPage(-1));
+      mobNavRow.querySelector('#alb-mob-next')?.addEventListener('click', () => flipAlbumPage(1));
+
+      const applyMobZoom = () => {
+        const cvs = mobSpreadEl.parentElement.querySelectorAll('.album-page-slot.left-page canvas, #album-single-wrap canvas');
+        const lbl = document.getElementById('alb-mob-zval');
+        cvs.forEach(cv => {
+          cv.style.transformOrigin = 'top center';
+          cv.style.transform = mobZoom === 1 ? '' : `scale(${mobZoom})`;
+        });
+        if (lbl) lbl.textContent = `${Math.round(mobZoom * 100)}%`;
+      };
+      zoomBar.querySelector('#alb-mob-zin')?.addEventListener('click', () => { mobZoom = Math.min(2.2, Math.round((mobZoom + 0.25) * 100) / 100); applyMobZoom(); });
+      zoomBar.querySelector('#alb-mob-zout')?.addEventListener('click', () => { mobZoom = Math.max(0.75, Math.round((mobZoom - 0.25) * 100) / 100); applyMobZoom(); });
+      zoomBar.querySelector('#alb-mob-zreset')?.addEventListener('click', () => { mobZoom = 1.0; applyMobZoom(); });
+
+      // Touch swipe left/right to flip album pages on phone
+      let touchX = 0, touchY = 0;
+      mobSpreadEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          touchX = e.touches[0].clientX;
+          touchY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      mobSpreadEl.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchX;
+        const dy = e.changedTouches[0].clientY - touchY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          const leftSlot = mobSpreadEl.querySelector('.album-page-slot.left-page');
+          if (leftSlot) {
+            leftSlot.classList.remove('mob-flipping');
+            void leftSlot.offsetWidth;
+            leftSlot.classList.add('mob-flipping');
+          }
+          flipAlbumPage(dx < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      const syncMobileMode = () => {
+        if (window.innerWidth <= 860 && albumState.mode !== 'single') {
+          albumState.mode = 'single';
+          renderAlbumView();
+        }
+      };
+      syncMobileMode();
+      window.addEventListener('resize', syncMobileMode);
+    }
+
     renderAlbumView();
   }
 

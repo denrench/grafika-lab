@@ -3,5 +3,6 @@ backups/
 .env
 .env.example
 booklet.html
+mobile-concepts.html
 scripts/
 data/

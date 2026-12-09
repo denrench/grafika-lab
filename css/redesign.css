@@ -7075,3 +7075,77 @@ html[data-mode="dark"] .prac-locked-done-pill {
   .dq-steps-grid { grid-template-columns: 1fr; }
   .uph-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ==========================================================================
+   30. CLEAN 2-BLOCK ACCOUNT PAGE, SECTION INTRO DESCRIPTIONS & MOBILE POLISH
+   ========================================================================== */
+.sec-intro-lead {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+  max-width: 760px;
+}
+
+.acc-clean-block {
+  padding: 20px 22px !important;
+}
+
+.acc-block-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.acc-block-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.acc-profile-inner {
+  margin-bottom: 16px !important;
+}
+
+.acc-profile-badges {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.acc-profile-settings {
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+/* Prevent accidental page scroll while drawing / orbiting on touchscreens */
+#cad-draft-canvas,
+#builder-canvas,
+#proj-3d-canvas {
+  touch-action: none;
+}
+
+@media (max-width: 768px) {
+  .acc-clean-block {
+    padding: 14px !important;
+  }
+  .account-hero-card.acc-profile-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .sec-intro-lead {
+    font-size: 12.5px;
+  }
+  .ws-st-desc {
+    display: none;
+  }
+  .cabinet-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
