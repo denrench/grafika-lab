@@ -194,12 +194,12 @@
 
     const STUDENT_PROTECTED_VIEWS = new Set([
       'home', 'lessons', 'account', 'textbook', 'practice', 'album',
-      'projection', 'builder', 'training', 'challenges', 'figures',
-      'guided', 'progress', 'store'
+      'projection', 'builder', 'drafting', 'axonometry', 'training', 'challenges', 'figures',
+      'guided', 'progress'
     ]);
     const GUEST_PUBLIC_VIEWS = new Set([
       'home', 'textbook', 'lessons', 'album', 'projection', 'drafting',
-      'figures', 'builder', 'training', 'guided', 'practice', 'challenges'
+      'axonometry', 'figures', 'builder', 'training', 'guided', 'practice', 'challenges'
     ]);
     const TEACHER_SUB_TABS = new Set(['home', 'account', 'students', 'reviews', 'journal', 'analytics', 'groups']);
     let pendingAuthRedirect = null;
@@ -1400,6 +1400,8 @@
   // 2. NAVIGATION BETWEEN VIEWS
   // ==========================================================================
   function switchView(viewName) {
+    if (viewName === 'store') viewName = 'home';
+
     // Guest Mode routing: allow open public views, show auth prompt modal for restricted pages
     if (!window.GrafikaAuth || !window.GrafikaAuth.isServerVerified()) {
       if (window.GrafikaIsGuest && window.GrafikaIsGuest()) {
@@ -1420,7 +1422,7 @@
         if (window.GrafikaRequireAuth) window.GrafikaRequireAuth(viewName);
         return;
       }
-      const TEACHER_SHARED_VIEWS = new Set(['teacher', 'projection', 'builder', 'figures', 'textbook', 'drafting', 'album']);
+      const TEACHER_SHARED_VIEWS = new Set(['teacher', 'projection', 'builder', 'figures', 'textbook', 'drafting', 'album', 'axonometry', 'lessons', 'practice']);
       if (viewName === 'teacher' && u.role !== 'teacher') {
         showToast('Доступ к кабинету преподавателя открыт только для преподавателей.');
         viewName = 'home';
@@ -1442,6 +1444,10 @@
     document.querySelectorAll('.mob-tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.mobNav === viewName);
     });
+    const topHomeBtn = document.getElementById('topbar-home-btn');
+    const topAccBtn = document.getElementById('topbar-account-btn');
+    if (topHomeBtn) topHomeBtn.classList.toggle('active', viewName === 'home');
+    if (topAccBtn) topAccBtn.classList.toggle('active', viewName === 'account' || viewName === 'teacher');
 
     // Trigger immediate redraw for the activated view
     if (viewName === 'projection') {
@@ -1452,6 +1458,8 @@
       window.GrafikaAlbumAndTheme.renderAlbumView();
     } else if (viewName === 'builder') {
       renderBuilderAll();
+    } else if (viewName === 'axonometry') {
+      renderAxonometryStage();
     } else if (viewName === 'training') {
       renderTrainingCanvas();
     } else if (viewName === 'challenges') {
@@ -1469,8 +1477,6 @@
       window.GrafikaEdu.renderGuidedBuildUI();
     } else if (viewName === 'lessons' && window.GrafikaEdu) {
       window.GrafikaEdu.renderLessonsView();
-    } else if (viewName === 'store' && window.GrafikaEdu) {
-      window.GrafikaEdu.renderPointsStore();
     } else if (viewName === 'account' && window.GrafikaEdu) {
       window.GrafikaEdu.renderStudentAccountPage();
     } else if (viewName === 'teacher' && window.GrafikaEdu) {
@@ -1532,7 +1538,7 @@
             window.GrafikaTeacherPortal.setTab('account');
           }
         } else {
-          switchView('home');
+          switchView('account');
         }
       });
     }
@@ -3974,6 +3980,157 @@
   }
 
   // ==========================================================================
+  // 8B. AXONOMETRY & ISOMETRIC AXES INTERACTIVE MODULE
+  // ==========================================================================
+  let activeAxoTab = 'iso';
+
+  function renderAxonometryStage(tabId) {
+    if (tabId) activeAxoTab = tabId;
+    const stage = document.getElementById('axo-svg-stage');
+    const cap = document.getElementById('axo-caption');
+    if (!stage) return;
+
+    document.querySelectorAll('#view-axonometry [data-axo-mode]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.axoMode === activeAxoTab);
+    });
+
+    const isDark = document.documentElement.getAttribute('data-mode') === 'dark';
+    const ink = isDark ? '#F5F5F7' : '#18181B';
+    const muted = isDark ? '#9CA3AF' : '#64748B';
+    const grid = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+    const gold = '#D4AF37';
+    const red = '#EF4444';
+    const green = '#10B981';
+    const blue = '#38BDF8';
+    const faceTop = isDark ? 'rgba(212,175,55,0.22)' : 'rgba(212,175,55,0.25)';
+    const faceLeft = isDark ? 'rgba(56,189,248,0.16)' : 'rgba(56,189,248,0.18)';
+    const faceRight = isDark ? 'rgba(16,185,129,0.16)' : 'rgba(16,185,129,0.18)';
+
+    if (activeAxoTab === 'iso') {
+      stage.innerHTML = `
+        <svg viewBox="0 0 640 360" width="100%" height="360" role="img" aria-label="Изометрические оси 120 градусов">
+          <defs>
+            <pattern id="axoGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="${grid}" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="640" height="360" fill="url(#axoGrid)" rx="12"/>
+          <!-- Horizontal reference line -->
+          <line x1="90" y1="205" x2="550" y2="205" stroke="${muted}" stroke-width="1.2" stroke-dasharray="6 5"/>
+          <text x="530" y="198" fill="${muted}" font-size="11" font-family="JetBrains Mono, monospace">ГОРИЗОНТ</text>
+          <!-- Axis Z (vertical) -->
+          <line x1="320" y1="205" x2="320" y2="42" stroke="${blue}" stroke-width="3" stroke-linecap="round"/>
+          <polygon points="320,34 314,48 326,48" fill="${blue}"/>
+          <text x="332" y="48" fill="${blue}" font-size="16" font-weight="800" font-family="Space Grotesk, sans-serif">Z (высота, k = 1)</text>
+          <!-- Axis X (30 deg down-left) -->
+          <line x1="320" y1="205" x2="155" y2="300" stroke="${red}" stroke-width="3" stroke-linecap="round"/>
+          <polygon points="148,304 162,302 156,291" fill="${red}"/>
+          <text x="86" y="324" fill="${red}" font-size="15" font-weight="800" font-family="Space Grotesk, sans-serif">X (длина, k = 1)</text>
+          <!-- Axis Y (30 deg down-right) -->
+          <line x1="320" y1="205" x2="485" y2="300" stroke="${green}" stroke-width="3" stroke-linecap="round"/>
+          <polygon points="492,304 484,291 478,302" fill="${green}"/>
+          <text x="456" y="324" fill="${green}" font-size="15" font-weight="800" font-family="Space Grotesk, sans-serif">Y (глубина, k = 1)</text>
+          <!-- Origin -->
+          <circle cx="320" cy="205" r="5" fill="${gold}" stroke="${ink}" stroke-width="1.5"/>
+          <text x="328" y="224" fill="${ink}" font-size="13" font-weight="700">O</text>
+          <!-- Angle arcs -->
+          <path d="M 248 205 A 72 72 0 0 0 258 241" fill="none" stroke="${gold}" stroke-width="2"/>
+          <text x="218" y="228" fill="${gold}" font-size="13" font-weight="700">30°</text>
+          <path d="M 392 205 A 72 72 0 0 1 382 241" fill="none" stroke="${gold}" stroke-width="2"/>
+          <text x="396" y="228" fill="${gold}" font-size="13" font-weight="700">30°</text>
+          <path d="M 320 140 A 65 65 0 0 0 264 237" fill="none" stroke="${muted}" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <text x="242" y="152" fill="${ink}" font-size="13" font-weight="700">120°</text>
+          <path d="M 320 140 A 65 65 0 0 1 376 237" fill="none" stroke="${muted}" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <text x="372" y="152" fill="${ink}" font-size="13" font-weight="700">120°</text>
+          <text x="303" y="278" fill="${ink}" font-size="13" font-weight="700">120°</text>
+        </svg>`;
+      if (cap) cap.textContent = 'Прямоугольная изометрия (ГОСТ 2.317-2011): углы между осями X, Y, Z равны 120°, наклон X и Y к горизонтали — 30°, размеры откладываются в натуральную величину (1:1).';
+    } else if (activeAxoTab === 'dim') {
+      stage.innerHTML = `
+        <svg viewBox="0 0 640 360" width="100%" height="360" role="img" aria-label="Диметрические оси">
+          <rect width="640" height="360" fill="none" rx="12"/>
+          <line x1="90" y1="200" x2="550" y2="200" stroke="${muted}" stroke-width="1.2" stroke-dasharray="6 5"/>
+          <!-- Z -->
+          <line x1="320" y1="200" x2="320" y2="42" stroke="${blue}" stroke-width="3"/>
+          <polygon points="320,34 314,48 326,48" fill="${blue}"/>
+          <text x="332" y="50" fill="${blue}" font-size="15" font-weight="800">Z (k = 1)</text>
+          <!-- X: 7 deg 10 min (slope 1:8) -->
+          <line x1="320" y1="200" x2="112" y2="226" stroke="${red}" stroke-width="3"/>
+          <polygon points="104,227 118,231 116,219" fill="${red}"/>
+          <text x="74" y="252" fill="${red}" font-size="15" font-weight="800">X (7°10′, k = 1)</text>
+          <!-- Y: 41 deg 25 min (slope 7:8) -->
+          <line x1="320" y1="200" x2="455" y2="318" stroke="${green}" stroke-width="3"/>
+          <polygon points="462,324 456,310 447,319" fill="${green}"/>
+          <text x="415" y="344" fill="${green}" font-size="15" font-weight="800">Y (41°25′, k = 0.5)</text>
+          <circle cx="320" cy="200" r="5" fill="${gold}" stroke="${ink}" stroke-width="1.5"/>
+          <text x="200" y="232" fill="${gold}" font-size="13" font-weight="700">7°10′ (уклон 1:8)</text>
+          <text x="392" y="238" fill="${gold}" font-size="13" font-weight="700">41°25′ (уклон 7:8)</text>
+        </svg>`;
+      if (cap) cap.textContent = 'Прямоугольная диметрия: по осям X и Z размеры откладывают без сокращения (k = 1), а по оси Y — в два раза меньше (k = 0.5), что удобно для деталей с развитым передним фасадом.';
+    } else if (activeAxoTab === 'cube') {
+      stage.innerHTML = `
+        <svg viewBox="0 0 640 360" width="100%" height="360" role="img" aria-label="Построение куба в изометрии">
+          <!-- Axes behind cube -->
+          <line x1="320" y1="230" x2="320" y2="36" stroke="${blue}" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <line x1="320" y1="230" x2="130" y2="338" stroke="${red}" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <line x1="320" y1="230" x2="510" y2="338" stroke="${green}" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <!-- Cube faces -->
+          <polygon points="320,86 424,146 320,206 216,146" fill="${faceTop}" stroke="${ink}" stroke-width="2.4"/>
+          <polygon points="216,146 320,206 320,318 216,258" fill="${faceLeft}" stroke="${ink}" stroke-width="2.4"/>
+          <polygon points="424,146 320,206 320,318 424,258" fill="${faceRight}" stroke="${ink}" stroke-width="2.4"/>
+          <!-- Hidden back edges -->
+          <line x1="320" y1="86" x2="320" y2="198" stroke="${muted}" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <line x1="320" y1="198" x2="216" y2="258" stroke="${muted}" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <line x1="320" y1="198" x2="424" y2="258" stroke="${muted}" stroke-width="1.4" stroke-dasharray="5 4"/>
+          <!-- Step badges -->
+          <text x="48" y="76" fill="${ink}" font-size="13" font-weight="700">1. Оси X, Y, Z (120°)</text>
+          <text x="48" y="102" fill="${red}" font-size="13" font-weight="700">2. Ромб основания (a × a)</text>
+          <text x="444" y="76" fill="${blue}" font-size="13" font-weight="700">3. Вертикали вдоль Z</text>
+          <text x="444" y="102" fill="${gold}" font-size="13" font-weight="700">4. Верхняя грань + штриховка</text>
+          <text x="200" y="294" fill="${red}" font-size="13" font-weight="800">a</text>
+          <text x="434" y="294" fill="${green}" font-size="13" font-weight="800">a</text>
+          <text x="434" y="206" fill="${blue}" font-size="13" font-weight="800">a</text>
+        </svg>`;
+      if (cap) cap.textContent = 'Пошаговое построение куба в изометрии: сначала строят нижний ромб со стороной a параллельно осям X и Y, поднимают вертикальные рёбра вдоль Z и замыкают верхнюю грань.';
+    } else {
+      stage.innerHTML = `
+        <svg viewBox="0 0 640 360" width="100%" height="360" role="img" aria-label="Окружность и овал в изометрии">
+          <!-- Isometric rhombus -->
+          <polygon points="320,58 494,158 320,258 146,158" fill="none" stroke="${muted}" stroke-width="1.6" stroke-dasharray="6 4"/>
+          <!-- Axes inside rhombus -->
+          <line x1="233" y1="108" x2="407" y2="208" stroke="${red}" stroke-width="1.6" stroke-dasharray="5 3"/>
+          <line x1="407" y1="108" x2="233" y2="208" stroke="${green}" stroke-width="1.6" stroke-dasharray="5 3"/>
+          <!-- Major & Minor axes of ellipse -->
+          <line x1="176" y1="158" x2="464" y2="158" stroke="${gold}" stroke-width="1.6"/>
+          <line x1="320" y1="92" x2="320" y2="224" stroke="${blue}" stroke-width="1.6"/>
+          <!-- Isometric Ellipse -->
+          <ellipse cx="320" cy="158" rx="122" ry="71" fill="${faceTop}" stroke="${ink}" stroke-width="3"/>
+          <!-- 4 centers -->
+          <circle cx="320" cy="58" r="4" fill="${gold}"/>
+          <circle cx="320" cy="258" r="4" fill="${gold}"/>
+          <circle cx="236" cy="158" r="4" fill="${blue}"/>
+          <circle cx="404" cy="158" r="4" fill="${blue}"/>
+          <text x="330" y="54" fill="${gold}" font-size="12" font-weight="700">O₁ (центр большой дуги)</text>
+          <text x="330" y="274" fill="${gold}" font-size="12" font-weight="700">O₂</text>
+          <text x="150" y="314" fill="${gold}" font-size="13.5" font-weight="800">Большая ось эллипса = 1.22 · d</text>
+          <text x="150" y="336" fill="${blue}" font-size="13.5" font-weight="800">Малая ось эллипса = 0.71 · d</text>
+        </svg>`;
+      if (cap) cap.textContent = 'Окружность диаметром d в изометрии проецируется в эллипс (овал): большая ось равна 1.22·d, малая ось равна 0.71·d, а на чертеже овал строят методом 4 центров внутри изометрического ромба.';
+    }
+  }
+
+  function initAxonometryView() {
+    document.querySelectorAll('#view-axonometry [data-axo-mode]').forEach(btn => {
+      if (btn.dataset.axoBound) return;
+      btn.dataset.axoBound = '1';
+      btn.addEventListener('click', () => {
+        renderAxonometryStage(btn.dataset.axoMode);
+      });
+    });
+    renderAxonometryStage('iso');
+  }
+
+  // ==========================================================================
   // INITIALIZE ALL MODULES ON DOM READY
   // ==========================================================================
   window.addEventListener('DOMContentLoaded', () => {
@@ -3985,6 +4142,7 @@
     initDashboard();
     initProjectionLab();
     initIsometricBuilder();
+    initAxonometryView();
     initTrainingModule();
     initChallengesModule();
     initProgressModule();
@@ -4000,6 +4158,7 @@
       renderSkillTreeSVG();
       renderProjectionLabAll();
       renderBuilderAll();
+      renderAxonometryStage();
       renderTrainingCanvas();
       renderCurrentChallenge();
       renderProgressPage();

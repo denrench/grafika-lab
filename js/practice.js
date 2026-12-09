@@ -282,38 +282,15 @@ window.GrafikaPractice = (function () {
   function getTasksForTopic(ch) {
     const tid = ch.topic_id;
     const num = String(ch.id).padStart(2, '0');
-    const extra = TOPIC_EXTRA_TASKS[ch.id] || TOPIC_EXTRA_TASKS[1];
     return [
       {
         task_id: `task-${num}-quiz`,
         topic_id: tid,
         chapter_id: ch.id,
         type: 'quiz',
-        typeLabel: 'Тест по теме',
-        title: `Задание 1. Проверка понимания темы «${ch.title}»`,
+        typeLabel: 'Тест по главе',
+        title: `Тест по главе ${num}: «${ch.title}»`,
         questions: ch.quiz || []
-      },
-      {
-        task_id: `task-${num}-match`,
-        topic_id: tid,
-        chapter_id: ch.id,
-        type: 'match',
-        typeLabel: extra.matchTypeLabel,
-        title: extra.matchTitle,
-        prompt: extra.matchPrompt,
-        pairs: extra.pairs
-      },
-      {
-        task_id: `task-${num}-lab`,
-        topic_id: tid,
-        chapter_id: ch.id,
-        type: 'lab',
-        typeLabel: extra.labTypeLabel,
-        title: extra.labTitle,
-        desc: extra.labDesc,
-        labView: extra.labView,
-        labBtn: extra.labBtn,
-        checks: extra.labChecks
       }
     ];
   }
@@ -373,9 +350,9 @@ window.GrafikaPractice = (function () {
     window.GrafikaAuth.saveCurrentUser(user);
 
     if (passed && window.GrafikaAuth.awardPoints) {
-      const aw = window.GrafikaAuth.awardPoints(`practice_task:${task.task_id}`, 20, `Практика: ${task.title} (${scorePct}%)`);
+      window.GrafikaAuth.awardPoints(`practice_task:${task.task_id}`, 20, `Тест: ${task.title} (${scorePct}%)`);
       if (window.GrafikaShowToast) {
-        window.GrafikaShowToast(aw.duplicate ? `Задание сохранено (${scorePct}%)` : `Задание выполнено (${scorePct}%)! +20 PTS`);
+        window.GrafikaShowToast(`Тест успешно пройден (${scorePct}%)!`);
       }
     } else if (window.GrafikaShowToast) {
       window.GrafikaShowToast(`Результат сохранён: ${scorePct}%. Попробуйте улучшить результат!`);

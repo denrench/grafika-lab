@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/upgrade.css" />
   <link rel="stylesheet" href="css/identity.css" />
-  <link rel="stylesheet" href="css/redesign.css?v=20261209-mobacc" />
+  <link rel="stylesheet" href="css/redesign.css?v=20261209-clean2" />
   <link rel="stylesheet" href="css/album3d.css" />
   <link rel="stylesheet" href="css/themes.css?v=20261204-obsidian" />
 </head>
@@ -748,7 +748,7 @@
         </button>
       </div>
 
-      <div class="xp-badge" data-nav="store" style="cursor:pointer;" title="GRAFIX Points — открыть магазин наград">
+      <div class="xp-badge" style="display:none !important;" aria-hidden="true">
         <span class="xp-label">LVL <strong id="header-lvl">1</strong></span>
         <span class="xp-sep">|</span>
         <span class="xp-val"><strong id="header-xp">0</strong> PTS</span>
@@ -777,29 +777,34 @@
           </button>
         </div>
       </div>
-      <button class="mini-btn" id="profile-modal-btn" title="Настройки оформления и анимаций">⚙</button>
-      <div class="topbar-guest-controls" id="topbar-guest-controls">
-        <span class="topbar-guest-label" id="topbar-guest-label" data-i18n="topbar_guest_label">Гость</span>
-        <button type="button" class="topbar-login-btn" id="topbar-guest-login-btn" data-i18n="topbar_login_btn">Вход</button>
+      <button class="mini-btn" id="profile-modal-btn" title="Настройки оформления и анимаций" style="display:none;">⚙</button>
+      <div class="topbar-primary-nav" aria-label="Основная навигация">
+        <button type="button" class="topbar-main-link" data-nav="home" id="topbar-home-btn">
+          <span>Главная</span>
+        </button>
+        <div class="topbar-guest-controls" id="topbar-guest-controls">
+          <span class="topbar-guest-label" id="topbar-guest-label" data-i18n="topbar_guest_label">Гость</span>
+          <button type="button" class="topbar-login-btn" id="topbar-guest-login-btn" data-i18n="topbar_login_btn">Вход</button>
+        </div>
+        <button class="profile-btn topbar-main-link" data-nav="account" id="topbar-account-btn" title="Личный кабинет">
+          <span class="profile-avatar" id="header-role-badge">СТУД</span>
+          <span class="profile-name" id="header-user-name" data-i18n="nav_account">Аккаунт</span>
+        </button>
+        <button class="switch-role-topbtn" id="btn-logout-topbar" title="Выйти из аккаунта" data-i18n="btn_logout">
+          Выйти
+        </button>
+        <button type="button" class="grafix-hamburger-btn" id="grafix-menu-toggle" aria-label="Открыть меню разделов" aria-expanded="false" aria-controls="grafix-nav-drawer" title="Меню разделов">
+          <span class="gh-bar"></span>
+          <span class="gh-bar"></span>
+          <span class="gh-bar"></span>
+        </button>
       </div>
-      <button class="profile-btn" data-nav="account" id="topbar-account-btn" title="Личный кабинет">
-        <span class="profile-avatar" id="header-role-badge">СТУД</span>
-        <span class="profile-name" id="header-user-name" data-i18n="nav_account">Аккаунт</span>
-      </button>
-      <button class="switch-role-topbtn" id="btn-logout-topbar" title="Выйти из аккаунта" data-i18n="btn_logout">
-        Выйти
-      </button>
-      <button type="button" class="grafix-hamburger-btn" id="grafix-menu-toggle" aria-label="Открыть меню разделов" aria-expanded="false" aria-controls="grafix-nav-drawer" title="Меню разделов">
-        <span class="gh-bar"></span>
-        <span class="gh-bar"></span>
-        <span class="gh-bar"></span>
-      </button>
     </div>
   </header>
 
-  <!-- SLIDE-OVER 5-SECTION NAVIGATION DRAWER (☰) -->
+  <!-- SLIDE-OVER 7-SECTION LEARNING MENU DRAWER (☰) -->
   <div class="grafix-drawer-backdrop" id="grafix-nav-backdrop" aria-hidden="true"></div>
-  <aside class="grafix-nav-drawer" id="grafix-nav-drawer" aria-label="Меню разделов GRAFIX LAB" aria-hidden="true">
+  <aside class="grafix-nav-drawer" id="grafix-nav-drawer" aria-label="Меню учебных разделов GRAFIX LAB" aria-hidden="true">
     <div class="gnd-header">
       <div class="gnd-brand">GRAFIX <span class="accent-cyan">LAB</span></div>
       <button type="button" class="gnd-close-btn" id="grafix-nav-close" aria-label="Закрыть меню">✕</button>
@@ -809,9 +814,17 @@
         <span class="gnd-ico">📚</span>
         <span class="gnd-label" data-i18n="nav_textbook">Учебник</span>
       </button>
+      <button type="button" class="gnd-item" data-nav="lessons">
+        <span class="gnd-ico">📘</span>
+        <span class="gnd-label" data-i18n="nav_lessons">Уроки</span>
+      </button>
       <button type="button" class="gnd-item" data-nav="practice">
         <span class="gnd-ico">✅</span>
         <span class="gnd-label" data-i18n="nav_practice">Практика</span>
+      </button>
+      <button type="button" class="gnd-item" data-nav="album">
+        <span class="gnd-ico">📖</span>
+        <span class="gnd-label" data-i18n="nav_album">Альбом чертежей</span>
       </button>
       <button type="button" class="gnd-item" data-nav="drafting">
         <span class="gnd-ico">📐</span>
@@ -821,15 +834,15 @@
         <span class="gnd-ico">🧱</span>
         <span class="gnd-label" data-i18n="nav_builder">3D-конструктор</span>
       </button>
-      <button type="button" class="gnd-item" data-nav="projection">
-        <span class="gnd-ico">🧊</span>
-        <span class="gnd-label">3D-тренажёр</span>
+      <button type="button" class="gnd-item" data-nav="axonometry">
+        <span class="gnd-ico">🧭</span>
+        <span class="gnd-label">Аксонометрия и изометрические оси</span>
       </button>
     </nav>
     <div class="gnd-footer">
       <button type="button" class="gnd-account-link" id="gnd-go-account">
         <span>👤</span>
-        <span data-i18n="nav_home">Главная / Аккаунт</span>
+        <span data-i18n="nav_account">Аккаунт</span>
       </button>
     </div>
   </aside>
@@ -843,93 +856,23 @@
          VIEW 1: HOME (HERO + DASHBOARD)
          ========================================== -->
     <section id="view-home" class="view-section active">
-      <!-- PERSONAL STUDENT CABINET HERO (MAIN START HUB AFTER REGISTRATION) -->
-      <div class="cabinet-hero-card dash-card" id="student-home-overview">
-        <div class="gl-cab-masthead">
-          <span class="gl-cab-masthead-brand">
-            <span class="gl-hero-index-dot"></span>
-            <span>GRAFIX LAB // 3D GRAPHICS STUDIO</span>
-          </span>
-          <span>ISO 128 · ГОСТ 2.305 · X·Y·Z</span>
-        </div>
-        <div class="gl-cab-hero-layout">
-          <div>
-            <div class="cab-hero-top">
-              <div class="cab-user-block">
-                <div class="cab-avatar-lg" id="cab-avatar-lg">СТ</div>
-                <div>
-                  <div class="cab-kicker-row">
-                    <span class="rws-badge" id="rws-badge">КАБИНЕТ СТУДЕНТА</span>
-                    <span class="mono-muted" id="rws-course">Курс: Инженерная графика и CAD</span>
-                  </div>
-                  <h1 class="cab-welcome-title" id="rws-greeting">Добро пожаловать!</h1>
-                  <p class="cab-welcome-sub" id="cab-welcome-sub">Твоё обучение начинается здесь. Выбери первую тему, изучи теорию и попробуй выполнить своё первое построение.</p>
-                  <div class="mono-muted" id="cab-meta-dates" style="margin-top:6px;">Дата регистрации: — • Последняя активность: — • Средняя оценка: —</div>
-                  <form id="cab-join-group-form" class="cab-join-inline">
-                    <input type="text" id="cab-join-code-input" placeholder="Код приглашения группы (напр. IG-204)" />
-                    <button type="submit" class="mini-btn">Присоединиться к группе</button>
-                  </form>
-                </div>
-              </div>
-              <div class="cab-metrics-cluster">
-                <div class="sho-pill-metric">
-                  <span class="sho-pm-lbl">УРОВЕНЬ</span>
-                  <strong class="sho-pm-val" id="sho-level-val">1</strong>
-                  <span class="sho-pm-sub" id="sho-level-next">До ур. 2: 60 PTS</span>
-                </div>
-                <div class="sho-pill-metric">
-                  <span class="sho-pm-lbl">БАЛЛЫ</span>
-                  <strong class="sho-pm-val accent-cyan" id="sho-points-val">0</strong>
-                  <span class="sho-pm-sub">GRAFIX Points</span>
-                </div>
-                <div class="sho-pill-metric">
-                  <span class="sho-pm-lbl">ПРОГРЕСС</span>
-                  <strong class="sho-pm-val" id="sho-course-pct">0%</strong>
-                  <span class="sho-pm-sub" id="sho-course-meta">0 / 12 уроков</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="gl-cab-3d-pod" title="Потяните, чтобы повернуть 3D-фигуру">
-            <canvas id="gl-cabinet-3d-canvas" width="220" height="190"></canvas>
-            <div class="gl-cab-3d-caption">
-              <span>ISO 3D</span>
-              <span>LIVE ↻</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="cab-progress-bar-row">
-          <div class="cab-prog-left">
-            <div class="lp-track sho-track">
-              <div class="lp-fill" id="sho-course-bar" style="width: 0%;"></div>
-            </div>
-            <div class="sho-topics-row" id="sho-topics-row"></div>
-          </div>
-          <div class="cab-continue-box">
-            <span class="sho-kicker" id="cab-next-kicker" data-i18n="dash_continue_tag">ПРОДОЛЖИТЬ ОБУЧЕНИЕ</span>
-            <div class="sho-next-title" id="sho-next-lesson-title">Глава 1 и Урок 01: Основы инженерной графики</div>
-            <div class="sho-next-actions">
-              <button class="btn-primary small" id="sho-continue-btn">
-                <span data-i18n="dash_continue_btn">Продолжить обучение →</span>
-              </button>
-              <button class="btn-secondary small" data-go="textbook">Открыть учебник</button>
-            </div>
-          </div>
-        </div>
+      <!-- Hidden compatibility container (Account info lives strictly in #view-account) -->
+      <div class="cabinet-hero-card dash-card" id="student-home-overview" style="display:none !important;" aria-hidden="true">
+        <span id="cab-avatar-lg"></span><span id="rws-badge"></span><span id="rws-course"></span><span id="rws-greeting"></span><span id="cab-welcome-sub"></span><span id="cab-meta-dates"></span>
+        <form id="cab-join-group-form"><input type="text" id="cab-join-code-input" /></form>
+        <strong id="sho-level-val">1</strong><span id="sho-level-next"></span><strong id="sho-points-val">0</strong><strong id="sho-course-pct">0%</strong><span id="sho-course-meta"></span>
+        <div id="sho-course-bar"></div><div id="sho-topics-row"></div><span id="cab-next-kicker"></span><div id="sho-next-lesson-title"></div><button id="sho-continue-btn"></button>
+        <canvas id="gl-cabinet-3d-canvas" width="220" height="190"></canvas>
       </div>
 
-      <!-- DAILY QUEST CARD (ASIA/ALMATY, 4-STEP PIPELINE, +5 GRAFIX POINTS) -->
-      <div class="dash-card daily-quest-home-card" id="daily-quest-home-card"></div>
-
-      <!-- 7 MAIN FUNCTIONAL CABINET CARDS -->
+      <!-- 7 APPROVED LEARNING SECTIONS ON HOME -->
       <div class="cabinet-hub-section">
         <div class="cab-section-head">
           <div>
-            <span class="tech-kicker">ЛИЧНЫЙ КАБИНЕТ // ВСЕ РАЗДЕЛЫ ПЛАТФОРМЫ</span>
-            <h2 class="cab-section-title">Выберите раздел для обучения и практики</h2>
+            <span class="tech-kicker">GRAFIX LAB // ГЛАВНАЯ СТРАНИЦА</span>
+            <h2 class="cab-section-title">Учебные разделы платформы</h2>
           </div>
-          <span class="mono-muted">ПУТЬ: УЧЕБНИК → УРОКИ → ПРАКТИКА → ОЦЕНКА → ПРОГРЕСС</span>
+          <span class="mono-muted">УЧЕБНИК → УРОКИ → ПРАКТИКА → ИНСТРУМЕНТЫ</span>
         </div>
 
         <div class="cabinet-cards-grid">
@@ -939,68 +882,8 @@
               <span class="cab-fc-badge" id="cab-badge-textbook">12 глав</span>
             </div>
             <h3 class="cab-fc-title">Учебник</h3>
-            <p class="cab-fc-desc">Изучай инженерную графику с помощью подробных теоретических материалов, схем, примеров и наглядных чертежей.</p>
+            <p class="cab-fc-desc">Теоретические лекции по инженерной графике: главы, определения, правила черчения, схемы и чертежи-примеры.</p>
             <span class="cab-fc-link">Открыть учебник →</span>
-          </button>
-
-          <button class="cab-feature-card" data-go="practice">
-            <div class="cab-fc-top">
-              <span class="cab-fc-icon">✅</span>
-              <span class="cab-fc-badge">36 заданий</span>
-            </div>
-            <h3 class="cab-fc-title">Практика</h3>
-            <p class="cab-fc-desc">Закрепляй полученные знания с помощью практических заданий и проверяй, насколько хорошо ты освоил изученный материал.</p>
-            <span class="cab-fc-link">Начать практику →</span>
-          </button>
-
-          <button class="cab-feature-card" data-go="builder">
-            <div class="cab-fc-top">
-              <span class="cab-fc-icon">🧱</span>
-              <span class="cab-fc-badge">48 фигур • 56 цветов</span>
-            </div>
-            <h3 class="cab-fc-title">3D-конструктор</h3>
-            <p class="cab-fc-desc">Создавай собственные объёмные модели из геометрических элементов и изучай форму объектов в пространстве.</p>
-            <span class="cab-fc-link">Открыть конструктор →</span>
-          </button>
-
-          <button class="cab-feature-card" data-go="drafting">
-            <div class="cab-fc-top">
-              <span class="cab-fc-icon">📐</span>
-              <span class="cab-fc-badge">2D CAD • PDF / PNG</span>
-            </div>
-            <h3 class="cab-fc-title">Чертёжный редактор</h3>
-            <p class="cab-fc-desc">Создавай технические чертежи самостоятельно, используя инструменты построения и правила инженерной графики.</p>
-            <span class="cab-fc-link">Открыть редактор →</span>
-          </button>
-
-          <button class="cab-feature-card" data-go="projection">
-            <div class="cab-fc-top">
-              <span class="cab-fc-icon">🧊</span>
-              <span class="cab-fc-badge">32 модели • V/H/W</span>
-            </div>
-            <h3 class="cab-fc-title">3D-тренажёр</h3>
-            <p class="cab-fc-desc">Развивай пространственное мышление, учись понимать объёмные формы и строить изображения объектов.</p>
-            <span class="cab-fc-link">Открыть 3D-тренажёр →</span>
-          </button>
-
-          <button class="cab-feature-card" data-go="store">
-            <div class="cab-fc-top">
-              <span class="cab-fc-icon">🛍</span>
-              <span class="cab-fc-badge">GRAFIX Points</span>
-            </div>
-            <h3 class="cab-fc-title">Магазин персонажа</h3>
-            <p class="cab-fc-desc">Используй заработанные GRAFIX Points, чтобы открывать новую одежду, аксессуары и создавать уникальный образ своего персонажа.</p>
-            <span class="cab-fc-link">Открыть магазин →</span>
-          </button>
-
-          <button class="cab-feature-card" data-go="album">
-            <div class="cab-fc-top">
-              <span class="cab-fc-icon">📖</span>
-              <span class="cab-fc-badge" id="cab-badge-album">3D-книга</span>
-            </div>
-            <h3 class="cab-fc-title">Альбом чертежей</h3>
-            <p class="cab-fc-desc">Интерактивная книга с перелистыванием страниц, поэтапным построением чертежей, масштабированием и удобным просмотром на телефоне.</p>
-            <span class="cab-fc-link">Листать альбом →</span>
           </button>
 
           <button class="cab-feature-card" data-go="lessons">
@@ -1009,8 +892,58 @@
               <span class="cab-fc-badge" id="cab-badge-lessons">12 уроков</span>
             </div>
             <h3 class="cab-fc-title">Уроки</h3>
-            <p class="cab-fc-desc">Последовательная программа из 12 уроков, связанных с учебником: цель, визуальное демо, практика, самостоятельное задание и оценки.</p>
+            <p class="cab-fc-desc">Подробные объяснения чертежей, правил построения, расположения видов и последовательности выполнения.</p>
             <span class="cab-fc-link">Перейти к урокам →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="practice">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">✅</span>
+              <span class="cab-fc-badge">Тесты по главам</span>
+            </div>
+            <h3 class="cab-fc-title">Практика</h3>
+            <p class="cab-fc-desc">Тестовые задания по главам учебника для проверки усвоения теоретического материала.</p>
+            <span class="cab-fc-link">Перейти к тестам →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="album">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">📖</span>
+              <span class="cab-fc-badge" id="cab-badge-album">Только просмотр</span>
+            </div>
+            <h3 class="cab-fc-title">Альбом чертежей</h3>
+            <p class="cab-fc-desc">Просмотр готовых учебных чертежей и примеров построений с перелистыванием страниц и масштабированием.</p>
+            <span class="cab-fc-link">Листать альбом →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="drafting">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">📐</span>
+              <span class="cab-fc-badge">2D CAD</span>
+            </div>
+            <h3 class="cab-fc-title">Чертёжный редактор</h3>
+            <p class="cab-fc-desc">Создание и редактирование собственных чертежей с координатной сеткой, размерами, масштабированием и экспортом.</p>
+            <span class="cab-fc-link">Открыть редактор →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="builder">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">🧱</span>
+              <span class="cab-fc-badge">48 фигур • 56 цветов</span>
+            </div>
+            <h3 class="cab-fc-title">3D-конструктор</h3>
+            <p class="cab-fc-desc">Создание объёмных моделей из геометрических элементов с вращением, цветами, материалами и сохранением проектов.</p>
+            <span class="cab-fc-link">Открыть конструктор →</span>
+          </button>
+
+          <button class="cab-feature-card" data-go="axonometry">
+            <div class="cab-fc-top">
+              <span class="cab-fc-icon">🧭</span>
+              <span class="cab-fc-badge">Оси X, Y, Z • 120°</span>
+            </div>
+            <h3 class="cab-fc-title">Аксонометрия и изометрические оси</h3>
+            <p class="cab-fc-desc">Изучение аксонометрических проекций, расположения осей X, Y, Z, углов между ними и построения объёмных изображений.</p>
+            <span class="cab-fc-link">Изучить аксонометрию →</span>
           </button>
         </div>
       </div>
@@ -1085,137 +1018,6 @@
               <button class="hud-ctrl-btn" id="hero-btn-xray" title="Скрытые рёбра (штриховые)">ШТРИХИ</button>
               <button class="hud-ctrl-btn" id="hero-btn-explode" title="Разнести сборочный узел">ВЗРЫВ-СХЕМА</button>
               <button class="hud-ctrl-btn" id="hero-btn-dims" title="Показать размерные линии">РАЗМЕРЫ</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- SECTION DIVIDER -->
-      <div class="tech-divider">
-        <span class="td-line"></span>
-        <span class="td-label">01 // ЦЕНТР ОБУЧЕНИЯ И ПРОГРЕССИИ (DASHBOARD)</span>
-        <span class="td-line"></span>
-      </div>
-
-      <!-- DASHBOARD SECTION -->
-      <div class="dashboard-grid">
-        <!-- Continue Learning Card -->
-        <div class="dash-card continue-card">
-          <div class="card-corner-tag" id="dash-role-module-tag">ТЕКУЩИЙ МОДУЛЬ // УРОК 04</div>
-          <div class="continue-body">
-            <div class="continue-info">
-              <span class="module-pill">РАЗДЕЛ: ОРТОГОНАЛЬНЫЕ ПРОЕКЦИИ</span>
-              <h3 id="dash-current-lesson-title">Построение вида слева по двум заданным проекциям детали со сквозным пазом</h3>
-              <p id="dash-current-lesson-desc">Изучите правило проекционной связи (линии связи под 45°) и невидимые контуры детали.</p>
-              <div class="lesson-progress-row">
-                <div class="lp-track">
-                  <div class="lp-fill" id="dash-lesson-bar" style="width: 65%;"></div>
-                </div>
-                <span class="lp-pct" id="dash-lesson-pct">65%</span>
-              </div>
-            </div>
-            <div class="continue-actions">
-              <button class="btn-primary" id="dash-continue-btn">
-                <span>ПРОДОЛЖИТЬ →</span>
-              </button>
-              <button class="btn-ghost small" data-go="projection">Открыть в Лаборатории</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Daily Quest Card -->
-        <div class="dash-card daily-card">
-          <div class="card-header-row">
-            <span class="card-kicker accent-orange">ЗАДАНИЕ ДНЯ</span>
-            <span class="reward-pill">+150 XP</span>
-          </div>
-          <h4 class="daily-title">СОБЕРИ 3 ИЗОМЕТРИЧЕСКИЕ ФИГУРЫ</h4>
-          <p class="daily-desc">Добавь не менее 4 геометрических блоков в изометрическом конструкторе или пройди проверку проекций.</p>
-          <div class="daily-progress-wrap">
-            <div class="daily-steps" id="daily-steps-indicator">
-              <span class="d-step done">1</span>
-              <span class="d-step done">2</span>
-              <span class="d-step" id="daily-step-3">3</span>
-            </div>
-            <span class="daily-status-text" id="daily-status-text">2 / 3 ВЫПОЛНЕНО</span>
-          </div>
-          <button class="btn-secondary full-width" data-go="builder">ПЕРЕЙТИ В КОНСТРУКТОР →</button>
-        </div>
-
-        <!-- Statistics 6 Metrics -->
-        <div class="dash-card stats-card">
-          <div class="card-header-row">
-            <span class="card-kicker" id="stats-card-title">СТАТИСТИКА ОБУЧЕНИЯ</span>
-            <span class="mono-muted">АКТУАЛЬНЫЕ ДАННЫЕ</span>
-          </div>
-          <div class="stats-grid-6">
-            <div class="stat-box">
-              <span class="stat-val accent-cyan" id="stat-lessons">7 / 12</span>
-              <span class="stat-lbl">Пройдено уроков</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-val" id="stat-tasks">19</span>
-              <span class="stat-lbl">Выполнено заданий</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-val accent-orange" id="stat-xp">1,450</span>
-              <span class="stat-lbl">Набрано опыта (XP)</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-val" id="stat-level">УРОВЕНЬ 4</span>
-              <span class="stat-lbl" id="stat-rank-label">Инженер-конструктор</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-val accent-cyan" id="stat-accuracy">94.2%</span>
-              <span class="stat-lbl">Точность построений</span>
-            </div>
-            <div class="stat-box">
-              <span class="stat-val" id="stat-time">04ч 18м</span>
-              <span class="stat-lbl">Время в лаборатории</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Achievements Card -->
-        <div class="dash-card achievements-card">
-          <div class="card-header-row">
-            <span class="card-kicker">ПОСЛЕДНИЕ ДОСТИЖЕНИЯ</span>
-            <button class="link-btn" data-go="progress">Все награды →</button>
-          </div>
-          <div class="ach-list" id="dash-ach-list">
-            <!-- Rendered by JS -->
-          </div>
-        </div>
-
-        <!-- Interactive Skill Tree Map -->
-        <div class="dash-card skillmap-card">
-          <div class="card-header-row">
-            <div>
-              <span class="card-kicker">КАРТА НАВЫКОВ // ОБРАЗОВАТЕЛЬНЫЙ МАРШРУТ</span>
-              <h3 class="card-title-sm">Древо инженерных компетенций</h3>
-            </div>
-            <div class="skill-legend">
-              <span class="s-leg passed"><i></i> Пройдено</span>
-              <span class="s-leg current"><i></i> Текущая цель</span>
-              <span class="s-leg available"><i></i> Доступно</span>
-              <span class="s-leg locked"><i></i> Заблокировано</span>
-            </div>
-          </div>
-
-          <div class="skillmap-layout">
-            <div class="skillmap-svg-wrap">
-              <svg id="skill-tree-svg" viewBox="0 0 780 340" class="skill-tree-svg"></svg>
-            </div>
-            <div class="skill-inspector" id="skill-inspector">
-              <div class="si-badge" id="si-status-badge">ТЕКУЩАЯ ЦЕЛЬ</div>
-              <div class="si-branch" id="si-branch">ВЕТКА: ПРОЕКЦИИ</div>
-              <h4 class="si-title" id="si-title">Ортогональные проекции и виды</h4>
-              <p class="si-desc" id="si-desc">Метод Монжа. Проецирование детали на три взаимно перпендикулярные плоскости V, H, W. Линии проекционной связи.</p>
-              <div class="si-meta">
-                <span>Награда: <strong id="si-xp" class="accent-orange">+200 XP</strong></span>
-                <span>Модуль: <strong id="si-mod">LAB-02</strong></span>
-              </div>
-              <button class="btn-primary full-width" id="si-action-btn">ЗАПУСТИТЬ УРОК И ТРЕНАЖЁР →</button>
             </div>
           </div>
         </div>
@@ -1642,7 +1444,6 @@
             <div class="ws-dropdown" data-ws-drop="settings">
               <button type="button" data-ws-cmd="toggle_grid">⊞ Показать / скрыть сетку</button>
               <button type="button" data-ws-cmd="toggle_axes">🧭 Показать / скрыть оси X, Y, Z</button>
-              <button type="button" data-ws-cmd="learning">🎓 Режим обучения</button>
               <button type="button" data-ws-cmd="reset_cam">⌖ Сбросить камеру</button>
             </div>
           </div>
@@ -1660,7 +1461,7 @@
           <span class="ws-sep"></span>
           <button type="button" class="ws-top-btn" id="ws-toggle-ortho-panel" title="3 ортогональные проекции">📐</button>
           <button type="button" class="ws-top-btn ws-c-violet" id="ws-open-models-gallery" title="Готовые 3D-модели">📚 Модели</button>
-          <button type="button" class="ws-top-btn ws-c-amber" id="ws-toggle-learning" title="Учебный режим">🎓</button>
+          <button type="button" id="ws-toggle-learning" style="display:none !important;" aria-hidden="true"></button>
           <button type="button" class="ws-top-btn ws-c-cyan" id="ws-fullscreen-btn" title="Полноэкранный режим браузера">⛶ На весь экран</button>
           <button type="button" id="b-clear" style="display:none;" aria-hidden="true"></button>
           <button type="button" id="ws-clear-confirm" style="display:none;" aria-hidden="true"></button>
@@ -2022,7 +1823,7 @@
       <div class="cad-studio-layout">
         <!-- Left Toolbar: Tools, Line Style, Colors & Exact Dimensions -->
         <aside class="cad-sidebar">
-          <div class="panel-block cad-task-panel" id="cad-chapter-task-panel"></div>
+          <div class="panel-block cad-task-panel" id="cad-chapter-task-panel" style="display:none !important;" aria-hidden="true"></div>
           <div class="panel-block">
             <div class="panel-title">ИНСТРУМЕНТЫ ЧЕРЧЕНИЯ</div>
             <div class="cad-tools-grid">
@@ -2313,64 +2114,26 @@
     </section>
 
     <!-- ==========================================
-         NEW VIEW: PRACTICE & ASSIGNMENTS HUB
+         NEW VIEW: PRACTICE (ONLY CHAPTER TESTS)
          ========================================== -->
     <section id="view-practice" class="view-section">
       <div class="lab-header-bar">
         <div>
-          <span class="tech-kicker">ПРАКТИКА ПО ТЕМАМ УЧЕБНИКА // 12 ТЕМАТИЧЕСКИХ РАЗДЕЛОВ • 36 ЗАДАНИЙ</span>
-          <h2 class="section-title">ПРАКТИКА — ЗАДАНИЯ, ТЕСТЫ И ПОСТРОЕНИЯ ПО ТЕМАМ</h2>
-          <p class="sec-intro-lead">Закрепляй полученные знания с помощью практических заданий и проверяй, насколько хорошо ты освоил изученный материал.</p>
+          <span class="tech-kicker">ПРАКТИКА // ТЕСТОВЫЕ ЗАДАНИЯ ПО 12 ГЛАВАМ УЧЕБНИКА</span>
+          <h2 class="section-title">ПРАКТИКА — ТЕСТЫ ПО ГЛАВАМ УЧЕБНИКА</h2>
+          <p class="sec-intro-lead">Закрепляй полученные знания с помощью тестовых заданий по главам учебника и проверяй, насколько хорошо ты освоил материал.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn-ghost small" data-go="textbook">📖 Открыть учебник</button>
-          <button class="btn-secondary small" data-go="account">Мои оценки и баллы →</button>
+          <button class="btn-secondary small" data-go="account">Мой прогресс →</button>
         </div>
       </div>
 
-      <!-- TOPIC-BASED PRACTICE HUB (12 TOPICS LINKED TO TEXTBOOK VIA topic_id) -->
+      <!-- TOPIC-BASED CHAPTER TESTS (12 CHAPTERS LINKED TO TEXTBOOK VIA topic_id) -->
       <div id="practice-topics-root" style="margin-bottom:26px;"></div>
 
-      <div class="practice-hub-grid">
-        <div class="dash-card prac-hub-card">
-          <div class="cab-fc-top"><span class="cab-fc-icon">📐</span><span class="cab-fc-badge">V / H / W + Эпюр</span></div>
-          <h3>Лаборатория проекций (Метод Монжа)</h3>
-          <p class="cab-fc-desc">6 инженерных 3D-деталей с синхронным построением трёх ортогональных видов, линий связи 45°, скрытых рёбер и лазерного сканирования.</p>
-          <button class="btn-primary small" data-go="projection">Открыть Лабораторию проекций →</button>
-        </div>
-
-        <div class="dash-card prac-hub-card">
-          <div class="cab-fc-top"><span class="cab-fc-icon">🧭</span><span class="cab-fc-badge">Пошаговое 3D</span></div>
-          <h3>Guided Build — Построение по шагам</h3>
-          <p class="cab-fc-desc">Интерактивное пошаговое 3D-построение с точными размерами (мм), подсказками, проверкой каждого шага и начислением GRAFIX Points.</p>
-          <button class="btn-primary small" data-go="guided">Начать пошаговое построение →</button>
-        </div>
-
-        <div class="dash-card prac-hub-card">
-          <div class="cab-fc-top"><span class="cab-fc-icon">✏️</span><span class="cab-fc-badge">Черчение 2D</span></div>
-          <h3>Чертёжные тренировки (Геометрические построения)</h3>
-          <p class="cab-fc-desc">Интерактивное построение сопряжений дуг, комплексного чертежа Монжа и изометрического овала с управлением параметрами.</p>
-          <button class="btn-primary small" data-go="training">Открыть тренировки →</button>
-        </div>
-
-        <div class="dash-card prac-hub-card">
-          <div class="cab-fc-top"><span class="cab-fc-icon">🎯</span><span class="cab-fc-badge">Проверка чтения</span></div>
-          <h3>Испытания пространственного мышления</h3>
-          <p class="cab-fc-desc">Определите правильный ортогональный чертёж по интерактивной 3D-модели детали, соберите серию верных ответов и получите баллы.</p>
-          <button class="btn-primary small" data-go="challenges">Пройти испытания →</button>
-        </div>
-      </div>
-
-      <div class="dash-card" style="margin-top:20px;">
-        <div class="card-header-row">
-          <div>
-            <span class="card-kicker">НАЗНАЧЕННЫЕ ЗАДАНИЯ И ПРАКТИКА ПО УРОКАМ</span>
-            <h3 class="card-title-sm">Самостоятельные задания с оценкой</h3>
-          </div>
-          <button class="btn-ghost small" data-go="lessons">Все 12 уроков с тестами →</button>
-        </div>
-        <div class="prac-assignments-list" id="prac-assignments-list"></div>
-      </div>
+      <!-- Hidden compatibility anchor -->
+      <div id="prac-assignments-list" style="display:none !important;" aria-hidden="true"></div>
     </section>
 
     <!-- ==========================================
@@ -2483,10 +2246,8 @@
       </div>
     </section>
 
-    <!-- ==========================================
-         NEW VIEW D: GRAFIX POINTS STORE (МАГАЗИН НАГРАД)
-         ========================================== -->
-    <section id="view-store" class="view-section">
+    <!-- Legacy Store hidden permanently -->
+    <section id="view-store" class="view-section" style="display:none !important;" aria-hidden="true">
       <div class="lab-header-bar">
         <div>
           <span class="tech-kicker" data-i18n="store_kicker">GRAFIX POINTS // МАГАЗИН ПЕРСОНАЖА</span>
@@ -2502,92 +2263,125 @@
     </section>
 
     <!-- ==========================================
-         NEW VIEW E: MY ACCOUNT (STRICTLY 2 BLOCKS: MY PROFILE + MY PROGRESS)
+         NEW VIEW E: CLEAN ACCOUNT (ONLY PERSONAL INFO + MY PROGRESS)
          ========================================== -->
     <section id="view-account" class="view-section">
       <div class="lab-header-bar">
         <div>
           <span class="tech-kicker" data-i18n="acc_kicker">ЛИЧНЫЙ ПРОФИЛЬ СТУДЕНТА</span>
-          <h2 class="section-title" data-i18n="acc_title">МОЙ АККАУНТ</h2>
+          <h2 class="section-title" data-i18n="acc_title">АККАУНТ</h2>
         </div>
         <span class="tech-badge cyan" id="acc-role-badge">СТУДЕНТ</span>
       </div>
 
-      <!-- БЛОК 1. МОЙ ПРОФИЛЬ -->
+      <!-- БЛОК 1. ЛИЧНАЯ ИНФОРМАЦИЯ -->
       <div class="dash-card acc-clean-block" id="acc-block-profile">
         <div class="acc-block-head">
-          <span class="tech-kicker">БЛОК 1</span>
+          <span class="tech-kicker">ЛИЧНАЯ ИНФОРМАЦИЯ</span>
           <h3 class="acc-block-title">Мой профиль</h3>
         </div>
-        <div class="account-hero-card acc-profile-inner">
+        <div class="account-hero-card acc-profile-inner" style="margin-bottom:0 !important;">
           <div class="acc-identity">
             <div class="acc-avatar-circle" id="acc-avatar-circle">СТ</div>
             <div>
-              <h3 id="acc-fullname" style="font-size:21px;margin:0 0 4px;">Профиль студента</h3>
-              <div class="mono-muted"><span id="acc-email">—</span> • <span id="acc-inst">—</span></div>
-              <div class="mono-muted">Группа: <strong id="acc-group">—</strong> • Дата регистрации: <span id="acc-regdate">—</span></div>
+              <h3 id="acc-fullname" style="font-size:21px;margin:0 0 4px;">Имя и фамилия студента</h3>
+              <div class="mono-muted">Группа: <strong id="acc-group">—</strong></div>
+              <div class="mono-muted" style="display:none;"><span id="acc-email"></span><span id="acc-inst"></span><span id="acc-regdate"></span></div>
             </div>
           </div>
-          <div class="acc-profile-badges">
-            <div class="b-stat"><strong id="acc-level">УРОВЕНЬ 1</strong></div>
-            <div class="b-stat"><strong id="acc-points" class="accent-cyan">0 PTS</strong></div>
-          </div>
-        </div>
-        <div class="acc-profile-settings" id="account-appearance-card">
-          <div class="panel-title" style="margin-bottom:8px;">НАСТРОЙКИ ПРОФИЛЯ И ОФОРМЛЕНИЯ</div>
-          <div class="theme-preview-cards-grid" id="account-appearance-grid"></div>
+          <span id="acc-level" style="display:none;"></span>
+          <span id="acc-points" style="display:none;"></span>
         </div>
       </div>
 
-      <!-- БЛОК 2. МОЙ ПРОГРЕСС -->
+      <!-- БЛОК 2. МОЙ ПРОГРЕСС (СТРАНИЦА АККАУНТА ЗАКАНЧИВАЕТСЯ ЗДЕСЬ) -->
       <div class="dash-card acc-clean-block" id="acc-block-progress" style="margin-top:18px;">
         <div class="acc-block-head">
-          <span class="tech-kicker">БЛОК 2</span>
+          <span class="tech-kicker">УЧЕБНЫЕ ПОКАЗАТЕЛИ</span>
           <h3 class="acc-block-title">Мой прогресс</h3>
         </div>
 
-        <div id="unified-progress-hub" style="margin-bottom:14px;"></div>
-
         <div class="acc-stats-strip">
+          <div class="stat-box"><span class="stat-val accent-cyan" id="acc-stat-course">0%</span><span class="stat-lbl">Общий процент обучения</span></div>
           <div class="stat-box"><span class="stat-val accent-cyan" id="acc-stat-lessons">0 / 12</span><span class="stat-lbl">Пройдено уроков</span></div>
-          <div class="stat-box"><span class="stat-val" id="acc-stat-tasks">0</span><span class="stat-lbl">Выполнено заданий</span></div>
-          <div class="stat-box"><span class="stat-val accent-cyan" id="acc-stat-avg">—</span><span class="stat-lbl">Средняя оценка</span></div>
+          <div class="stat-box"><span class="stat-val" id="acc-stat-tasks">0</span><span class="stat-lbl">Выполнено тестов</span></div>
+          <div class="stat-box"><span class="stat-val accent-cyan" id="acc-stat-avg">—</span><span class="stat-lbl">Средний результат</span></div>
           <div class="stat-box"><span class="stat-val" id="acc-stat-best">—</span><span class="stat-lbl">Лучший результат</span></div>
-          <div class="stat-box"><span class="stat-val accent-cyan" id="acc-stat-course">0%</span><span class="stat-lbl">Общий прогресс</span></div>
         </div>
 
-        <div class="account-main-grid" style="margin-top:16px;">
-          <div style="display:flex;flex-direction:column;gap:16px;">
-            <div class="dash-card">
-              <div class="panel-title" data-i18n="acc_grades">РЕЗУЛЬТАТЫ ТЕСТОВ И ТАБЛИЦА ОЦЕНОК</div>
-              <div class="grades-table-wrap">
-                <table class="grades-table">
-                  <thead>
-                    <tr><th>Урок</th><th>Задание</th><th>Дата</th><th>Результат</th><th>Оценка</th><th>Баллы</th><th>Статус</th></tr>
-                  </thead>
-                  <tbody id="acc-grades-tbody"></tbody>
-                </table>
-              </div>
-              <div id="acc-grade-detail" class="gb-hint-box" style="display:none;margin-top:12px;"></div>
-            </div>
-
-            <div class="dash-card">
-              <div class="panel-title">ГРАФИК ПРОГРЕССА</div>
-              <canvas id="acc-grades-chart" width="540" height="200" style="width:100%;height:auto;"></canvas>
-            </div>
+        <div class="dash-card" style="margin-top:16px;">
+          <div class="panel-title" data-i18n="acc_grades">РЕЗУЛЬТАТЫ ОБУЧЕНИЯ И ТЕСТОВ</div>
+          <div class="grades-table-wrap">
+            <table class="grades-table">
+              <thead>
+                <tr><th>Урок</th><th>Тест / Задание</th><th>Дата</th><th>Результат</th><th>Оценка</th><th>Статус</th></tr>
+              </thead>
+              <tbody id="acc-grades-tbody"></tbody>
+            </table>
           </div>
+          <div id="acc-grade-detail" class="gb-hint-box" style="display:none;margin-top:12px;"></div>
+        </div>
 
-          <div style="display:flex;flex-direction:column;gap:16px;">
-            <div class="dash-card">
-              <div class="panel-title" data-i18n="acc_ledger">ПОЛУЧЕННЫЕ GRAFIX POINTS И НАГРАДЫ</div>
-              <div id="acc-points-ledger"></div>
+        <!-- Hidden compatibility anchors for legacy JS modules -->
+        <div style="display:none !important;" aria-hidden="true">
+          <canvas id="acc-grades-chart" width="10" height="10"></canvas>
+          <div id="acc-points-ledger"></div>
+          <div id="acc-strengths-list"></div>
+          <div id="acc-difficulties-list"></div>
+          <div id="acc-teacher-comments"></div>
+          <div id="account-appearance-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         DEDICATED VIEW: АКСОНОМЕТРИЯ И ИЗОМЕТРИЧЕСКИЕ ОСИ
+         ========================================== -->
+    <section id="view-axonometry" class="view-section">
+      <div class="section-back-bar">
+        <button type="button" class="btn-back-account" data-nav="home" aria-label="На главную">
+          <svg class="back-arrow-svg" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 10H4.5M9.5 5L4.5 10L9.5 15"/></svg>
+          <span>На главную</span>
+        </button>
+      </div>
+      <div class="lab-header-bar">
+        <div>
+          <span class="tech-kicker">ГОСТ 2.317-2011 // ПРОСТРАНСТВЕННЫЕ ОСИ X, Y, Z</span>
+          <h2 class="section-title">АКСОНОМЕТРИЯ И ИЗОМЕТРИЧЕСКИЕ ОСИ</h2>
+          <p class="sec-intro-lead">Изучение аксонометрических проекций, расположения осей X, Y и Z, углов между осями и построения объёмных изображений.</p>
+        </div>
+      </div>
+
+      <div class="axo-layout-grid">
+        <div class="dash-card axo-visual-card">
+          <div class="axo-mode-tabs" role="tablist">
+            <button type="button" class="b-cat-tab active" data-axo-mode="iso">Прямоугольная изометрия (120°)</button>
+            <button type="button" class="b-cat-tab" data-axo-mode="dim">Прямоугольная диметрия</button>
+            <button type="button" class="b-cat-tab" data-axo-mode="cube">Построение куба</button>
+            <button type="button" class="b-cat-tab" data-axo-mode="oval">Изометрический овал</button>
+          </div>
+          <div class="axo-svg-stage" id="axo-svg-stage"></div>
+          <p class="axo-caption" id="axo-caption">В прямоугольной изометрии все три оси X, Y и Z расположены под углом 120° друг к другу. Оси X и Y наклонены на 30° к горизонтальной линии, а ось Z направлена строго вертикально вверх.</p>
+        </div>
+
+        <div class="dash-card axo-theory-card">
+          <div class="panel-title">ОСНОВНЫЕ ПРАВИЛА АКСОНОМЕТРИИ</div>
+          <div class="axo-rule-list">
+            <div class="axo-rule-item">
+              <strong>1. Расположение осей X, Y, Z</strong>
+              <p>Ось <b>Z</b> — вертикальная (высота), ось <b>X</b> — влево вниз под 30° к горизонтали (длина), ось <b>Y</b> — вправо вниз под 30° (ширина).</p>
             </div>
-
-            <div class="dash-card">
-              <div class="panel-title">ДОСТИЖЕНИЯ И КОММЕНТАРИИ ПРЕПОДАВАТЕЛЯ</div>
-              <div id="acc-strengths-list" style="margin-bottom:10px;"></div>
-              <div id="acc-teacher-comments"><span class="mono-muted">Комментариев от преподавателя пока нет.</span></div>
-              <div id="acc-difficulties-list" style="display:none;"></div>
+            <div class="axo-rule-item">
+              <strong>2. Углы между осями</strong>
+              <p>В изометрии углы равны: <b>∠XOY = ∠YOZ = ∠ZOX = 120°</b>. В диметрии ось X наклонена на 7°10′, а ось Y — на 41°25′.</p>
+            </div>
+            <div class="axo-rule-item">
+              <strong>3. Коэффициенты искажения</strong>
+              <p>В изометрии по всем осям приведённый коэффициент равен <b>1.0</b> (натуральные размеры). В диметрии по X и Z — <b>1.0</b>, а по оси Y размеры уменьшаются вдвое (<b>0.5</b>).</p>
+            </div>
+            <div class="axo-rule-item">
+              <strong>4. Последовательность построения</strong>
+              <p>Проведите оси X, Y, Z → отложите габариты основания по X и Y → поднимите вертикальные рёбра параллельно оси Z → обведите видимый контур сплошной толстой линией.</p>
             </div>
           </div>
         </div>
@@ -2686,27 +2480,27 @@
     </div>
   </div>
 
-  <!-- MOBILE OBSIDIAN CAD PRO BOTTOM 5-TAB BAR -->
+  <!-- MOBILE BOTTOM 5-TAB BAR -->
   <nav id="mobile-bottom-tabbar" class="mobile-bottom-tabbar" aria-label="Мобильная навигация">
     <button type="button" class="mob-tab-btn active" data-mob-nav="home">
       <span class="mob-tab-ico">⌂</span>
       <span>Главная</span>
     </button>
-    <button type="button" class="mob-tab-btn" data-mob-nav="projection">
-      <span class="mob-tab-ico">⬡</span>
-      <span>3D</span>
-    </button>
-    <button type="button" class="mob-tab-btn" data-mob-nav="drafting">
-      <span class="mob-tab-ico">📐</span>
-      <span>Чертёж</span>
-    </button>
     <button type="button" class="mob-tab-btn" data-mob-nav="textbook">
-      <span class="mob-tab-ico">▤</span>
-      <span>Библиотека</span>
+      <span class="mob-tab-ico">📖</span>
+      <span>Учебник</span>
     </button>
     <button type="button" class="mob-tab-btn" data-mob-nav="practice">
       <span class="mob-tab-ico">✓</span>
       <span>Практика</span>
+    </button>
+    <button type="button" class="mob-tab-btn" data-mob-nav="builder">
+      <span class="mob-tab-ico">🧊</span>
+      <span>3D</span>
+    </button>
+    <button type="button" class="mob-tab-btn" data-mob-nav="account">
+      <span class="mob-tab-ico">👤</span>
+      <span>Аккаунт</span>
     </button>
   </nav>
 
@@ -2726,14 +2520,13 @@
   <script src="js/workshop3d.js?v=20261208-i18n"></script>
   <script src="js/drafting.js?v=20261208-unified"></script>
   <script src="js/drafting_tasks.js?v=20261208-unified"></script>
-  <script src="js/daily_quest.js?v=20261208-unified"></script>
   <script src="js/album.js?v=20261209-mobacc3"></script>
   <script src="js/infographics.js?v=20261202"></script>
   <script src="js/textbook.js"></script>
-  <script src="js/practice.js?v=20261208-unified"></script>
+  <script src="js/practice.js?v=20261209-clean2"></script>
   <script src="js/teacher.js?v=20261201-3"></script>
   <script src="js/edu.js?v=20261203-tests"></script>
-  <script src="js/app.js?v=20261208-unified2"></script>
+  <script src="js/app.js?v=20261209-clean2"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>
