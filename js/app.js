@@ -465,9 +465,20 @@
 
     function validatePhoneVal(raw) {
       const clean = (raw || '').trim();
-      if (!clean) return 'Укажите номер телефона';
+      if (!clean) return 'Укажите электронную почту';
+      if (clean.includes('@')) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return 'Введите корректный адрес электронной почты (например, name@gmail.com)';
+        return '';
+      }
       const digits = clean.replace(/\D/g, '');
-      if (digits.length < 10 || digits.length > 15) return 'Введите корректный номер телефона (10–15 цифр)';
+      if (digits.length < 10 || digits.length > 15) return 'Введите корректную электронную почту (например, name@gmail.com)';
+      return '';
+    }
+
+    function validateEmailVal(raw) {
+      const clean = (raw || '').trim();
+      if (!clean) return 'Укажите электронную почту';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return 'Введите корректный Email (например, name@gmail.com)';
       return '';
     }
 
@@ -732,7 +743,7 @@
           if (state.cooldownLeft <= 0) {
             stopTimer();
             if (resendBtn) resendBtn.disabled = false;
-            if (resendHint) resendHint.textContent = 'Можно запросить новый SMS-код';
+            if (resendHint) resendHint.textContent = 'Можно запросить новый код на почту';
             return;
           }
           if (resendHint) resendHint.textContent = `Повторная отправка через ${state.cooldownLeft} сек.`;
@@ -751,7 +762,7 @@
         if (smsBox) smsBox.style.display = 'none';
         if (smsCodeInp) smsCodeInp.value = '';
         if (verifiedBadge) verifiedBadge.style.display = 'none';
-        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Подтвердить номер'; }
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Отправить код'; }
         setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, '');
       }
 
@@ -765,18 +776,18 @@
 
       async function requestSms() {
         if (!phoneInp) return;
-        const phoneVal = phoneInp.value.trim();
-        const err = validatePhoneVal(phoneVal);
+        const emailVal = phoneInp.value.trim();
+        const err = validateEmailVal(emailVal);
         setFieldState(`${prefix}-phone`, `hint-${prefix}-phone`, err);
         if (err) return;
 
-        if (sendBtn) sendBtn.disabled = true;
+        if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Отправка...'; }
         if (resendBtn) resendBtn.disabled = true;
-        const res = await window.GrafikaApi.sendPhoneCode(phoneVal, purpose);
-        if (sendBtn) sendBtn.disabled = false;
+        const res = await window.GrafikaApi.sendPhoneCode(emailVal, purpose);
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Отправить код'; }
 
         if (!res.ok) {
-          const msg = (res.data && res.data.error) || 'Не удалось отправить SMS-код.';
+          const msg = (res.data && res.data.error) || 'Не удалось отправить код на почту.';
           setFieldState(`${prefix}-phone`, `hint-${prefix}-phone`, msg);
           if (res.data && res.data.retryAfterSeconds) {
             startCooldown(res.data.retryAfterSeconds);
@@ -791,23 +802,23 @@
         if (smsCodeInp) { smsCodeInp.value = ''; smsCodeInp.focus(); }
         setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, '');
         startCooldown((res.data && res.data.cooldownSeconds) || 60);
-        showToast('SMS с одноразовым кодом отправлено.');
+        showToast('Код подтверждения отправлен на почту! Проверьте «Входящие» и «Спам».');
       }
 
       async function verifySms() {
         if (!phoneInp || !smsCodeInp) return;
-        const phoneVal = phoneInp.value.trim();
+        const emailVal = phoneInp.value.trim();
         const codeVal = smsCodeInp.value.trim();
         if (!/^\d{6}$/.test(codeVal)) {
-          setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, 'Введите 6-значный код из SMS');
+          setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, 'Введите 6-значный код из письма');
           return;
         }
         if (verifyBtn) verifyBtn.disabled = true;
-        const res = await window.GrafikaApi.verifyPhoneCode(phoneVal, codeVal, state.verificationId);
+        const res = await window.GrafikaApi.verifyPhoneCode(emailVal, codeVal, state.verificationId);
         if (verifyBtn) verifyBtn.disabled = false;
 
         if (!res.ok) {
-          const msg = (res.data && res.data.error) || 'Неверный SMS-код.';
+          const msg = (res.data && res.data.error) || 'Неверный код подтверждения.';
           setFieldState(`${prefix}-sms-code`, `hint-${prefix}-sms`, msg);
           return;
         }
@@ -820,8 +831,8 @@
         setFieldState(`${prefix}-phone`, `hint-${prefix}-phone`, '');
         if (smsBox) smsBox.style.display = 'none';
         if (verifiedBadge) verifiedBadge.style.display = 'inline-flex';
-        if (sendBtn) { sendBtn.textContent = 'Подтверждён ✓'; sendBtn.disabled = true; }
-        showToast('Номер телефона подтверждён!');
+        if (sendBtn) { sendBtn.textContent = 'Подтверждена ✓'; sendBtn.disabled = true; }
+        showToast('Электронная почта подтверждена!');
       }
 
       if (sendBtn) sendBtn.addEventListener('click', requestSms);
@@ -875,12 +886,12 @@
           setFieldState('st-group-code', 'hint-st-group-code', '');
         }
 
-        const phoneErr = validatePhoneVal(payload.phone);
+        const phoneErr = validateEmailVal(payload.phone);
         if (phoneErr) {
           setFieldState('st-phone', 'hint-st-phone', phoneErr);
           hasErr = true;
         } else if (!stPhoneCtrl.state.verified || !stPhoneCtrl.state.token) {
-          setFieldState('st-phone', 'hint-st-phone', 'Подтвердите номер телефона по SMS перед завершением регистрации');
+          setFieldState('st-phone', 'hint-st-phone', 'Подтвердите электронную почту кодом из письма перед завершением регистрации');
           hasErr = true;
         } else {
           setFieldState('st-phone', 'hint-st-phone', '');
@@ -895,7 +906,7 @@
         if (pw2Err) hasErr = true;
 
         if (hasErr) {
-          errBox.textContent = 'Проверьте код группы, подтвердите номер телефона по SMS и заполните все поля.';
+          errBox.textContent = 'Проверьте код группы, подтвердите электронную почту кодом из письма и заполните все поля.';
           errBox.style.display = 'block';
           return;
         }
@@ -959,12 +970,12 @@
         setFieldState('tc-inst', 'hint-tc-inst', instErr);
         if (instErr) hasErr = true;
 
-        const phoneErr = validatePhoneVal(payload.phone);
+        const phoneErr = validateEmailVal(payload.phone);
         if (phoneErr) {
           setFieldState('tc-phone', 'hint-tc-phone', phoneErr);
           hasErr = true;
         } else if (!tcPhoneCtrl.state.verified || !tcPhoneCtrl.state.token) {
-          setFieldState('tc-phone', 'hint-tc-phone', 'Подтвердите номер телефона по SMS перед завершением регистрации');
+          setFieldState('tc-phone', 'hint-tc-phone', 'Подтвердите электронную почту кодом из письма перед завершением регистрации');
           hasErr = true;
         } else {
           setFieldState('tc-phone', 'hint-tc-phone', '');
@@ -979,7 +990,7 @@
         if (pw2Err) hasErr = true;
 
         if (hasErr) {
-          errBox.textContent = 'Подтвердите номер телефона по SMS и проверьте все обязательные поля.';
+          errBox.textContent = 'Подтвердите электронную почту кодом из письма и проверьте все обязательные поля.';
           errBox.style.display = 'block';
           return;
         }

@@ -13,6 +13,9 @@ window.GrafikaApi = (function () {
 
   const TOKEN_KEY = 'grafika_api_token_v4';
   const STATIC_DB_KEY = 'grafika_static_api_db_v1';
+  const EMAILJS_SERVICE_ID = 'service_p5gvpx4';
+  const EMAILJS_TEMPLATE_ID = 'template_vwoysfr';
+  const EMAILJS_PUBLIC_KEY = '31LcehZffgbmdn2Cv';
   let memoryToken = '';
 
   const isStaticHost = (typeof window !== 'undefined' && window.location)
@@ -94,6 +97,94 @@ window.GrafikaApi = (function () {
     return db.users.find(u => u.id === uid) || null;
   }
 
+  function normEmail(e) {
+    return String(e || '').trim().toLowerCase();
+  }
+
+  async function sendEmailJsOtp(rawEmail) {
+    const email = normEmail(rawEmail);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return { status: 400, ok: false, data: { ok: false, error: 'Введите корректный адрес электронной почты.' } };
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    const expiresDate = new Date(Date.now() + 15 * 60 * 1000);
+    let timeStr = '';
+    try {
+      timeStr = new Intl.DateTimeFormat('ru-RU', {
+        timeZone: 'Asia/Almaty',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(expiresDate);
+    } catch (e) {
+      timeStr = expiresDate.toTimeString().slice(0, 5);
+    }
+
+    try {
+      const resp = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: EMAILJS_SERVICE_ID,
+          template_id: EMAILJS_TEMPLATE_ID,
+          user_id: EMAILJS_PUBLIC_KEY,
+          template_params: {
+            email: email,
+            passcode: code,
+            time: timeStr
+          }
+        })
+      });
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => '');
+        return {
+          status: resp.status,
+          ok: false,
+          data: { ok: false, error: `Ошибка отправки письма (${resp.status})${errText ? ': ' + errText : ''}` }
+        };
+      }
+      const db = loadStaticDb();
+      const vid = 'ev_' + Date.now();
+      db.phoneCodes[email] = { code, vid, verified: false, expiresAt: Date.now() + 15 * 60 * 1000 };
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, verificationId: vid, cooldownSeconds: 60 } };
+    } catch (err) {
+      return {
+        status: 500,
+        ok: false,
+        data: { ok: false, error: 'Нет соединения с почтовым сервисом EmailJS. Проверьте интернет.' }
+      };
+    }
+  }
+
+  function verifyEmailJsOtp(rawEmail, rawCode, verificationId) {
+    const email = normEmail(rawEmail);
+    const entered = String(rawCode || '').trim();
+    const db = loadStaticDb();
+    const rec = db.phoneCodes[email];
+    if (!rec) {
+      return Promise.resolve({ status: 400, ok: false, data: { ok: false, error: 'Сначала отправьте код на почту.' } });
+    }
+    if (rec.expiresAt && Date.now() > rec.expiresAt) {
+      return Promise.resolve({ status: 400, ok: false, data: { ok: false, error: 'Срок действия кода истёк. Запросите новый.' } });
+    }
+    if (entered !== rec.code) {
+      return Promise.resolve({ status: 400, ok: false, data: { ok: false, error: 'Неверный код подтверждения из письма.' } });
+    }
+    rec.verified = true;
+    saveStaticDb(db);
+    return Promise.resolve({
+      status: 200,
+      ok: true,
+      data: {
+        ok: true,
+        verified: true,
+        verificationId: rec.vid,
+        phoneVerificationToken: 'emv_' + rec.vid,
+        phoneNormalized: email
+      }
+    });
+  }
+
   function handleStaticApi(method, path, body) {
     const db = loadStaticDb();
     const b = body || {};
@@ -140,11 +231,14 @@ window.GrafikaApi = (function () {
     if (method === 'POST' && cleanPath === '/api/auth/register-student') {
       const fullName = String(b.fullName || `${b.firstName || ''} ${b.lastName || ''}`).trim();
       const password = String(b.password || '');
-      const phone = normPhone(b.phone);
+      const rawContact = String(b.phone || '').trim();
+      const emailVal = rawContact.includes('@') ? normEmail(rawContact) : normEmail(b.email || '');
+      const phone = rawContact.includes('@') ? '' : normPhone(rawContact);
       if (fullName.length < 2 || password.length < 6) {
         return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 6 символов).' } };
       }
       const dup = db.users.find(u =>
+        (emailVal && u.email && normEmail(u.email) === emailVal) ||
         (phone && u.phone && normPhone(u.phone) === phone) ||
         (u.fullName && u.fullName.toLowerCase() === fullName.toLowerCase())
       );
@@ -160,8 +254,8 @@ window.GrafikaApi = (function () {
         firstName: b.firstName || parts[0] || fullName,
         lastName: b.lastName || parts.slice(1).join(' ') || '',
         fullName,
-        email: b.email || (phone ? `+${phone}` : `${fullName.toLowerCase().replace(/\s+/g, '.')}@grafix.local`),
-        phone: b.phone || '',
+        email: emailVal || (phone ? `+${phone}` : `${fullName.toLowerCase().replace(/\s+/g, '.')}@grafix.local`),
+        phone: rawContact || '',
         institution: b.institution || 'Алматинский Многопрофильный Колледж',
         group: grp ? grp.name : (b.group || 'ПО25-2Б'),
         group_id: grp ? grp.id : null,
@@ -203,11 +297,14 @@ window.GrafikaApi = (function () {
     if (method === 'POST' && cleanPath === '/api/auth/register-teacher') {
       const fullName = String(b.fullName || `${b.firstName || ''} ${b.lastName || ''}`).trim();
       const password = String(b.password || '');
-      const phone = normPhone(b.phone);
+      const rawContact = String(b.phone || '').trim();
+      const emailVal = rawContact.includes('@') ? normEmail(rawContact) : normEmail(b.email || '');
+      const phone = rawContact.includes('@') ? '' : normPhone(rawContact);
       if (fullName.length < 2 || password.length < 6) {
         return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 6 символов).' } };
       }
       const dup = db.users.find(u =>
+        (emailVal && u.email && normEmail(u.email) === emailVal) ||
         (phone && u.phone && normPhone(u.phone) === phone) ||
         (u.fullName && u.fullName.toLowerCase() === fullName.toLowerCase())
       );
@@ -221,8 +318,8 @@ window.GrafikaApi = (function () {
         firstName: b.firstName || parts[0] || fullName,
         lastName: b.lastName || parts.slice(1).join(' ') || '',
         fullName,
-        email: b.email || (phone ? `+${phone}` : ''),
-        phone: b.phone || '',
+        email: emailVal || (phone ? `+${phone}` : ''),
+        phone: rawContact || '',
         institution: b.institution || 'Алматинский Многопрофильный Колледж',
         position: b.position || 'Преподаватель',
         subject: b.subject || 'Инженерная графика',
@@ -419,8 +516,8 @@ window.GrafikaApi = (function () {
     request,
     registerTeacher: (payload) => request('POST', '/api/auth/register-teacher', payload),
     registerStudent: (payload) => request('POST', '/api/auth/register-student', payload),
-    sendPhoneCode: (phone, purpose) => request('POST', '/api/auth/phone/send-code', { phone, purpose: purpose || 'register' }),
-    verifyPhoneCode: (phone, code, verificationId) => request('POST', '/api/auth/phone/verify-code', { phone, code, verificationId: verificationId || '' }),
+    sendPhoneCode: (email, purpose) => sendEmailJsOtp(email, purpose),
+    verifyPhoneCode: (email, code, verificationId) => verifyEmailJsOtp(email, code, verificationId),
     validateGroupCode: (code) => request('POST', '/api/groups/validate-code', { code }),
     login: (fullName, password, phone, remember) => request('POST', '/api/auth/login', { fullName, password, phone: phone || '', remember: remember !== false }),
     resetPassword: (phone, password, password2) => request('POST', '/api/auth/reset-password', { phone, password, password2 }),

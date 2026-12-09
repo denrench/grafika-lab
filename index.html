@@ -308,7 +308,7 @@
           <div class="auth-form-header">
             <span class="tech-badge auth-theme-badge">Регистрация студента</span>
             <h2>Создание аккаунта студента</h2>
-            <p>Введите код приглашения от преподавателя и подтвердите номер телефона через SMS.</p>
+            <p>Введите код приглашения от преподавателя и подтвердите электронную почту (код придёт в письме).</p>
           </div>
           <div class="auth-error-box" id="err-student" role="alert"></div>
           <div class="auth-success-box" id="ok-student" role="status"></div>
@@ -331,29 +331,29 @@
               <span class="field-hint-err" id="hint-st-group-code" aria-live="polite"></span>
             </div>
 
-            <!-- 3. Номер телефона + кнопка «Подтвердить номер» -->
+            <!-- 3. Электронная почта + кнопка «Отправить код» -->
             <div class="form-field">
-              <label for="st-phone">3. Номер телефона *</label>
+              <label for="st-phone">3. Электронная почта (Email) *</label>
               <div class="auth-inline-action-row">
-                <input type="tel" id="st-phone" required placeholder="Введите номер телефона" autocomplete="off" />
-                <button type="button" class="btn-secondary small auth-inline-btn" id="btn-st-send-sms">Подтвердить номер</button>
+                <input type="email" id="st-phone" required placeholder="student@gmail.com" autocomplete="email" />
+                <button type="button" class="btn-secondary small auth-inline-btn" id="btn-st-send-sms">Отправить код</button>
               </div>
               <div class="auth-phone-verified-pill" id="st-phone-verified-badge" style="display:none;">
                 <span class="verified-dot" aria-hidden="true">✓</span>
-                <span>Номер телефона подтверждён</span>
+                <span>Почта подтверждена</span>
               </div>
               <span class="field-hint-err" id="hint-st-phone" aria-live="polite"></span>
             </div>
 
-            <!-- 4. Подтверждение номера телефона через SMS (плавно открывается после отправки) -->
+            <!-- 4. Подтверждение почты кодом из письма -->
             <div class="form-field auth-sms-code-box" id="st-sms-box" style="display:none;">
-              <label for="st-sms-code">4. Код подтверждения из SMS *</label>
+              <label for="st-sms-code">4. Код подтверждения из письма *</label>
               <div class="auth-inline-action-row">
-                <input type="text" id="st-sms-code" inputmode="numeric" maxlength="6" placeholder="Введите код из SMS" autocomplete="one-time-code" />
+                <input type="text" id="st-sms-code" inputmode="numeric" maxlength="6" placeholder="Введите 6-значный код" autocomplete="one-time-code" />
                 <button type="button" class="btn-primary small auth-inline-btn auth-role-btn" id="btn-st-verify-sms">Подтвердить код</button>
               </div>
               <div class="auth-sms-meta-row">
-                <span class="mono-muted" id="st-sms-resend-hint">Код действителен 5 минут</span>
+                <span class="mono-muted" id="st-sms-resend-hint">Код действителен 15 минут</span>
                 <button type="button" class="link-btn" id="btn-st-resend-sms" disabled>Отправить повторно</button>
               </div>
               <span class="field-hint-err" id="hint-st-sms" aria-live="polite"></span>
@@ -406,7 +406,7 @@
           <div class="auth-form-header">
             <span class="tech-badge auth-theme-badge">Регистрация преподавателя</span>
             <h2>Создание аккаунта преподавателя</h2>
-            <p>Заполните данные и подтвердите номер телефона через SMS для доступа к кабинету преподавателя.</p>
+            <p>Заполните данные и подтвердите электронную почту (код придёт в письме) для доступа к кабинету преподавателя.</p>
           </div>
           <div class="auth-error-box" id="err-teacher" role="alert"></div>
           <div class="auth-success-box" id="ok-teacher" role="status"></div>
@@ -422,25 +422,25 @@
               <span class="field-hint-err" id="hint-tc-inst" aria-live="polite"></span>
             </div>
             <div class="form-field">
-              <label for="tc-phone">Номер телефона *</label>
+              <label for="tc-phone">Электронная почта (Email) *</label>
               <div class="auth-inline-action-row">
-                <input type="tel" id="tc-phone" required placeholder="Введите номер телефона" autocomplete="off" />
-                <button type="button" class="btn-secondary small auth-inline-btn" id="btn-tc-send-sms">Подтвердить номер</button>
+                <input type="email" id="tc-phone" required placeholder="teacher@gmail.com" autocomplete="email" />
+                <button type="button" class="btn-secondary small auth-inline-btn" id="btn-tc-send-sms">Отправить код</button>
               </div>
               <div class="auth-phone-verified-pill" id="tc-phone-verified-badge" style="display:none;">
                 <span class="verified-dot" aria-hidden="true">✓</span>
-                <span>Номер телефона подтверждён</span>
+                <span>Почта подтверждена</span>
               </div>
               <span class="field-hint-err" id="hint-tc-phone" aria-live="polite"></span>
             </div>
             <div class="form-field auth-sms-code-box" id="tc-sms-box" style="display:none;">
-              <label for="tc-sms-code">Код подтверждения из SMS *</label>
+              <label for="tc-sms-code">Код подтверждения из письма *</label>
               <div class="auth-inline-action-row">
-                <input type="text" id="tc-sms-code" inputmode="numeric" maxlength="6" placeholder="Введите код из SMS" autocomplete="one-time-code" />
+                <input type="text" id="tc-sms-code" inputmode="numeric" maxlength="6" placeholder="Введите 6-значный код" autocomplete="one-time-code" />
                 <button type="button" class="btn-primary small auth-inline-btn auth-role-btn" id="btn-tc-verify-sms">Подтвердить код</button>
               </div>
               <div class="auth-sms-meta-row">
-                <span class="mono-muted" id="tc-sms-resend-hint">Код действителен 5 минут</span>
+                <span class="mono-muted" id="tc-sms-resend-hint">Код действителен 15 минут</span>
                 <button type="button" class="link-btn" id="btn-tc-resend-sms" disabled>Отправить повторно</button>
               </div>
               <span class="field-hint-err" id="hint-tc-sms" aria-live="polite"></span>
@@ -2510,7 +2510,7 @@
   <script src="js/i18n.js?v=20261208-credits"></script>
   <script src="js/locales-edu.js?v=20261201-i18n"></script>
   <script src="js/locales-full.js?v=20261201-i18n"></script>
-  <script src="js/api.js?v=20261209-staticapi"></script>
+  <script src="js/api.js?v=20261209-emailjs"></script>
   <script src="js/auth.js?v=20261203-tests"></script>
   <script src="js/models.js?v=20261202"></script>
   <script src="js/models3d_studio.js?v=20261203-studio"></script>
@@ -2526,7 +2526,7 @@
   <script src="js/practice.js?v=20261209-clean2"></script>
   <script src="js/teacher.js?v=20261201-3"></script>
   <script src="js/edu.js?v=20261203-tests"></script>
-  <script src="js/app.js?v=20261209-clean2"></script>
+  <script src="js/app.js?v=20261209-emailjs"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>
