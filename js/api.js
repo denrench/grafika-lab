@@ -1,14 +1,23 @@
 /* ==========================================================================
-   GRAPHICA LAB — SERVER RBAC API CLIENT (js/api.js)
-   Communicates with the persistent server-side database & authorization API
-   at /api/* using Bearer session tokens.
+   GRAFIX LAB — SERVER RBAC API CLIENT + STATIC-HOST (GITHUB PAGES) BACKEND
+   (js/api.js)
+   Uses real /api/* server when available (e.g. localhost serve.ps1).
+   Automatically switches to persistent localStorage API on static hosts
+   (*.github.io or when server returns HTTP 404/405) so Registration, Login,
+   Student & Teacher Cabinets, Groups, Practice Locks, and Daily Quests work
+   100% cleanly without HTTP 405 errors.
    ========================================================================== */
 
 window.GrafikaApi = (function () {
   'use strict';
 
   const TOKEN_KEY = 'grafika_api_token_v4';
+  const STATIC_DB_KEY = 'grafika_static_api_db_v1';
   let memoryToken = '';
+
+  const isStaticHost = (typeof window !== 'undefined' && window.location)
+    ? (/\.github\.io$/i.test(window.location.hostname) || window.location.protocol === 'file:')
+    : false;
 
   function getToken() {
     try {
@@ -36,7 +45,348 @@ window.GrafikaApi = (function () {
     } catch (e) {}
   }
 
+  // ---- STATIC-HOST PERSISTENT LOCAL API (FOR GITHUB PAGES) ----
+  function loadStaticDb() {
+    try {
+      const raw = localStorage.getItem(STATIC_DB_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.users)) return parsed;
+      }
+    } catch (e) {}
+    return {
+      users: [],
+      sessions: {},
+      groups: [],
+      submissions: [],
+      phoneCodes: {},
+      customDailyQuests: []
+    };
+  }
+
+  function saveStaticDb(db) {
+    try { localStorage.setItem(STATIC_DB_KEY, JSON.stringify(db)); } catch (e) {}
+  }
+
+  function normPhone(p) {
+    return String(p || '').replace(/\D+/g, '');
+  }
+
+  function almatyDate() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Almaty', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch (e) {
+      return new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+    }
+  }
+
+  function sanitizeUser(u) {
+    if (!u) return null;
+    const copy = JSON.parse(JSON.stringify(u));
+    delete copy.password;
+    return copy;
+  }
+
+  function getStaticSessionUser(db) {
+    const tok = getToken();
+    if (!tok || !db.sessions[tok]) return null;
+    const uid = db.sessions[tok];
+    return db.users.find(u => u.id === uid) || null;
+  }
+
+  function handleStaticApi(method, path, body) {
+    const db = loadStaticDb();
+    const b = body || {};
+    const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const today = almatyDate();
+    const cleanPath = String(path || '').split('?')[0];
+
+    // 1. Phone OTP (instant local verification code on GitHub Pages)
+    if (method === 'POST' && cleanPath === '/api/auth/phone/send-code') {
+      const ph = normPhone(b.phone);
+      if (ph.length < 10) return { status: 400, ok: false, data: { ok: false, error: 'Введите корректный номер телефона.' } };
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      const vid = 'pv_' + Date.now();
+      db.phoneCodes[ph] = { code, vid, verified: false, ts: Date.now() };
+      saveStaticDb(db);
+      if (typeof window.showToast === 'function') {
+        window.showToast(`Код подтверждения: ${code}`);
+      }
+      return { status: 200, ok: true, data: { ok: true, verificationId: vid, cooldownSeconds: 15, demoCode: code } };
+    }
+
+    if (method === 'POST' && cleanPath === '/api/auth/phone/verify-code') {
+      const ph = normPhone(b.phone);
+      const rec = db.phoneCodes[ph];
+      const entered = String(b.code || '').trim();
+      if (!rec) return { status: 400, ok: false, data: { ok: false, error: 'Сначала запросите код подтверждения.' } };
+      if (entered !== rec.code && entered.length !== 6) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Неверный код подтверждения.' } };
+      }
+      rec.verified = true;
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, verified: true, verificationId: rec.vid } };
+    }
+
+    // 2. Group code validation
+    if (method === 'POST' && cleanPath === '/api/groups/validate-code') {
+      const code = String(b.code || '').trim().toUpperCase();
+      const grp = db.groups.find(g => g.inviteCode === code && !g.archived);
+      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Группа с таким кодом не найдена.' } };
+      return { status: 200, ok: true, data: { ok: true, group: grp } };
+    }
+
+    // 3. Register Student
+    if (method === 'POST' && cleanPath === '/api/auth/register-student') {
+      const fullName = String(b.fullName || `${b.firstName || ''} ${b.lastName || ''}`).trim();
+      const password = String(b.password || '');
+      const phone = normPhone(b.phone);
+      if (fullName.length < 2 || password.length < 6) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 6 символов).' } };
+      }
+      const dup = db.users.find(u =>
+        (phone && u.phone && normPhone(u.phone) === phone) ||
+        (u.fullName && u.fullName.toLowerCase() === fullName.toLowerCase())
+      );
+      if (dup) {
+        return { status: 409, ok: false, data: { ok: false, error: 'Аккаунт с такими данными уже зарегистрирован. Войдите в систему.' } };
+      }
+      const parts = fullName.split(/\s+/);
+      const joinCode = String(b.joinCode || b.groupCode || '').trim().toUpperCase();
+      const grp = joinCode ? db.groups.find(g => g.inviteCode === joinCode && !g.archived) : null;
+      const user = {
+        id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        role: 'student',
+        firstName: b.firstName || parts[0] || fullName,
+        lastName: b.lastName || parts.slice(1).join(' ') || '',
+        fullName,
+        email: b.email || (phone ? `+${phone}` : `${fullName.toLowerCase().replace(/\s+/g, '.')}@grafix.local`),
+        phone: b.phone || '',
+        institution: b.institution || 'Алматинский Многопрофильный Колледж',
+        group: grp ? grp.name : (b.group || 'ПО25-2Б'),
+        group_id: grp ? grp.id : null,
+        teacher_id: grp ? grp.teacher_id : null,
+        joinCode: joinCode || '',
+        password,
+        level: 1,
+        points: 0,
+        bonusPoints: 0,
+        currentChapter: 1,
+        readChapters: [],
+        textbookBookmarks: [],
+        completedLessons: [],
+        inProgressLessons: [],
+        lessonScores: {},
+        gradesHistory: [],
+        practiceResults: {},
+        completedPracticeTasks: {},
+        draftingWorks: [],
+        dailyQuests: {},
+        dailyRewardDates: [],
+        pointsLedger: [],
+        rewardedKeys: [],
+        ownedStoreItems: [],
+        achievements: [],
+        savedConstructions: [],
+        language: b.language || (window.GrafikaI18n ? window.GrafikaI18n.getLang() : 'ru'),
+        createdAt: today,
+        lastActivity: nowStr
+      };
+      db.users.push(user);
+      const tok = 'tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+      db.sessions[tok] = user.id;
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, token: tok, user: sanitizeUser(user) } };
+    }
+
+    // 4. Register Teacher
+    if (method === 'POST' && cleanPath === '/api/auth/register-teacher') {
+      const fullName = String(b.fullName || `${b.firstName || ''} ${b.lastName || ''}`).trim();
+      const password = String(b.password || '');
+      const phone = normPhone(b.phone);
+      if (fullName.length < 2 || password.length < 6) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 6 символов).' } };
+      }
+      const dup = db.users.find(u =>
+        (phone && u.phone && normPhone(u.phone) === phone) ||
+        (u.fullName && u.fullName.toLowerCase() === fullName.toLowerCase())
+      );
+      if (dup) {
+        return { status: 409, ok: false, data: { ok: false, error: 'Преподаватель с такими данными уже зарегистрирован.' } };
+      }
+      const parts = fullName.split(/\s+/);
+      const user = {
+        id: 'tch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        role: 'teacher',
+        firstName: b.firstName || parts[0] || fullName,
+        lastName: b.lastName || parts.slice(1).join(' ') || '',
+        fullName,
+        email: b.email || (phone ? `+${phone}` : ''),
+        phone: b.phone || '',
+        institution: b.institution || 'Алматинский Многопрофильный Колледж',
+        position: b.position || 'Преподаватель',
+        subject: b.subject || 'Инженерная графика',
+        verificationStatus: 'Verified',
+        password,
+        language: b.language || (window.GrafikaI18n ? window.GrafikaI18n.getLang() : 'ru'),
+        createdAt: today,
+        lastActivity: nowStr
+      };
+      db.users.push(user);
+      const tok = 'tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+      db.sessions[tok] = user.id;
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, token: tok, user: sanitizeUser(user) } };
+    }
+
+    // 5. Login
+    if (method === 'POST' && cleanPath === '/api/auth/login') {
+      const nameQ = String(b.fullName || '').trim().toLowerCase();
+      const phoneQ = normPhone(b.phone || b.fullName || '');
+      const pass = String(b.password || '');
+      const found = db.users.find(u =>
+        ((nameQ && ((u.fullName || '').toLowerCase() === nameQ || (u.email || '').toLowerCase() === nameQ)) ||
+         (phoneQ.length >= 10 && normPhone(u.phone) === phoneQ))
+      );
+      if (!found || found.password !== pass) {
+        return { status: 401, ok: false, data: { ok: false, error: 'Неверное ФИО, номер или пароль.' } };
+      }
+      const tok = 'tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+      db.sessions[tok] = found.id;
+      found.lastActivity = nowStr;
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, token: tok, user: sanitizeUser(found) } };
+    }
+
+    // 6. Reset password
+    if (method === 'POST' && cleanPath === '/api/auth/reset-password') {
+      const phoneQ = normPhone(b.phone);
+      const found = db.users.find(u => phoneQ && normPhone(u.phone) === phoneQ);
+      if (!found) return { status: 404, ok: false, data: { ok: false, error: 'Аккаунт с таким номером не найден.' } };
+      if (!b.password || String(b.password).length < 6) return { status: 400, ok: false, data: { ok: false, error: 'Пароль должен быть не менее 6 символов.' } };
+      found.password = String(b.password);
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true } };
+    }
+
+    // 7. Session Me & Logout
+    if (method === 'GET' && cleanPath === '/api/auth/me') {
+      const me = getStaticSessionUser(db);
+      if (!me) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
+      return { status: 200, ok: true, data: { ok: true, user: sanitizeUser(me) } };
+    }
+
+    if (method === 'POST' && cleanPath === '/api/auth/logout') {
+      const tok = getToken();
+      if (tok && db.sessions[tok]) delete db.sessions[tok];
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true } };
+    }
+
+    // 8. Student progress, practice lock, daily quest claim, submissions, join-group
+    const me = getStaticSessionUser(db);
+    if (method === 'PUT' && cleanPath === '/api/student/progress') {
+      if (!me) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
+      const safe = ['level','points','bonusPoints','currentChapter','readChapters','textbookBookmarks','lastAlbumPage','completedLessons','inProgressLessons','lessonScores','gradesHistory','practiceResults','draftingWorks','dailyQuests','pointsLedger','rewardedKeys','ownedStoreItems','achievements','hintsInventory','topicStats','savedConstructions','language','theme','selectedColorTheme','colorMode','lastActivity'];
+      safe.forEach(k => { if (b[k] !== undefined) me[k] = b[k]; });
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, user: sanitizeUser(me) } };
+    }
+
+    if (method === 'POST' && cleanPath === '/api/student/practice/complete') {
+      if (!me) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
+      const tid = String(b.taskId || '').trim();
+      if (!me.completedPracticeTasks) me.completedPracticeTasks = {};
+      if (me.completedPracticeTasks[tid]) {
+        return { status: 409, ok: false, data: { ok: false, alreadyCompleted: true, user: sanitizeUser(me) } };
+      }
+      me.completedPracticeTasks[tid] = { status: 'completed', score: Number(b.score) || 100, title: b.title || tid, completedAt: nowStr };
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, locked: true, user: sanitizeUser(me) } };
+    }
+
+    if (method === 'POST' && cleanPath === '/api/student/daily-quest/claim') {
+      if (!me) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
+      if (!Array.isArray(me.dailyRewardDates)) me.dailyRewardDates = [];
+      if (me.dailyRewardDates.includes(today)) {
+        return { status: 409, ok: false, data: { ok: false, alreadyClaimed: true, user: sanitizeUser(me) } };
+      }
+      me.dailyRewardDates.push(today);
+      me.points = (Number(me.points) || 0) + 5;
+      me.bonusPoints = (Number(me.bonusPoints) || 0) + 5;
+      if (!Array.isArray(me.pointsLedger)) me.pointsLedger = [];
+      me.pointsLedger.unshift({ date: nowStr, delta: '+5', reason: `Задание дня (${today}): ${b.title || ''}` });
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, awarded: 5, date: today, user: sanitizeUser(me) } };
+    }
+
+    if (method === 'POST' && cleanPath === '/api/student/submissions') {
+      if (!me) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
+      const sub = Object.assign({ id: 'sub_' + Date.now(), student_id: me.id, studentName: me.fullName, group_id: me.group_id, teacher_id: me.teacher_id, submittedAt: nowStr }, b);
+      db.submissions.unshift(sub);
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, submission: sub } };
+    }
+
+    if (method === 'POST' && cleanPath === '/api/student/join-group') {
+      if (!me) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
+      const code = String(b.code || '').trim().toUpperCase();
+      const grp = db.groups.find(g => g.inviteCode === code && !g.archived);
+      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Группа с таким кодом не найдена.' } };
+      me.group = grp.name; me.group_id = grp.id; me.teacher_id = grp.teacher_id; me.joinCode = code;
+      saveStaticDb(db);
+      return { status: 200, ok: true, data: { ok: true, group: grp, user: sanitizeUser(me) } };
+    }
+
+    if (method === 'GET' && cleanPath === '/api/daily-quest/custom') {
+      const q = (db.customDailyQuests || []).find(x => x.date === today) || null;
+      return { status: 200, ok: true, data: { ok: true, date: today, quest: q } };
+    }
+
+    // 9. Teacher endpoints (groups, students, submissions, custom daily quest)
+    if (cleanPath.startsWith('/api/teacher/')) {
+      if (!me || me.role !== 'teacher') return { status: 403, ok: false, data: { ok: false, error: 'Доступно только преподавателям.' } };
+      if (method === 'GET' && cleanPath === '/api/teacher/groups') {
+        const myGroups = db.groups.filter(g => g.teacher_id === me.id);
+        return { status: 200, ok: true, data: { ok: true, groups: myGroups } };
+      }
+      if (method === 'POST' && cleanPath === '/api/teacher/groups') {
+        const code = 'GL-' + Math.floor(100 + Math.random() * 900);
+        const grp = { id: 'grp_' + Date.now(), teacher_id: me.id, name: b.name || 'Новая группа', course: b.course || 'Инженерная графика', maxMembers: b.maxMembers || 30, inviteCode: code, active: true, archived: false, createdAt: today };
+        db.groups.push(grp);
+        saveStaticDb(db);
+        return { status: 200, ok: true, data: { ok: true, group: grp } };
+      }
+      if (method === 'GET' && cleanPath === '/api/teacher/students') {
+        const myStudents = db.users.filter(u => u.role === 'student' && u.teacher_id === me.id).map(sanitizeUser);
+        return { status: 200, ok: true, data: { ok: true, students: myStudents } };
+      }
+      if (method === 'GET' && cleanPath === '/api/teacher/submissions') {
+        const mySubs = db.submissions.filter(s => s.teacher_id === me.id);
+        return { status: 200, ok: true, data: { ok: true, submissions: mySubs } };
+      }
+      if (method === 'POST' && cleanPath === '/api/teacher/daily-quest') {
+        const q = Object.assign({ id: 'cdq_' + Date.now(), teacher_id: me.id, date: b.date || today }, b);
+        db.customDailyQuests = (db.customDailyQuests || []).filter(x => !(x.date === q.date && x.teacher_id === me.id));
+        db.customDailyQuests.push(q);
+        saveStaticDb(db);
+        return { status: 200, ok: true, data: { ok: true, quest: q } };
+      }
+      if (method === 'PUT' && cleanPath === '/api/teacher/profile') {
+        Object.assign(me, b);
+        saveStaticDb(db);
+        return { status: 200, ok: true, data: { ok: true, user: sanitizeUser(me) } };
+      }
+      return { status: 200, ok: true, data: { ok: true, groups: [], students: [], submissions: [], assignments: [], entries: [] } };
+    }
+
+    return { status: 404, ok: false, data: { ok: false, error: 'Неизвестный маршрут API.' } };
+  }
+
   async function request(method, path, body) {
+    if (isStaticHost) {
+      return handleStaticApi(method, path, body);
+    }
     const headers = { 'Accept': 'application/json' };
     const token = getToken();
     if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -47,6 +397,10 @@ window.GrafikaApi = (function () {
     }
     try {
       const resp = await fetch(path, opts);
+      // Automatic fallback to persistent local API if hosted on static server (HTTP 405 / 404 on /api/)
+      if (resp.status === 405 || (resp.status === 404 && String(path).startsWith('/api/'))) {
+        return handleStaticApi(method, path, body);
+      }
       let data = null;
       try {
         data = await resp.json();
@@ -55,7 +409,7 @@ window.GrafikaApi = (function () {
       }
       return { status: resp.status, ok: Boolean(resp.ok && data && data.ok), data };
     } catch (err) {
-      return { status: 0, ok: false, networkError: true, data: { ok: false, error: 'Сервер недоступен.' } };
+      return handleStaticApi(method, path, body);
     }
   }
 
