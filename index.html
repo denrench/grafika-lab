@@ -865,11 +865,86 @@
         <canvas id="gl-cabinet-3d-canvas" width="220" height="190"></canvas>
       </div>
 
-      <!-- 7 APPROVED LEARNING SECTIONS ON HOME -->
-      <div class="cabinet-hub-section">
+      <!-- 1. WELCOME & INTERACTIVE 3D HERO SECTION -->
+      <div class="hero-container">
+        <div class="hero-left">
+          <div class="tech-tag-row">
+            <span class="tech-badge cyan">ГОСТ 2.305-2008 // ЕСКД</span>
+            <span class="tech-badge orange">ИНТЕРАКТИВНОЕ 3D-ЧЕРЧЕНИЕ</span>
+          </div>
+          <h1 class="hero-title zag-wordmark">GRAFIX <span class="accent-cyan">LAB</span></h1>
+          <div class="hero-subtitle">ВИДИ. ПОСТРОЙ. ПОНИМАЙ.</div>
+          <p class="hero-desc">
+            Пространственное мышление начинается с одной линии. Исследуй форму, превращай плоскость в объём и научись видеть геометрию по-новому в уютной цифровой лаборатории инженерной графики.
+          </p>
+
+          <div class="hero-cta-row">
+            <button class="btn-primary" data-go="textbook">
+              <span>НАЧАТЬ ОБУЧЕНИЕ</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+            <button class="btn-secondary" data-go="album">
+              <span>ОТКРЫТЬ АЛЬБОМ ЧЕРТЕЖЕЙ</span>
+            </button>
+            <button class="btn-ghost" data-go="builder">
+              <span>3D-КОНСТРУКТОР</span>
+            </button>
+          </div>
+
+          <div class="hero-quick-metrics">
+            <div class="hq-metric">
+              <span class="hq-num">12</span>
+              <span class="hq-lbl">глав учебника</span>
+            </div>
+            <div class="hq-metric">
+              <span class="hq-num">3</span>
+              <span class="hq-lbl">ортогональных вида</span>
+            </div>
+            <div class="hq-metric">
+              <span class="hq-num">360°</span>
+              <span class="hq-lbl">интерактивный макет</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-right">
+          <div class="hero-viewport-frame">
+            <!-- Corner HUD telemetry -->
+            <div class="hud-telemetry top-left">
+              <div>X: <span id="hero-coord-x">024.80</span></div>
+              <div>Y: <span id="hero-coord-y">013.20</span></div>
+              <div>Z: <span id="hero-coord-z">008.50</span></div>
+            </div>
+            <div class="hud-telemetry top-right">
+              <div>СТУДИЯ: <span class="accent-cyan">АКТИВНА</span></div>
+              <div>РЕЖИМ: <span id="hero-mode-readout" class="accent-orange">ISOMETRIC</span></div>
+              <div>FPS: <span id="hero-fps">60</span></div>
+            </div>
+            <div class="hud-telemetry bottom-left">
+              <div>МОДЕЛЬ: <span class="mono-white">CAD-MECH-09</span></div>
+              <div>ВЕРШИН: <span id="hero-verts">148</span> // РЁБЕР: <span id="hero-edges">264</span></div>
+            </div>
+
+            <!-- Interactive 3D Hero Canvas -->
+            <canvas id="hero-canvas" width="640" height="460"></canvas>
+
+            <!-- Interactive Controls overlay on Hero 3D -->
+            <div class="hero-3d-controls">
+              <button class="hud-ctrl-btn active" id="hero-btn-solid" title="Твердотельный макет">МАКЕТ</button>
+              <button class="hud-ctrl-btn" id="hero-btn-wire" title="Каркасный режим">КАРКАС</button>
+              <button class="hud-ctrl-btn" id="hero-btn-xray" title="Скрытые рёбра (штриховые)">ШТРИХИ</button>
+              <button class="hud-ctrl-btn" id="hero-btn-explode" title="Разнести сборочный узел">ВЗРЫВ-СХЕМА</button>
+              <button class="hud-ctrl-btn" id="hero-btn-dims" title="Показать размерные линии">РАЗМЕРЫ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 7 APPROVED LEARNING SECTIONS (BELOW HERO/INFO, ABOVE CREDITS FOOTER) -->
+      <div class="cabinet-hub-section" id="home-learning-sections" style="margin-top:28px;">
         <div class="cab-section-head">
           <div>
-            <span class="tech-kicker">GRAFIX LAB // ГЛАВНАЯ СТРАНИЦА</span>
+            <span class="tech-kicker">GRAFIX LAB // ОБУЧЕНИЕ И ИНСТРУМЕНТЫ</span>
             <h2 class="cab-section-title">Учебные разделы платформы</h2>
           </div>
           <span class="mono-muted">УЧЕБНИК → УРОКИ → ПРАКТИКА → ИНСТРУМЕНТЫ</span>
@@ -948,82 +1023,7 @@
         </div>
       </div>
 
-      <!-- HERO SECTION -->
-      <div class="hero-container">
-        <div class="hero-left">
-          <div class="tech-tag-row">
-            <span class="tech-badge cyan">ГОСТ 2.305-2008 // ЕСКД</span>
-            <span class="tech-badge orange">ИНТЕРАКТИВНОЕ 3D-ЧЕРЧЕНИЕ</span>
-          </div>
-          <h1 class="hero-title zag-wordmark">GRAFIX <span class="accent-cyan">LAB</span></h1>
-          <div class="hero-subtitle">ВИДИ. ПОСТРОЙ. ПОНИМАЙ.</div>
-          <p class="hero-desc">
-            Пространственное мышление начинается с одной линии. Исследуй форму, превращай плоскость в объём и научись видеть геометрию по-новому в уютной цифровой лаборатории инженерной графики.
-          </p>
-
-          <div class="hero-cta-row">
-            <button class="btn-primary" data-go="training">
-              <span>НАЧАТЬ ОБУЧЕНИЕ</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-            </button>
-            <button class="btn-secondary" data-go="album">
-              <span>ОТКРЫТЬ АЛЬБОМ ЧЕРТЕЖЕЙ</span>
-            </button>
-            <button class="btn-ghost" data-go="projection">
-              <span>3D-ЛАБОРАТОРИЯ ПРОЕКЦИЙ</span>
-            </button>
-          </div>
-
-          <div class="hero-quick-metrics">
-            <div class="hq-metric">
-              <span class="hq-num">6</span>
-              <span class="hq-lbl">инженерных моделей</span>
-            </div>
-            <div class="hq-metric">
-              <span class="hq-num">3</span>
-              <span class="hq-lbl">ортогональных вида</span>
-            </div>
-            <div class="hq-metric">
-              <span class="hq-num">360°</span>
-              <span class="hq-lbl">интерактивный макет</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="hero-right">
-          <div class="hero-viewport-frame">
-            <!-- Corner HUD telemetry -->
-            <div class="hud-telemetry top-left">
-              <div>X: <span id="hero-coord-x">024.80</span></div>
-              <div>Y: <span id="hero-coord-y">013.20</span></div>
-              <div>Z: <span id="hero-coord-z">008.50</span></div>
-            </div>
-            <div class="hud-telemetry top-right">
-              <div>СТУДИЯ: <span class="accent-cyan">АКТИВНА</span></div>
-              <div>РЕЖИМ: <span id="hero-mode-readout" class="accent-orange">ISOMETRIC</span></div>
-              <div>FPS: <span id="hero-fps">60</span></div>
-            </div>
-            <div class="hud-telemetry bottom-left">
-              <div>МОДЕЛЬ: <span class="mono-white">CAD-MECH-09</span></div>
-              <div>ВЕРШИН: <span id="hero-verts">148</span> // РЁБЕР: <span id="hero-edges">264</span></div>
-            </div>
-
-            <!-- Interactive 3D Hero Canvas -->
-            <canvas id="hero-canvas" width="640" height="460"></canvas>
-
-            <!-- Interactive Controls overlay on Hero 3D -->
-            <div class="hero-3d-controls">
-              <button class="hud-ctrl-btn active" id="hero-btn-solid" title="Твердотельный макет">МАКЕТ</button>
-              <button class="hud-ctrl-btn" id="hero-btn-wire" title="Каркасный режим">КАРКАС</button>
-              <button class="hud-ctrl-btn" id="hero-btn-xray" title="Скрытые рёбра (штриховые)">ШТРИХИ</button>
-              <button class="hud-ctrl-btn" id="hero-btn-explode" title="Разнести сборочный узел">ВЗРЫВ-СХЕМА</button>
-              <button class="hud-ctrl-btn" id="hero-btn-dims" title="Показать размерные линии">РАЗМЕРЫ</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- PROJECT CREDITS & COLLEGE BRANDING FOOTER -->
+      <!-- 3. PROJECT CREDITS & COLLEGE BRANDING FOOTER (VERY BOTTOM) -->
       <footer class="dash-card project-credits-card" id="project-credits-footer" aria-label="О проекте GRAFIX LAB">
         <div class="pc-top-row">
           <div class="pc-brand-col">
