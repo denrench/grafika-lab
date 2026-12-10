@@ -308,14 +308,14 @@
     function lockProtectedViews(panelId) {
       document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
       gateway.classList.remove('hidden');
-      showAuthPanel(panelId || 'auth-panel-login');
+      showAuthPanel(panelId || 'auth-panel-roles');
     }
 
     window.GrafikaRequireAuth = function (requestedView) {
       if (requestedView && requestedView !== 'auth') {
         pendingAuthRedirect = { target: String(requestedView).toLowerCase(), directStudentId: '' };
       }
-      lockProtectedViews('auth-panel-login');
+      lockProtectedViews('auth-panel-roles');
       if (window.location.hash && window.location.hash !== '#auth') {
         window.history.replaceState(null, '', window.location.pathname + window.location.search + '#auth');
       }
@@ -323,7 +323,7 @@
 
     function enterPlatformWithUser(user) {
       if (!user || !window.GrafikaAuth || !window.GrafikaAuth.isServerVerified()) {
-        lockProtectedViews('auth-panel-login');
+        lockProtectedViews('auth-panel-roles');
         return;
       }
       isGuestMode = false;
@@ -374,7 +374,7 @@
     if (initialRoute.target || initialRoute.directStudentId) {
       pendingAuthRedirect = initialRoute;
     }
-    lockProtectedViews('auth-panel-login');
+    lockProtectedViews('auth-panel-roles');
 
     if (window.GrafikaAuth.hydrateFromServer) {
       window.GrafikaAuth.hydrateFromServer().then((srvUser) => {
@@ -393,13 +393,13 @@
             }
             return;
           }
-          lockProtectedViews('auth-panel-login');
+          lockProtectedViews('auth-panel-roles');
           if (initialRoute.target) {
             window.history.replaceState(null, '', window.location.pathname + window.location.search + '#auth');
           }
         }
       }).catch(() => {
-        lockProtectedViews('auth-panel-login');
+        lockProtectedViews('auth-panel-roles');
       });
     }
 

@@ -148,8 +148,8 @@
       </div>
 
       <nav class="auth-top-links auth-minimal-nav" aria-label="Навигация авторизации">
-        <button type="button" class="auth-nav-link active" id="btn-topbar-login">Вход</button>
-        <button type="button" class="auth-nav-link" id="btn-topbar-register">Регистрация</button>
+        <button type="button" class="auth-nav-link active" id="btn-topbar-register">Регистрация</button>
+        <button type="button" class="auth-nav-link" id="btn-topbar-login">Вход</button>
         <button type="button" class="auth-nav-link" id="auth-help-btn">Помощь</button>
         <button type="button" class="auth-nav-link" id="auth-about-btn">О проекте</button>
         <button type="button" class="auth-guest-top-btn" id="btn-guest-enter-site">
@@ -255,8 +255,8 @@
 
     <!-- Central Auth Container (Multi-Step: Login / Role Select -> Registration / Forgot) -->
     <div class="auth-center-wrap auth-center-minimal">
-      <!-- PANEL 1: CLEAN REGISTRATION ROLE SELECT -->
-      <div class="auth-step-panel" id="auth-panel-roles">
+      <!-- PANEL 1: CLEAN REGISTRATION ROLE SELECT (DEFAULT INITIAL SCREEN) -->
+      <div class="auth-step-panel active" id="auth-panel-roles">
         <div class="auth-minimal-head">
           <span class="tech-badge auth-theme-badge">3D GRAPHICS STUDIO</span>
           <h1 class="auth-minimal-title zag-wordmark">GRAFIX <span class="accent-cyan">LAB</span></h1>
@@ -481,8 +481,8 @@
         </div>
       </div>
 
-      <!-- PANEL 3: SIGN IN FORM (DEFAULT VIEW: ФИО + ПАРОЛЬ; OPTIONAL PHONE DISAMBIGUATION) -->
-      <div class="auth-step-panel active" id="auth-panel-login">
+      <!-- PANEL 3: SIGN IN FORM (ФИО + ПАРОЛЬ; OPTIONAL PHONE DISAMBIGUATION) -->
+      <div class="auth-step-panel" id="auth-panel-login">
         <div class="auth-form-card auth-form-card-clean auth-login-card-premium">
           <div class="auth-card-accent-strip" aria-hidden="true"></div>
           <div class="auth-form-header auth-login-header">
@@ -2526,7 +2526,7 @@
   <script src="js/practice.js?v=20261209-clean2"></script>
   <script src="js/teacher.js?v=20261201-3"></script>
   <script src="js/edu.js?v=20261203-tests"></script>
-  <script src="js/app.js?v=20261209-emailjs"></script>
+  <script src="js/app.js?v=20261210-regfirst"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>
