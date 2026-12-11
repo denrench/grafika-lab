@@ -503,16 +503,6 @@
               </div>
               <span class="field-hint-err" id="hint-lg-fullname" aria-live="polite"></span>
             </div>
-            <div class="form-field auth-disambig-field" id="lg-phone-wrap" style="display:none;">
-              <label for="lg-phone">Номер телефона (уточнение аккаунта) *</label>
-              <div class="auth-input-icon-wrap">
-                <span class="auth-field-icon" aria-hidden="true">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                </span>
-                <input type="tel" id="lg-phone" placeholder="Введите номер телефона" autocomplete="off" />
-              </div>
-              <span class="field-hint-err" id="hint-lg-phone" aria-live="polite"></span>
-            </div>
             <div class="form-field">
               <label for="lg-pass">Пароль *</label>
               <div class="password-input-wrap auth-input-icon-wrap">
@@ -547,44 +537,70 @@
         </div>
       </div>
 
-      <!-- PANEL 4: PASSWORD RECOVERY FORM -->
+      <!-- PANEL 4: 3-STEP EMAIL PASSWORD RECOVERY FORM -->
       <div class="auth-step-panel" id="auth-panel-forgot">
         <div class="auth-form-card auth-form-card-clean">
           <button type="button" class="auth-back-btn" id="btn-forgot-back">← Назад ко входу</button>
           <div class="auth-form-header">
             <span class="tech-badge auth-theme-badge">Восстановление пароля</span>
-            <h2>Восстановление доступа</h2>
-            <p>Введите номер телефона вашего аккаунта и задайте новый пароль (минимум 8 символов).</p>
+            <h2>Восстановление доступа по Email</h2>
+            <p id="fg-step-subtitle">Шаг 1 из 3: введите электронную почту, указанную при регистрации — мы отправим одноразовый код подтверждения.</p>
           </div>
           <div class="auth-error-box" id="err-forgot" role="alert"></div>
           <div class="auth-success-box" id="ok-forgot" role="status"></div>
           <form id="form-forgot-pass" class="role-reg-form auth-clean-form" novalidate autocomplete="off">
-            <div class="form-field">
-              <label for="fg-phone">Номер телефона *</label>
-              <input type="tel" id="fg-phone" required placeholder="Введите номер телефона" autocomplete="off" />
-              <span class="field-hint-err" id="hint-fg-phone" aria-live="polite"></span>
-            </div>
-            <div class="form-field">
-              <label for="fg-pass">Новый пароль (минимум 8 символов) *</label>
-              <div class="password-input-wrap">
-                <input type="password" id="fg-pass" required minlength="8" placeholder="Введите новый пароль" autocomplete="new-password" />
-                <button type="button" class="pass-eye-btn" data-toggle-pass="fg-pass" aria-label="Показать пароль">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
+            <!-- STEP 1: EMAIL -->
+            <div id="fg-step-email">
+              <div class="form-field">
+                <label for="fg-email">Электронная почта (Email) *</label>
+                <div class="auth-inline-action-row">
+                  <input type="email" id="fg-email" required placeholder="name@gmail.com" autocomplete="email" />
+                  <button type="button" class="btn-primary small auth-inline-btn auth-role-btn" id="btn-fg-send-code">Отправить код</button>
+                </div>
+                <span class="field-hint-err" id="hint-fg-email" aria-live="polite"></span>
               </div>
-              <span class="field-hint-err" id="hint-fg-pass" aria-live="polite"></span>
             </div>
-            <div class="form-field">
-              <label for="fg-pass2">Повторите пароль *</label>
-              <div class="password-input-wrap">
-                <input type="password" id="fg-pass2" required minlength="8" placeholder="Повторите пароль" autocomplete="new-password" />
-                <button type="button" class="pass-eye-btn" data-toggle-pass="fg-pass2" aria-label="Показать пароль">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </button>
+
+            <!-- STEP 2: 6-DIGIT EMAIL OTP CODE -->
+            <div id="fg-step-code" style="display:none;">
+              <div class="form-field auth-sms-code-box">
+                <label for="fg-code">Код подтверждения из письма *</label>
+                <div class="auth-inline-action-row">
+                  <input type="text" id="fg-code" inputmode="numeric" maxlength="6" placeholder="Введите 6-значный код" autocomplete="one-time-code" />
+                  <button type="button" class="btn-primary small auth-inline-btn auth-role-btn" id="btn-fg-verify-code">Проверить код</button>
+                </div>
+                <div class="auth-sms-meta-row">
+                  <span class="mono-muted" id="fg-resend-hint">Код действителен 15 минут (одноразовый)</span>
+                  <button type="button" class="link-btn" id="btn-fg-resend-code" disabled>Отправить повторно</button>
+                </div>
+                <span class="field-hint-err" id="hint-fg-code" aria-live="polite"></span>
               </div>
-              <span class="field-hint-err" id="hint-fg-pass2" aria-live="polite"></span>
             </div>
-            <button type="submit" class="btn-primary full-width role-submit-btn auth-role-btn" id="btn-submit-forgot">Сохранить новый пароль</button>
+
+            <!-- STEP 3: NEW PASSWORD (ONLY AFTER OTP VERIFIED) -->
+            <div id="fg-step-password" style="display:none;">
+              <div class="form-field">
+                <label for="fg-pass">Новый пароль (минимум 8 символов) *</label>
+                <div class="password-input-wrap">
+                  <input type="password" id="fg-pass" required minlength="8" placeholder="Введите новый пароль" autocomplete="new-password" />
+                  <button type="button" class="pass-eye-btn" data-toggle-pass="fg-pass" aria-label="Показать пароль">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <span class="field-hint-err" id="hint-fg-pass" aria-live="polite"></span>
+              </div>
+              <div class="form-field">
+                <label for="fg-pass2">Повторите новый пароль *</label>
+                <div class="password-input-wrap">
+                  <input type="password" id="fg-pass2" required minlength="8" placeholder="Повторите новый пароль" autocomplete="new-password" />
+                  <button type="button" class="pass-eye-btn" data-toggle-pass="fg-pass2" aria-label="Показать пароль">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <span class="field-hint-err" id="hint-fg-pass2" aria-live="polite"></span>
+              </div>
+              <button type="submit" class="btn-primary full-width role-submit-btn auth-role-btn" id="btn-submit-forgot">Сохранить новый пароль</button>
+            </div>
           </form>
         </div>
       </div>
@@ -2510,8 +2526,8 @@
   <script src="js/i18n.js?v=20261208-credits"></script>
   <script src="js/locales-edu.js?v=20261201-i18n"></script>
   <script src="js/locales-full.js?v=20261201-i18n"></script>
-  <script src="js/api.js?v=20261209-emailjs"></script>
-  <script src="js/auth.js?v=20261203-tests"></script>
+  <script src="js/api.js?v=20261211-authv2"></script>
+  <script src="js/auth.js?v=20261211-authv2"></script>
   <script src="js/models.js?v=20261202"></script>
   <script src="js/models3d_studio.js?v=20261203-studio"></script>
   <script src="js/engine3d.js?v=20261208-unified2"></script>
@@ -2526,7 +2542,7 @@
   <script src="js/practice.js?v=20261209-clean2"></script>
   <script src="js/teacher.js?v=20261201-3"></script>
   <script src="js/edu.js?v=20261203-tests"></script>
-  <script src="js/app.js?v=20261210-regfirst"></script>
+  <script src="js/app.js?v=20261211-authv2"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>

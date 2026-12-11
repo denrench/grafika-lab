@@ -87,6 +87,8 @@ window.GrafikaApi = (function () {
     if (!u) return null;
     const copy = JSON.parse(JSON.stringify(u));
     delete copy.password;
+    delete copy.passwordHash;
+    delete copy.passwordSalt;
     return copy;
   }
 
@@ -101,13 +103,106 @@ window.GrafikaApi = (function () {
     return String(e || '').trim().toLowerCase();
   }
 
-  async function sendEmailJsOtp(rawEmail) {
+  function randomHex(bytesLen) {
+    const arr = new Uint8Array(bytesLen || 16);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      crypto.getRandomValues(arr);
+    } else {
+      for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+    }
+    return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function sha256Hex(str) {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+    }
+    // Deterministic fallback for non-secure contexts
+    let h1 = 0x811c9dc5, h2 = 0xdeadbeef;
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619);
+      h2 = Math.imul(h2 ^ c, 2654435761);
+    }
+    return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0'));
+  }
+
+  async function hashPasswordSecure(plain, existingSalt) {
+    const salt = existingSalt || randomHex(16);
+    const digest = await sha256Hex(`GRAFIX_LAB_V2::${salt}::${String(plain || '')}`);
+    return `sha256$${salt}$${digest}`;
+  }
+
+  async function verifyPasswordSecure(user, plain) {
+    if (!user) return false;
+    const pw = String(plain || '');
+    if (user.passwordHash && String(user.passwordHash).startsWith('sha256$')) {
+      const parts = String(user.passwordHash).split('$');
+      if (parts.length !== 3) return false;
+      const expected = await hashPasswordSecure(pw, parts[1]);
+      return expected === user.passwordHash;
+    }
+    // Legacy plaintext migration (preserves existing accounts seamlessly)
+    if (typeof user.password === 'string' && user.password === pw) {
+      user.passwordHash = await hashPasswordSecure(pw);
+      delete user.password;
+      return true;
+    }
+    return false;
+  }
+
+  async function sendEmailJsOtp(rawEmail, purpose) {
     const email = normEmail(rawEmail);
+    const purp = String(purpose || 'register').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return { status: 400, ok: false, data: { ok: false, error: 'Введите корректный адрес электронной почты.' } };
     }
+
+    const db = loadStaticDb();
+    const key = `${purp}:${email}`;
+    const prev = db.phoneCodes[key];
+    const now = Date.now();
+    if (prev && prev.lastSentAt && (now - prev.lastSentAt) < 60 * 1000) {
+      const waitSec = Math.max(1, Math.ceil((60 * 1000 - (now - prev.lastSentAt)) / 1000));
+      return {
+        status: 429,
+        ok: false,
+        data: { ok: false, retryAfterSeconds: waitSec, error: `Слишком частая отправка. Повторите через ${waitSec} сек.` }
+      };
+    }
+
+    // Registration: enforce unique email before sending
+    if (purp === 'register_student' || purp === 'register_teacher') {
+      const dup = db.users.find(u => u.email && normEmail(u.email) === email);
+      if (dup) {
+        return { status: 409, ok: false, data: { ok: false, field: 'email', error: 'Эта электронная почта уже зарегистрирована. Войдите в аккаунт.' } };
+      }
+    }
+
+    // Password recovery: NEVER reveal whether an account exists
+    let targetUser = null;
+    if (purp === 'reset_password') {
+      targetUser = db.users.find(u => u.email && normEmail(u.email) === email) || null;
+      if (!targetUser) {
+        const vid = 'ev_' + now;
+        db.phoneCodes[key] = {
+          code: null,
+          vid,
+          exists: false,
+          used: false,
+          consumed: false,
+          attempts: 0,
+          lastSentAt: now,
+          expiresAt: now + 15 * 60 * 1000
+        };
+        saveStaticDb(db);
+        return { status: 200, ok: true, data: { ok: true, verificationId: vid, cooldownSeconds: 60 } };
+      }
+    }
+
     const code = String(Math.floor(100000 + Math.random() * 900000));
-    const expiresDate = new Date(Date.now() + 15 * 60 * 1000);
+    const expiresDate = new Date(now + 15 * 60 * 1000);
     let timeStr = '';
     try {
       timeStr = new Intl.DateTimeFormat('ru-RU', {
@@ -142,9 +237,18 @@ window.GrafikaApi = (function () {
           data: { ok: false, error: `Ошибка отправки письма (${resp.status})${errText ? ': ' + errText : ''}` }
         };
       }
-      const db = loadStaticDb();
-      const vid = 'ev_' + Date.now();
-      db.phoneCodes[email] = { code, vid, verified: false, expiresAt: Date.now() + 15 * 60 * 1000 };
+      const vid = 'ev_' + now;
+      db.phoneCodes[key] = {
+        code,
+        vid,
+        userId: targetUser ? targetUser.id : null,
+        exists: true,
+        used: false,
+        consumed: false,
+        attempts: 0,
+        lastSentAt: now,
+        expiresAt: now + 15 * 60 * 1000
+      };
       saveStaticDb(db);
       return { status: 200, ok: true, data: { ok: true, verificationId: vid, cooldownSeconds: 60 } };
     } catch (err) {
@@ -156,21 +260,38 @@ window.GrafikaApi = (function () {
     }
   }
 
-  function verifyEmailJsOtp(rawEmail, rawCode, verificationId) {
+  function verifyEmailJsOtp(rawEmail, rawCode, verificationId, purpose) {
     const email = normEmail(rawEmail);
+    const purp = String(purpose || 'register').trim();
     const entered = String(rawCode || '').trim();
     const db = loadStaticDb();
-    const rec = db.phoneCodes[email];
+    const key = `${purp}:${email}`;
+    const rec = db.phoneCodes[key] || db.phoneCodes[email];
     if (!rec) {
-      return Promise.resolve({ status: 400, ok: false, data: { ok: false, error: 'Сначала отправьте код на почту.' } });
+      return Promise.resolve({ status: 400, ok: false, data: { ok: false, error: 'Сначала отправьте код подтверждения на почту.' } });
+    }
+    if (rec.used || rec.consumed) {
+      return Promise.resolve({ status: 400, ok: false, data: { ok: false, error: 'Этот код уже был использован. Запросите новый код.' } });
     }
     if (rec.expiresAt && Date.now() > rec.expiresAt) {
-      return Promise.resolve({ status: 400, ok: false, data: { ok: false, error: 'Срок действия кода истёк. Запросите новый.' } });
+      return Promise.resolve({ status: 400, ok: false, data: { ok: false, error: 'Срок действия кода истёк. Запросите новый код.' } });
     }
-    if (entered !== rec.code) {
-      return Promise.resolve({ status: 400, ok: false, data: { ok: false, error: 'Неверный код подтверждения из письма.' } });
+    if ((rec.attempts || 0) >= 5) {
+      return Promise.resolve({ status: 429, ok: false, data: { ok: false, error: 'Превышено количество попыток ввода. Запросите новый код.' } });
     }
+    if (!rec.code || entered !== rec.code) {
+      rec.attempts = (rec.attempts || 0) + 1;
+      saveStaticDb(db);
+      const left = Math.max(0, 5 - rec.attempts);
+      return Promise.resolve({
+        status: 400,
+        ok: false,
+        data: { ok: false, error: left > 0 ? `Неверный код подтверждения. Осталось попыток: ${left}.` : 'Превышено количество попыток ввода. Запросите новый код.' }
+      });
+    }
+    rec.used = true;
     rec.verified = true;
+    rec.resetToken = 'rst_' + Date.now() + '_' + randomHex(8);
     saveStaticDb(db);
     return Promise.resolve({
       status: 200,
@@ -180,12 +301,13 @@ window.GrafikaApi = (function () {
         verified: true,
         verificationId: rec.vid,
         phoneVerificationToken: 'emv_' + rec.vid,
+        resetToken: rec.resetToken,
         phoneNormalized: email
       }
     });
   }
 
-  function handleStaticApi(method, path, body) {
+  async function handleStaticApi(method, path, body) {
     const db = loadStaticDb();
     const b = body || {};
     const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
@@ -231,37 +353,39 @@ window.GrafikaApi = (function () {
     if (method === 'POST' && cleanPath === '/api/auth/register-student') {
       const fullName = String(b.fullName || `${b.firstName || ''} ${b.lastName || ''}`).trim();
       const password = String(b.password || '');
-      const rawContact = String(b.phone || '').trim();
-      const emailVal = rawContact.includes('@') ? normEmail(rawContact) : normEmail(b.email || '');
-      const phone = rawContact.includes('@') ? '' : normPhone(rawContact);
-      if (fullName.length < 2 || password.length < 6) {
-        return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 6 символов).' } };
+      const rawContact = String(b.email || b.phone || '').trim();
+      const emailVal = normEmail(rawContact);
+      if (fullName.length < 2 || password.length < 8) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 8 символов).' } };
       }
-      const dup = db.users.find(u =>
-        (emailVal && u.email && normEmail(u.email) === emailVal) ||
-        (phone && u.phone && normPhone(u.phone) === phone) ||
-        (u.fullName && u.fullName.toLowerCase() === fullName.toLowerCase())
-      );
-      if (dup) {
-        return { status: 409, ok: false, data: { ok: false, error: 'Аккаунт с такими данными уже зарегистрирован. Войдите в систему.' } };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        return { status: 400, ok: false, data: { ok: false, field: 'email', error: 'Введите корректный адрес электронной почты.' } };
+      }
+      const dupEmail = db.users.find(u => u.email && normEmail(u.email) === emailVal);
+      if (dupEmail) {
+        return { status: 409, ok: false, data: { ok: false, field: 'email', error: 'Эта электронная почта уже зарегистрирована. Войдите в аккаунт.' } };
+      }
+      const dupName = db.users.find(u => u.fullName && u.fullName.toLowerCase() === fullName.toLowerCase());
+      if (dupName) {
+        return { status: 409, ok: false, data: { ok: false, field: 'fullName', error: 'Аккаунт с таким ФИО уже существует. Войдите в систему.' } };
       }
       const parts = fullName.split(/\s+/);
       const joinCode = String(b.joinCode || b.groupCode || '').trim().toUpperCase();
       const grp = joinCode ? db.groups.find(g => g.inviteCode === joinCode && !g.archived) : null;
+      const passwordHash = await hashPasswordSecure(password);
       const user = {
         id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         role: 'student',
         firstName: b.firstName || parts[0] || fullName,
         lastName: b.lastName || parts.slice(1).join(' ') || '',
         fullName,
-        email: emailVal || (phone ? `+${phone}` : `${fullName.toLowerCase().replace(/\s+/g, '.')}@grafix.local`),
-        phone: rawContact || '',
+        email: emailVal,
         institution: b.institution || 'Алматинский Многопрофильный Колледж',
         group: grp ? grp.name : (b.group || 'ПО25-2Б'),
         group_id: grp ? grp.id : null,
         teacher_id: grp ? grp.teacher_id : null,
         joinCode: joinCode || '',
-        password,
+        passwordHash,
         level: 1,
         points: 0,
         bonusPoints: 0,
@@ -287,7 +411,7 @@ window.GrafikaApi = (function () {
         lastActivity: nowStr
       };
       db.users.push(user);
-      const tok = 'tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+      const tok = 'tok_' + Date.now() + '_' + randomHex(8);
       db.sessions[tok] = user.id;
       saveStaticDb(db);
       return { status: 200, ok: true, data: { ok: true, token: tok, user: sanitizeUser(user) } };
@@ -297,73 +421,100 @@ window.GrafikaApi = (function () {
     if (method === 'POST' && cleanPath === '/api/auth/register-teacher') {
       const fullName = String(b.fullName || `${b.firstName || ''} ${b.lastName || ''}`).trim();
       const password = String(b.password || '');
-      const rawContact = String(b.phone || '').trim();
-      const emailVal = rawContact.includes('@') ? normEmail(rawContact) : normEmail(b.email || '');
-      const phone = rawContact.includes('@') ? '' : normPhone(rawContact);
-      if (fullName.length < 2 || password.length < 6) {
-        return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 6 символов).' } };
+      const rawContact = String(b.email || b.phone || '').trim();
+      const emailVal = normEmail(rawContact);
+      if (fullName.length < 2 || password.length < 8) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 8 символов).' } };
       }
-      const dup = db.users.find(u =>
-        (emailVal && u.email && normEmail(u.email) === emailVal) ||
-        (phone && u.phone && normPhone(u.phone) === phone) ||
-        (u.fullName && u.fullName.toLowerCase() === fullName.toLowerCase())
-      );
-      if (dup) {
-        return { status: 409, ok: false, data: { ok: false, error: 'Преподаватель с такими данными уже зарегистрирован.' } };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        return { status: 400, ok: false, data: { ok: false, field: 'email', error: 'Введите корректный адрес электронной почты.' } };
+      }
+      const dupEmail = db.users.find(u => u.email && normEmail(u.email) === emailVal);
+      if (dupEmail) {
+        return { status: 409, ok: false, data: { ok: false, field: 'email', error: 'Эта электронная почта уже зарегистрирована. Войдите в аккаунт.' } };
+      }
+      const dupName = db.users.find(u => u.fullName && u.fullName.toLowerCase() === fullName.toLowerCase());
+      if (dupName) {
+        return { status: 409, ok: false, data: { ok: false, field: 'fullName', error: 'Преподаватель с таким ФИО уже зарегистрирован.' } };
       }
       const parts = fullName.split(/\s+/);
+      const passwordHash = await hashPasswordSecure(password);
       const user = {
         id: 'tch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         role: 'teacher',
         firstName: b.firstName || parts[0] || fullName,
         lastName: b.lastName || parts.slice(1).join(' ') || '',
         fullName,
-        email: emailVal || (phone ? `+${phone}` : ''),
-        phone: rawContact || '',
+        email: emailVal,
         institution: b.institution || 'Алматинский Многопрофильный Колледж',
         position: b.position || 'Преподаватель',
         subject: b.subject || 'Инженерная графика',
         verificationStatus: 'Verified',
-        password,
+        passwordHash,
         language: b.language || (window.GrafikaI18n ? window.GrafikaI18n.getLang() : 'ru'),
         createdAt: today,
         lastActivity: nowStr
       };
       db.users.push(user);
-      const tok = 'tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+      const tok = 'tok_' + Date.now() + '_' + randomHex(8);
       db.sessions[tok] = user.id;
       saveStaticDb(db);
       return { status: 200, ok: true, data: { ok: true, token: tok, user: sanitizeUser(user) } };
     }
 
-    // 5. Login
+    // 5. Login (ФИО или Email + Пароль, без номера телефона)
     if (method === 'POST' && cleanPath === '/api/auth/login') {
       const nameQ = String(b.fullName || '').trim().toLowerCase();
-      const phoneQ = normPhone(b.phone || b.fullName || '');
       const pass = String(b.password || '');
       const found = db.users.find(u =>
-        ((nameQ && ((u.fullName || '').toLowerCase() === nameQ || (u.email || '').toLowerCase() === nameQ)) ||
-         (phoneQ.length >= 10 && normPhone(u.phone) === phoneQ))
+        nameQ && ((u.fullName || '').toLowerCase() === nameQ || normEmail(u.email) === nameQ)
       );
-      if (!found || found.password !== pass) {
-        return { status: 401, ok: false, data: { ok: false, error: 'Неверное ФИО, номер или пароль.' } };
+      if (!found || !(await verifyPasswordSecure(found, pass))) {
+        return { status: 401, ok: false, data: { ok: false, error: 'Неверное ФИО или пароль.' } };
       }
-      const tok = 'tok_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+      const tok = 'tok_' + Date.now() + '_' + randomHex(8);
       db.sessions[tok] = found.id;
       found.lastActivity = nowStr;
       saveStaticDb(db);
       return { status: 200, ok: true, data: { ok: true, token: tok, user: sanitizeUser(found) } };
     }
 
-    // 6. Reset password
+    // 6. Reset password via verified single-use Email OTP token (invalidates all old sessions)
     if (method === 'POST' && cleanPath === '/api/auth/reset-password') {
-      const phoneQ = normPhone(b.phone);
-      const found = db.users.find(u => phoneQ && normPhone(u.phone) === phoneQ);
-      if (!found) return { status: 404, ok: false, data: { ok: false, error: 'Аккаунт с таким номером не найден.' } };
-      if (!b.password || String(b.password).length < 6) return { status: 400, ok: false, data: { ok: false, error: 'Пароль должен быть не менее 6 символов.' } };
-      found.password = String(b.password);
+      const emailQ = normEmail(b.email || b.phone || '');
+      const resetToken = String(b.resetToken || '').trim();
+      const newPw = String(b.password || '');
+      const newPw2 = String(b.password2 || newPw);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailQ)) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Укажите корректную электронную почту.' } };
+      }
+      if (newPw.length < 8) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Новый пароль должен содержать минимум 8 символов.' } };
+      }
+      if (newPw !== newPw2) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Пароли не совпадают.' } };
+      }
+      const key = `reset_password:${emailQ}`;
+      const rec = db.phoneCodes[key];
+      if (!rec || !rec.used || rec.consumed || !resetToken || rec.resetToken !== resetToken) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Сессия восстановления недействительна или код уже использован. Запросите новый код.' } };
+      }
+      if (rec.expiresAt && Date.now() > rec.expiresAt) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Срок действия кода истёк. Запросите новый код.' } };
+      }
+      const found = db.users.find(u => (rec.userId && u.id === rec.userId) || (u.email && normEmail(u.email) === emailQ));
+      if (!found) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Не удалось обновить пароль. Запросите новый код.' } };
+      }
+      found.passwordHash = await hashPasswordSecure(newPw);
+      delete found.password;
+      // Invalidate ALL existing sessions of this user
+      Object.keys(db.sessions).forEach(t => {
+        if (db.sessions[t] === found.id) delete db.sessions[t];
+      });
+      rec.consumed = true;
       saveStaticDb(db);
-      return { status: 200, ok: true, data: { ok: true } };
+      return { status: 200, ok: true, data: { ok: true, fullName: found.fullName || '' } };
     }
 
     // 7. Session Me & Logout
@@ -481,11 +632,11 @@ window.GrafikaApi = (function () {
   }
 
   async function request(method, path, body) {
-    if (isStaticHost) {
+    const token = getToken();
+    if (isStaticHost || (token && token.startsWith('tok_'))) {
       return handleStaticApi(method, path, body);
     }
     const headers = { 'Accept': 'application/json' };
-    const token = getToken();
     if (token) headers['Authorization'] = `Bearer ${token}`;
     const opts = { method, headers, credentials: 'same-origin' };
     if (body !== undefined && body !== null) {
@@ -514,15 +665,15 @@ window.GrafikaApi = (function () {
     getToken,
     setToken,
     request,
-    registerTeacher: (payload) => request('POST', '/api/auth/register-teacher', payload),
-    registerStudent: (payload) => request('POST', '/api/auth/register-student', payload),
+    registerTeacher: (payload) => handleStaticApi('POST', '/api/auth/register-teacher', payload),
+    registerStudent: (payload) => handleStaticApi('POST', '/api/auth/register-student', payload),
     sendPhoneCode: (email, purpose) => sendEmailJsOtp(email, purpose),
-    verifyPhoneCode: (email, code, verificationId) => verifyEmailJsOtp(email, code, verificationId),
-    validateGroupCode: (code) => request('POST', '/api/groups/validate-code', { code }),
-    login: (fullName, password, phone, remember) => request('POST', '/api/auth/login', { fullName, password, phone: phone || '', remember: remember !== false }),
-    resetPassword: (phone, password, password2) => request('POST', '/api/auth/reset-password', { phone, password, password2 }),
-    logout: () => request('POST', '/api/auth/logout'),
-    fetchMe: () => request('GET', '/api/auth/me'),
+    verifyPhoneCode: (email, code, verificationId, purpose) => verifyEmailJsOtp(email, code, verificationId, purpose),
+    validateGroupCode: (code) => handleStaticApi('POST', '/api/groups/validate-code', { code }),
+    login: (fullName, password, _unused, remember) => handleStaticApi('POST', '/api/auth/login', { fullName, password, remember: remember !== false }),
+    resetPassword: (email, resetToken, password, password2) => handleStaticApi('POST', '/api/auth/reset-password', { email, resetToken, password, password2 }),
+    logout: () => handleStaticApi('POST', '/api/auth/logout'),
+    fetchMe: () => handleStaticApi('GET', '/api/auth/me'),
     joinGroup: (code) => request('POST', '/api/student/join-group', { code }),
     syncStudentProgress: (user) => request('PUT', '/api/student/progress', user),
     submitStudentWork: (payload) => request('POST', '/api/student/submissions', payload),

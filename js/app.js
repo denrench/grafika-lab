@@ -518,9 +518,141 @@
       form.querySelectorAll('.field-hint-err').forEach(h => { h.textContent = ''; });
     }
 
-    // Password Recovery Submit (Server DB by Phone, min 8 chars)
+    // 3-Step Password Recovery via Email OTP (Email -> Single-use Code -> New Password)
     const forgotForm = document.getElementById('form-forgot-pass');
+    const fgState = { email: '', verificationId: '', resetToken: '', timer: null, left: 0 };
+
+    function resetForgotFlow() {
+      if (fgState.timer) { clearInterval(fgState.timer); fgState.timer = null; }
+      fgState.email = '';
+      fgState.verificationId = '';
+      fgState.resetToken = '';
+      fgState.left = 0;
+      const stepEmail = document.getElementById('fg-step-email');
+      const stepCode = document.getElementById('fg-step-code');
+      const stepPass = document.getElementById('fg-step-password');
+      const sub = document.getElementById('fg-step-subtitle');
+      const emailInp = document.getElementById('fg-email');
+      const sendBtn = document.getElementById('btn-fg-send-code');
+      const resendBtn = document.getElementById('btn-fg-resend-code');
+      if (stepEmail) stepEmail.style.display = 'block';
+      if (stepCode) stepCode.style.display = 'none';
+      if (stepPass) stepPass.style.display = 'none';
+      if (emailInp) { emailInp.disabled = false; emailInp.value = ''; }
+      if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Отправить код'; }
+      if (resendBtn) resendBtn.disabled = true;
+      if (sub) sub.textContent = 'Шаг 1 из 3: введите электронную почту, указанную при регистрации — мы отправим одноразовый код подтверждения.';
+    }
+
+    function startFgCooldown(sec) {
+      if (fgState.timer) clearInterval(fgState.timer);
+      fgState.left = sec || 60;
+      const resendBtn = document.getElementById('btn-fg-resend-code');
+      const hint = document.getElementById('fg-resend-hint');
+      if (resendBtn) resendBtn.disabled = true;
+      const tick = () => {
+        if (fgState.left <= 0) {
+          clearInterval(fgState.timer);
+          fgState.timer = null;
+          if (resendBtn) resendBtn.disabled = false;
+          if (hint) hint.textContent = 'Можно запросить новый код на почту';
+          return;
+        }
+        if (hint) hint.textContent = `Повторная отправка через ${fgState.left} сек.`;
+        fgState.left--;
+      };
+      tick();
+      fgState.timer = setInterval(tick, 1000);
+    }
+
     if (forgotForm) {
+      const btnFgSend = document.getElementById('btn-fg-send-code');
+      const btnFgResend = document.getElementById('btn-fg-resend-code');
+      const btnFgVerify = document.getElementById('btn-fg-verify-code');
+      const btnOpenForgot = document.getElementById('btn-open-forgot');
+      if (btnOpenForgot) btnOpenForgot.addEventListener('click', resetForgotFlow);
+
+      async function sendRecoveryCode() {
+        const errBox = document.getElementById('err-forgot');
+        const okBox = document.getElementById('ok-forgot');
+        const emailInp = document.getElementById('fg-email');
+        errBox.style.display = 'none';
+        okBox.style.display = 'none';
+        const emailVal = emailInp ? emailInp.value.trim() : '';
+        const emailErr = validateEmailVal(emailVal);
+        setFieldState('fg-email', 'hint-fg-email', emailErr);
+        if (emailErr) return;
+
+        if (btnFgSend) { btnFgSend.disabled = true; btnFgSend.textContent = 'Отправка...'; }
+        if (btnFgResend) btnFgResend.disabled = true;
+        const res = await window.GrafikaApi.sendPhoneCode(emailVal, 'reset_password');
+        if (btnFgSend) { btnFgSend.disabled = false; btnFgSend.textContent = 'Отправить код'; }
+
+        if (!res.ok) {
+          const msg = (res.data && res.data.error) || 'Не удалось отправить код на почту.';
+          errBox.textContent = msg;
+          errBox.style.display = 'block';
+          if (res.data && res.data.retryAfterSeconds) startFgCooldown(res.data.retryAfterSeconds);
+          else if (btnFgResend) btnFgResend.disabled = false;
+          return;
+        }
+
+        fgState.email = emailVal.toLowerCase();
+        fgState.verificationId = (res.data && res.data.verificationId) || '';
+        const stepCode = document.getElementById('fg-step-code');
+        const codeInp = document.getElementById('fg-code');
+        const sub = document.getElementById('fg-step-subtitle');
+        if (stepCode) stepCode.style.display = 'block';
+        if (codeInp) { codeInp.value = ''; codeInp.focus(); }
+        if (sub) sub.textContent = 'Шаг 2 из 3: введите 6-значный одноразовый код из письма.';
+        okBox.textContent = 'Если аккаунт с этой почтой зарегистрирован, код подтверждения отправлен. Проверьте «Входящие» и «Спам».';
+        okBox.style.display = 'block';
+        startFgCooldown((res.data && res.data.cooldownSeconds) || 60);
+      }
+
+      async function verifyRecoveryCode() {
+        const errBox = document.getElementById('err-forgot');
+        const okBox = document.getElementById('ok-forgot');
+        const codeInp = document.getElementById('fg-code');
+        errBox.style.display = 'none';
+        okBox.style.display = 'none';
+        const codeVal = codeInp ? codeInp.value.trim() : '';
+        if (!/^\d{6}$/.test(codeVal)) {
+          setFieldState('fg-code', 'hint-fg-code', 'Введите 6-значный код из письма');
+          return;
+        }
+        if (btnFgVerify) btnFgVerify.disabled = true;
+        const res = await window.GrafikaApi.verifyPhoneCode(fgState.email, codeVal, fgState.verificationId, 'reset_password');
+        if (btnFgVerify) btnFgVerify.disabled = false;
+
+        if (!res.ok) {
+          const msg = (res.data && res.data.error) || 'Неверный или просроченный код подтверждения.';
+          setFieldState('fg-code', 'hint-fg-code', msg);
+          errBox.textContent = msg;
+          errBox.style.display = 'block';
+          return;
+        }
+
+        fgState.resetToken = (res.data && res.data.resetToken) || '';
+        setFieldState('fg-code', 'hint-fg-code', '');
+        const stepEmail = document.getElementById('fg-step-email');
+        const stepCode = document.getElementById('fg-step-code');
+        const stepPass = document.getElementById('fg-step-password');
+        const sub = document.getElementById('fg-step-subtitle');
+        if (stepEmail) stepEmail.style.display = 'none';
+        if (stepCode) stepCode.style.display = 'none';
+        if (stepPass) stepPass.style.display = 'block';
+        if (sub) sub.textContent = 'Шаг 3 из 3: придумайте новый надёжный пароль (минимум 8 символов).';
+        okBox.textContent = 'Код подтверждён! Задайте новый пароль.';
+        okBox.style.display = 'block';
+        const p1 = document.getElementById('fg-pass');
+        if (p1) p1.focus();
+      }
+
+      if (btnFgSend) btnFgSend.addEventListener('click', sendRecoveryCode);
+      if (btnFgResend) btnFgResend.addEventListener('click', sendRecoveryCode);
+      if (btnFgVerify) btnFgVerify.addEventListener('click', verifyRecoveryCode);
+
       forgotForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const errBox = document.getElementById('err-forgot');
@@ -528,16 +660,16 @@
         const btn = document.getElementById('btn-submit-forgot');
         errBox.style.display = 'none';
         okBox.style.display = 'none';
-        clearFormFieldStates(forgotForm);
 
-        const phoneVal = document.getElementById('fg-phone').value;
+        if (!fgState.resetToken || !fgState.email) {
+          errBox.textContent = 'Сначала подтвердите электронную почту одноразовым кодом.';
+          errBox.style.display = 'block';
+          return;
+        }
+
         const pwVal = document.getElementById('fg-pass').value;
         const pw2Val = document.getElementById('fg-pass2').value;
         let hasErr = false;
-
-        const phoneErr = validatePhoneVal(phoneVal);
-        setFieldState('fg-phone', 'hint-fg-phone', phoneErr);
-        if (phoneErr) hasErr = true;
 
         const pwErr = validatePasswordVal(pwVal);
         setFieldState('fg-pass', 'hint-fg-pass', pwErr);
@@ -554,18 +686,27 @@
         }
 
         if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
-        const res = await window.GrafikaAuth.resetPasswordAsync(phoneVal, pwVal, pw2Val);
+        const res = await window.GrafikaAuth.resetPasswordAsync(fgState.email, fgState.resetToken, pwVal, pw2Val);
         if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
         if (!res.ok) {
           errBox.textContent = res.error;
           errBox.style.display = 'block';
           return;
         }
-        okBox.textContent = 'Пароль успешно обновлён! Теперь вы можете войти по ФИО и новому паролю.';
+        okBox.textContent = 'Пароль успешно изменён';
         okBox.style.display = 'block';
+        showToast('Пароль успешно изменён');
         const lgName = document.getElementById('lg-fullname');
         if (lgName && res.fullName) lgName.value = res.fullName;
-        setTimeout(() => showAuthPanel('auth-panel-login'), 900);
+        setTimeout(() => {
+          resetForgotFlow();
+          showAuthPanel('auth-panel-login');
+          const loginOk = document.getElementById('ok-login');
+          if (loginOk) {
+            loginOk.textContent = 'Пароль успешно изменён. Войдите в аккаунт с новым паролем.';
+            loginOk.style.display = 'block';
+          }
+        }, 900);
       });
     }
 
@@ -814,7 +955,7 @@
           return;
         }
         if (verifyBtn) verifyBtn.disabled = true;
-        const res = await window.GrafikaApi.verifyPhoneCode(emailVal, codeVal, state.verificationId);
+        const res = await window.GrafikaApi.verifyPhoneCode(emailVal, codeVal, state.verificationId, purpose);
         if (verifyBtn) verifyBtn.disabled = false;
 
         if (!res.ok) {
@@ -915,7 +1056,7 @@
         const res = await window.GrafikaAuth.registerStudentAsync(payload);
         if (!res.ok) {
           if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
-          if (res.field === 'phone') setFieldState('st-phone', 'hint-st-phone', res.error);
+          if (res.field === 'phone' || res.field === 'email') setFieldState('st-phone', 'hint-st-phone', res.error);
           if (res.field === 'fullName') setFieldState('st-fullname', 'hint-st-fullname', res.error);
           if (res.field === 'groupCode') setFieldState('st-group-code', 'hint-st-group-code', res.error);
           if (res.field === 'password') setFieldState('st-pass', 'hint-st-pass', res.error);
@@ -924,20 +1065,16 @@
           errBox.style.display = 'block';
           return;
         }
-        okBox.textContent = `Аккаунт создан и привязан к группе «${res.user.group}»! Теперь войдите в созданный аккаунт.`;
+        okBox.textContent = `Аккаунт создан и привязан к группе «${res.user.group}»! Открываем ваш личный кабинет...`;
         okBox.style.display = 'block';
-        showToast('Регистрация выполнена! Войдите в аккаунт.');
+        showToast('Регистрация выполнена! Добро пожаловать в GRAFIX LAB.');
         setTimeout(() => {
           if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
           resetStudentGroupState();
           stPhoneCtrl.reset();
-          showAuthPanel('auth-panel-login');
-          const loginOk = document.getElementById('ok-login');
-          if (loginOk) {
-            loginOk.textContent = 'Аккаунт студента создан! Введите ФИО и пароль для входа.';
-            loginOk.style.display = 'block';
-          }
-        }, 550);
+          pendingAuthRedirect = { target: 'account', directStudentId: '' };
+          enterPlatformWithUser(res.user);
+        }, 450);
       });
     }
 
@@ -999,7 +1136,7 @@
         const res = await window.GrafikaAuth.registerTeacherAsync(payload);
         if (!res.ok) {
           if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
-          if (res.field === 'phone') setFieldState('tc-phone', 'hint-tc-phone', res.error);
+          if (res.field === 'phone' || res.field === 'email') setFieldState('tc-phone', 'hint-tc-phone', res.error);
           if (res.field === 'fullName') setFieldState('tc-fullname', 'hint-tc-fullname', res.error);
           if (res.field === 'institution') setFieldState('tc-inst', 'hint-tc-inst', res.error);
           if (res.field === 'password') setFieldState('tc-pass', 'hint-tc-pass', res.error);
@@ -1008,23 +1145,19 @@
           errBox.style.display = 'block';
           return;
         }
-        okBox.textContent = 'Аккаунт преподавателя создан! Теперь войдите в созданный аккаунт.';
+        okBox.textContent = 'Аккаунт преподавателя создан! Открываем ваш личный кабинет...';
         okBox.style.display = 'block';
-        showToast('Регистрация выполнена! Войдите в аккаунт.');
+        showToast('Регистрация выполнена! Добро пожаловать в кабинет преподавателя.');
         setTimeout(() => {
           if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
           tcPhoneCtrl.reset();
-          showAuthPanel('auth-panel-login');
-          const loginOk = document.getElementById('ok-login');
-          if (loginOk) {
-            loginOk.textContent = 'Аккаунт преподавателя создан! Введите ФИО и пароль для входа.';
-            loginOk.style.display = 'block';
-          }
-        }, 550);
+          pendingAuthRedirect = { target: 'account', directStudentId: '' };
+          enterPlatformWithUser(res.user);
+        }, 450);
       });
     }
 
-    // Login Form Submit (ФИО + Пароль, with phone disambiguation if duplicate ФИО)
+    // Login Form Submit (ФИО + Пароль, без номера телефона)
     const loginForm = document.getElementById('form-login');
     if (loginForm) {
       loginForm.addEventListener('submit', async (e) => {
@@ -1032,16 +1165,12 @@
         const errBox = document.getElementById('err-login');
         const okBox = document.getElementById('ok-login');
         const btn = document.getElementById('btn-submit-login');
-        const phoneWrap = document.getElementById('lg-phone-wrap');
-        const phoneInp = document.getElementById('lg-phone');
         errBox.style.display = 'none';
         if (okBox) okBox.style.display = 'none';
         clearFormFieldStates(loginForm);
 
         const fullNameVal = document.getElementById('lg-fullname').value.trim();
         const passVal = document.getElementById('lg-pass').value;
-        const phoneVisible = phoneWrap && phoneWrap.style.display !== 'none';
-        const phoneVal = phoneVisible && phoneInp ? phoneInp.value.trim() : '';
 
         let hasErr = false;
         if (!fullNameVal) {
@@ -1050,10 +1179,6 @@
         }
         if (!passVal) {
           setFieldState('lg-pass', 'hint-lg-pass', 'Введите пароль');
-          hasErr = true;
-        }
-        if (phoneVisible && validatePhoneVal(phoneVal)) {
-          setFieldState('lg-phone', 'hint-lg-phone', validatePhoneVal(phoneVal));
           hasErr = true;
         }
         if (hasErr) {
@@ -1068,14 +1193,10 @@
           fullNameVal,
           passVal,
           rememberEl ? rememberEl.checked : true,
-          phoneVal
+          ''
         );
         if (!res.ok) {
           if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
-          if (res.requirePhone && phoneWrap) {
-            phoneWrap.style.display = 'block';
-            if (phoneInp) phoneInp.focus();
-          }
           errBox.textContent = res.error;
           errBox.style.display = 'block';
           return;
@@ -1223,7 +1344,7 @@
           '<ul class="auth-info-list">' +
           '<li><strong>Вход:</strong> нажмите «Вход» в верхней панели и введите ваши ФИО и пароль. Роль определится автоматически.</li>' +
           '<li><strong>Регистрация:</strong> выберите роль «Я студент» или «Я преподаватель», заполните 5 обязательных полей и задайте пароль от 8 символов.</li>' +
-          '<li><strong>Восстановление доступа:</strong> на форме входа нажмите «Забыли пароль?», чтобы обновить пароль по номеру телефона.</li>' +
+          '<li><strong>Восстановление доступа:</strong> на форме входа нажмите «Забыли пароль?», введите вашу электронную почту, подтвердите одноразовый код из письма и задайте новый пароль.</li>' +
           '</ul>'
         );
       });

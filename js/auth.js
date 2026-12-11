@@ -950,14 +950,15 @@ window.GrafikaAuth = (function () {
         error: (res.data && res.data.error) || 'Ошибка регистрации преподавателя.'
       };
     }
-    // Registration creates the account in DB; user then signs in on the Login screen
-    serverVerifiedSession = false;
-    window.GrafikaApi.setToken('');
-    localStorage.removeItem(STORAGE_SESSION);
-    sessionStorage.removeItem(STORAGE_SESSION);
+    // Auto-login immediately after registration (persistent session)
+    const token = (res.data && res.data.token) || '';
+    if (token) window.GrafikaApi.setToken(token, true);
     const user = upsertLocalAccount(res.data.user);
+    setSession(user, true);
+    verifiedUserCache = user;
+    serverVerifiedSession = Boolean(token);
     syncLocalGroupsForTeacher(res.data.groups || []);
-    return { ok: true, requireLogin: true, user, groups: res.data.groups || [], teacher_groups: res.data.teacher_groups || [] };
+    return { ok: true, autoLoggedIn: true, user, groups: res.data.groups || [], teacher_groups: res.data.teacher_groups || [] };
   }
 
   async function registerStudentAsync(payload) {
@@ -971,13 +972,14 @@ window.GrafikaAuth = (function () {
         error: (res.data && res.data.error) || 'Ошибка регистрации студента.'
       };
     }
-    // Registration creates the account in DB; user then signs in on the Login screen
-    serverVerifiedSession = false;
-    window.GrafikaApi.setToken('');
-    localStorage.removeItem(STORAGE_SESSION);
-    sessionStorage.removeItem(STORAGE_SESSION);
+    // Auto-login immediately after registration (persistent session)
+    const token = (res.data && res.data.token) || '';
+    if (token) window.GrafikaApi.setToken(token, true);
     const user = upsertLocalAccount(res.data.user);
-    return { ok: true, requireLogin: true, user };
+    setSession(user, true);
+    verifiedUserCache = user;
+    serverVerifiedSession = Boolean(token);
+    return { ok: true, autoLoggedIn: true, user };
   }
 
   async function loginAsync(fullName, password, remember, phone) {
@@ -999,11 +1001,16 @@ window.GrafikaAuth = (function () {
     return { ok: true, user };
   }
 
-  async function resetPasswordAsync(phone, password, password2) {
+  async function resetPasswordAsync(email, resetToken, password, password2) {
     if (!window.GrafikaApi) return { ok: false, error: 'Сервер авторизации недоступен.' };
-    const res = await window.GrafikaApi.resetPassword(phone, password, password2);
-    if (res.networkError) return { ok: false, error: 'Не удалось подключиться к серверу.' };
+    const res = await window.GrafikaApi.resetPassword(email, resetToken, password, password2);
+    if (res.networkError) return { ok: false, error: 'Не удалось подключиться к серверу. Проверьте соединение.' };
     if (!res.ok) return { ok: false, error: (res.data && res.data.error) || 'Не удалось обновить пароль.' };
+    serverVerifiedSession = false;
+    verifiedUserCache = null;
+    window.GrafikaApi.setToken('');
+    localStorage.removeItem(STORAGE_SESSION);
+    sessionStorage.removeItem(STORAGE_SESSION);
     return { ok: true, fullName: res.data.fullName || '' };
   }
 
