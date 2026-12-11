@@ -1,0 +1,536 @@
+/* ==========================================================================
+   GRAFIX LAB — SUPABASE POSTGRESQL CLOUD BACKEND (js/supabase_backend.js)
+   Real cross-device cloud database & API over Supabase REST (/rest/v1/*).
+   ========================================================================== */
+
+window.GrafikaSupabase = (function () {
+  'use strict';
+
+  // Live Supabase PostgreSQL Cloud Backend configuration
+  const CONFIG = window.GRAFIX_SUPABASE_CONFIG || {
+    url: 'https://ktxtmznplakjxkdxanhu.supabase.co',
+    anonKey: 'sb_publishable_l6_6S90ak3UONXbqlJU-1g_eIFz2wcG'
+  };
+
+  function getUrl() {
+    return String(CONFIG.url || '').trim().replace(/\/+$/, '');
+  }
+
+  function getKey() {
+    return String(CONFIG.anonKey || '').trim();
+  }
+
+  function isConfigured() {
+    return Boolean(getUrl() && getKey() && /^https:\/\/.+\.supabase\.co$/i.test(getUrl()));
+  }
+
+  async function sbFetch(table, query, method, body, extraHeaders) {
+    const url = `${getUrl()}/rest/v1/${table}${query ? '?' + query : ''}`;
+    const key = getKey();
+    const headers = Object.assign({
+      'apikey': key,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation'
+    }, key.startsWith('eyJ') ? { 'Authorization': `Bearer ${key}` } : {}, extraHeaders || {});
+    const opts = { method: method || 'GET', headers };
+    if (body !== undefined && body !== null) {
+      opts.body = JSON.stringify(body);
+    }
+    const resp = await fetch(url, opts);
+    let data = null;
+    try { data = await resp.json(); } catch (e) { data = null; }
+    return { ok: resp.ok, status: resp.status, data };
+  }
+
+  function rowToUser(row) {
+    if (!row) return null;
+    const prog = (row.progress_json && typeof row.progress_json === 'object') ? row.progress_json : {};
+    return Object.assign({
+      level: 1,
+      points: 0,
+      bonusPoints: 0,
+      currentChapter: 1,
+      readChapters: [],
+      textbookBookmarks: [],
+      completedLessons: [],
+      inProgressLessons: [],
+      lessonScores: {},
+      gradesHistory: [],
+      practiceResults: {},
+      completedPracticeTasks: {},
+      draftingWorks: [],
+      dailyQuests: {},
+      dailyRewardDates: [],
+      pointsLedger: [],
+      rewardedKeys: [],
+      ownedStoreItems: [],
+      achievements: [],
+      savedConstructions: []
+    }, prog, {
+      id: row.id,
+      role: row.role,
+      firstName: row.first_name || '',
+      lastName: row.last_name || '',
+      fullName: row.full_name || '',
+      email: row.email || '',
+      institution: row.institution || 'Алматинский Многопрофильный Колледж',
+      position: row.position || 'Преподаватель',
+      subject: row.subject || 'Инженерная графика',
+      group: row.group_name || 'Без группы',
+      group_id: row.group_id || null,
+      groupId: row.group_id || null,
+      teacher_id: row.teacher_id || null,
+      joinCode: row.join_code || '',
+      language: row.language || 'ru',
+      verificationStatus: 'Verified',
+      createdAt: row.created_at || '',
+      lastActivity: row.last_activity || ''
+    });
+  }
+
+  function rowToGroup(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      group_id: row.id,
+      teacher_id: row.teacher_id,
+      teacherName: row.teacher_name || '',
+      name: row.name,
+      course: row.course || 'Инженерная графика',
+      maxMembers: Number(row.max_members) || 30,
+      code: row.invite_code,
+      inviteCode: row.invite_code,
+      codeActive: row.code_active !== false,
+      active: row.code_active !== false,
+      archived: Boolean(row.archived),
+      createdAt: row.created_at || ''
+    };
+  }
+
+  function rowToSubmission(row) {
+    if (!row) return null;
+    const extra = (row.payload_json && typeof row.payload_json === 'object') ? row.payload_json : {};
+    return Object.assign({}, extra, {
+      id: row.id,
+      student_id: row.student_id,
+      studentId: row.student_id,
+      studentName: row.student_name || '',
+      group_id: row.group_id || null,
+      groupId: row.group_id || null,
+      teacher_id: row.teacher_id || null,
+      taskTitle: row.task_title || extra.taskTitle || '',
+      status: row.status || 'pending_review',
+      grade: row.grade !== undefined ? row.grade : null,
+      teacherComment: row.teacher_comment || '',
+      submittedAt: row.submitted_at || '',
+      gradedAt: row.graded_at || ''
+    });
+  }
+
+  function rowToJournal(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      teacher_id: row.teacher_id,
+      student_id: row.student_id,
+      group_id: row.group_id || null,
+      date: row.entry_date,
+      grade: row.grade !== undefined ? row.grade : null,
+      topic: row.topic || '',
+      comment: row.comment || '',
+      history: Array.isArray(row.history_json) ? row.history_json : []
+    };
+  }
+
+  async function findUserRowByEmail(email) {
+    const clean = String(email || '').trim().toLowerCase();
+    if (!clean) return null;
+    const res = await sbFetch('grafix_users', `email=eq.${encodeURIComponent(clean)}&limit=1`, 'GET');
+    if (res.ok && Array.isArray(res.data) && res.data.length) return res.data[0];
+    return null;
+  }
+
+  async function getSessionUserRow(token) {
+    if (!token) return null;
+    const sRes = await sbFetch('grafix_sessions', `token=eq.${encodeURIComponent(token)}&limit=1`, 'GET');
+    if (!sRes.ok || !Array.isArray(sRes.data) || !sRes.data.length) return null;
+    const uid = sRes.data[0].user_id;
+    const uRes = await sbFetch('grafix_users', `id=eq.${encodeURIComponent(uid)}&limit=1`, 'GET');
+    if (!uRes.ok || !Array.isArray(uRes.data) || !uRes.data.length) return null;
+    return uRes.data[0];
+  }
+
+  async function handle(method, path, body, h) {
+    const b = body || {};
+    const cleanPath = String(path || '').split('?')[0];
+    const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const today = h.almatyDate();
+
+    // 1. Validate group invite code
+    if (method === 'POST' && cleanPath === '/api/groups/validate-code') {
+      const code = String(b.code || '').trim().toUpperCase();
+      if (!code) return { status: 400, ok: false, data: { ok: false, error: 'Неверный код группы. Проверьте правильность введённых данных' } };
+      const gRes = await sbFetch('grafix_groups', `invite_code=eq.${encodeURIComponent(code)}&archived=eq.false&code_active=eq.true&limit=1`, 'GET');
+      if (!gRes.ok || !Array.isArray(gRes.data) || !gRes.data.length) {
+        return { status: 404, ok: false, data: { ok: false, error: 'Неверный код группы. Проверьте правильность введённых данных' } };
+      }
+      return { status: 200, ok: true, data: { ok: true, group: rowToGroup(gRes.data[0]) } };
+    }
+
+    // 2. Register Student
+    if (method === 'POST' && cleanPath === '/api/auth/register-student') {
+      const fullName = String(b.fullName || `${b.firstName || ''} ${b.lastName || ''}`).trim();
+      const password = String(b.password || '');
+      const emailVal = h.normEmail(b.email || b.phone || '');
+      if (fullName.length < 2 || password.length < 8) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 8 символов).' } };
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        return { status: 400, ok: false, data: { ok: false, field: 'email', error: 'Введите корректный адрес электронной почты.' } };
+      }
+      const existing = await findUserRowByEmail(emailVal);
+      if (existing) {
+        return { status: 409, ok: false, data: { ok: false, field: 'email', error: 'Эта электронная почта уже зарегистрирована. Войдите в аккаунт.' } };
+      }
+      const joinCode = String(b.joinCode || b.groupCode || '').trim().toUpperCase();
+      let grpRow = null;
+      if (joinCode) {
+        const gRes = await sbFetch('grafix_groups', `invite_code=eq.${encodeURIComponent(joinCode)}&archived=eq.false&code_active=eq.true&limit=1`, 'GET');
+        if (!gRes.ok || !Array.isArray(gRes.data) || !gRes.data.length) {
+          return { status: 404, ok: false, data: { ok: false, field: 'groupCode', error: 'Неверный код группы. Проверьте правильность введённых данных' } };
+        }
+        grpRow = gRes.data[0];
+      }
+      const parts = fullName.split(/\s+/).filter(Boolean);
+      const uid = 'stu_' + Date.now() + '_' + h.randomHex(3);
+      const passwordHash = await h.hashPasswordSecure(password);
+      const newRow = {
+        id: uid,
+        role: 'student',
+        first_name: b.firstName || parts[0] || fullName,
+        last_name: b.lastName || parts.slice(1).join(' ') || '',
+        full_name: fullName,
+        email: emailVal,
+        password_hash: passwordHash,
+        institution: b.institution || 'Алматинский Многопрофильный Колледж',
+        group_name: grpRow ? grpRow.name : (b.group || 'Без группы'),
+        group_id: grpRow ? grpRow.id : null,
+        teacher_id: grpRow ? grpRow.teacher_id : null,
+        join_code: joinCode,
+        language: b.language || (window.GrafikaI18n ? window.GrafikaI18n.getLang() : 'ru'),
+        progress_json: {},
+        created_at: today,
+        last_activity: nowStr
+      };
+      const ins = await sbFetch('grafix_users', '', 'POST', newRow);
+      if (!ins.ok) {
+        return { status: 500, ok: false, data: { ok: false, error: 'Не удалось создать аккаунт в базе данных Supabase.' } };
+      }
+      const tok = 'sb_' + Date.now() + '_' + h.randomHex(10);
+      await sbFetch('grafix_sessions', '', 'POST', { token: tok, user_id: uid });
+      return { status: 200, ok: true, data: { ok: true, token: tok, user: rowToUser(newRow) } };
+    }
+
+    // 3. Register Teacher
+    if (method === 'POST' && cleanPath === '/api/auth/register-teacher') {
+      const fullName = String(b.fullName || `${b.firstName || ''} ${b.lastName || ''}`).trim();
+      const password = String(b.password || '');
+      const emailVal = h.normEmail(b.email || b.phone || '');
+      if (fullName.length < 2 || password.length < 8) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Заполните ФИО и пароль (минимум 8 символов).' } };
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        return { status: 400, ok: false, data: { ok: false, field: 'email', error: 'Введите корректный адрес электронной почты.' } };
+      }
+      const existing = await findUserRowByEmail(emailVal);
+      if (existing) {
+        return { status: 409, ok: false, data: { ok: false, field: 'email', error: 'Эта электронная почта уже зарегистрирована. Войдите в аккаунт.' } };
+      }
+      const parts = fullName.split(/\s+/).filter(Boolean);
+      const uid = 'tch_' + Date.now() + '_' + h.randomHex(3);
+      const passwordHash = await h.hashPasswordSecure(password);
+      const newRow = {
+        id: uid,
+        role: 'teacher',
+        first_name: b.firstName || parts[0] || fullName,
+        last_name: b.lastName || parts.slice(1).join(' ') || '',
+        full_name: fullName,
+        email: emailVal,
+        password_hash: passwordHash,
+        institution: b.institution || 'Алматинский Многопрофильный Колледж',
+        position: b.position || 'Преподаватель',
+        subject: b.subject || 'Инженерная графика',
+        language: b.language || (window.GrafikaI18n ? window.GrafikaI18n.getLang() : 'ru'),
+        progress_json: {},
+        created_at: today,
+        last_activity: nowStr
+      };
+      const ins = await sbFetch('grafix_users', '', 'POST', newRow);
+      if (!ins.ok) {
+        return { status: 500, ok: false, data: { ok: false, error: 'Не удалось создать аккаунт преподавателя в Supabase.' } };
+      }
+      const tok = 'sb_' + Date.now() + '_' + h.randomHex(10);
+      await sbFetch('grafix_sessions', '', 'POST', { token: tok, user_id: uid });
+      return { status: 200, ok: true, data: { ok: true, token: tok, user: rowToUser(newRow), groups: [] } };
+    }
+
+    // 4. Login
+    if (method === 'POST' && cleanPath === '/api/auth/login') {
+      const q = String(b.fullName || '').trim();
+      const pass = String(b.password || '');
+      if (!q || !pass) return { status: 400, ok: false, data: { ok: false, error: 'Введите ФИО и пароль.' } };
+      const encoded = encodeURIComponent(q);
+      const res = await sbFetch('grafix_users', `or=(full_name.ilike.${encoded},email.ilike.${encoded})&limit=5`, 'GET');
+      if (!res.ok || !Array.isArray(res.data) || !res.data.length) {
+        return { status: 401, ok: false, data: { ok: false, error: 'Неверное ФИО или пароль.' } };
+      }
+      let matched = null;
+      for (const row of res.data) {
+        if (await h.verifyPasswordSecure({ passwordHash: row.password_hash }, pass)) {
+          matched = row;
+          break;
+        }
+      }
+      if (!matched) {
+        return { status: 401, ok: false, data: { ok: false, error: 'Неверное ФИО или пароль.' } };
+      }
+      const tok = 'sb_' + Date.now() + '_' + h.randomHex(10);
+      await sbFetch('grafix_sessions', '', 'POST', { token: tok, user_id: matched.id });
+      await sbFetch('grafix_users', `id=eq.${encodeURIComponent(matched.id)}`, 'PATCH', { last_activity: nowStr });
+      matched.last_activity = nowStr;
+      return { status: 200, ok: true, data: { ok: true, token: tok, user: rowToUser(matched) } };
+    }
+
+    // 5. Reset password (verified single-use EmailJS OTP -> updates password_hash & invalidates ALL old sessions)
+    if (method === 'POST' && cleanPath === '/api/auth/reset-password') {
+      const emailQ = h.normEmail(b.email || b.phone || '');
+      const resetToken = String(b.resetToken || '').trim();
+      const newPw = String(b.password || '');
+      const newPw2 = String(b.password2 || newPw);
+      if (newPw.length < 8 || newPw !== newPw2) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Пароль должен содержать минимум 8 символов и совпадать.' } };
+      }
+      const dbLocal = h.loadStaticDb();
+      const rec = dbLocal.phoneCodes[`reset_password:${emailQ}`];
+      if (!rec || !rec.used || rec.consumed || !resetToken || rec.resetToken !== resetToken || (rec.expiresAt && Date.now() > rec.expiresAt)) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Сессия восстановления недействительна или код уже использован.' } };
+      }
+      const userRow = await findUserRowByEmail(emailQ);
+      if (!userRow) {
+        return { status: 400, ok: false, data: { ok: false, error: 'Не удалось обновить пароль. Запросите новый код.' } };
+      }
+      const newHash = await h.hashPasswordSecure(newPw);
+      await sbFetch('grafix_users', `id=eq.${encodeURIComponent(userRow.id)}`, 'PATCH', { password_hash: newHash });
+      await sbFetch('grafix_sessions', `user_id=eq.${encodeURIComponent(userRow.id)}`, 'DELETE');
+      rec.consumed = true;
+      h.saveStaticDb(dbLocal);
+      return { status: 200, ok: true, data: { ok: true, fullName: userRow.full_name || '' } };
+    }
+
+    // 6. Session Me & Logout
+    const token = h.getToken();
+    if (method === 'GET' && cleanPath === '/api/auth/me') {
+      const meRow = await getSessionUserRow(token);
+      if (!meRow) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
+      return { status: 200, ok: true, data: { ok: true, user: rowToUser(meRow) } };
+    }
+    if (method === 'POST' && cleanPath === '/api/auth/logout') {
+      if (token) await sbFetch('grafix_sessions', `token=eq.${encodeURIComponent(token)}`, 'DELETE');
+      return { status: 200, ok: true, data: { ok: true } };
+    }
+
+    const meRow = await getSessionUserRow(token);
+    if (!meRow) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
+
+    // 7. Student endpoints
+    if (method === 'PUT' && cleanPath === '/api/student/progress') {
+      const safe = ['level','points','bonusPoints','currentChapter','readChapters','textbookBookmarks','lastAlbumPage','completedLessons','inProgressLessons','lessonScores','gradesHistory','practiceResults','completedPracticeTasks','draftingWorks','dailyQuests','dailyRewardDates','pointsLedger','rewardedKeys','ownedStoreItems','achievements','hintsInventory','topicStats','savedConstructions','language','theme','selectedColorTheme','colorMode'];
+      const prog = Object.assign({}, meRow.progress_json || {});
+      safe.forEach(k => { if (b[k] !== undefined) prog[k] = b[k]; });
+      const patch = { progress_json: prog, last_activity: nowStr };
+      if (b.language) patch.language = b.language;
+      await sbFetch('grafix_users', `id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', patch);
+      meRow.progress_json = prog;
+      meRow.last_activity = nowStr;
+      return { status: 200, ok: true, data: { ok: true, user: rowToUser(meRow) } };
+    }
+
+    if (method === 'POST' && cleanPath === '/api/student/join-group') {
+      const code = String(b.code || '').trim().toUpperCase();
+      const gRes = await sbFetch('grafix_groups', `invite_code=eq.${encodeURIComponent(code)}&archived=eq.false&code_active=eq.true&limit=1`, 'GET');
+      if (!gRes.ok || !Array.isArray(gRes.data) || !gRes.data.length) {
+        return { status: 404, ok: false, data: { ok: false, error: 'Неверный код группы. Проверьте правильность введённых данных' } };
+      }
+      const grp = gRes.data[0];
+      await sbFetch('grafix_users', `id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', {
+        group_name: grp.name,
+        group_id: grp.id,
+        teacher_id: grp.teacher_id,
+        join_code: code
+      });
+      meRow.group_name = grp.name; meRow.group_id = grp.id; meRow.teacher_id = grp.teacher_id; meRow.join_code = code;
+      return { status: 200, ok: true, data: { ok: true, group: rowToGroup(grp), user: rowToUser(meRow) } };
+    }
+
+    if (method === 'POST' && cleanPath === '/api/student/submissions') {
+      const sid = 'sub_' + Date.now() + '_' + h.randomHex(3);
+      const subRow = {
+        id: sid,
+        student_id: meRow.id,
+        student_name: meRow.full_name,
+        group_id: meRow.group_id,
+        teacher_id: meRow.teacher_id,
+        task_title: b.taskTitle || b.title || 'Практическая работа',
+        status: 'pending_review',
+        payload_json: b,
+        submitted_at: nowStr
+      };
+      await sbFetch('grafix_submissions', '', 'POST', subRow);
+      return { status: 200, ok: true, data: { ok: true, submission: rowToSubmission(subRow) } };
+    }
+
+    // 8. Teacher endpoints (strictly teacher role & own records)
+    if (cleanPath.startsWith('/api/teacher/')) {
+      if (meRow.role !== 'teacher') {
+        return { status: 403, ok: false, data: { ok: false, error: 'Доступно только преподавателям.' } };
+      }
+      if (method === 'GET' && cleanPath === '/api/teacher/groups') {
+        const res = await sbFetch('grafix_groups', `teacher_id=eq.${encodeURIComponent(meRow.id)}&order=created_at.desc`, 'GET');
+        const list = (res.ok && Array.isArray(res.data)) ? res.data.map(rowToGroup) : [];
+        return { status: 200, ok: true, data: { ok: true, groups: list } };
+      }
+      if (method === 'POST' && cleanPath === '/api/teacher/groups') {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = 'GL-' + Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+        const gid = 'grp_' + Date.now() + '_' + h.randomHex(3);
+        const row = {
+          id: gid,
+          teacher_id: meRow.id,
+          teacher_name: meRow.full_name,
+          name: String(b.name || '').trim() || 'Новая группа',
+          course: b.course || meRow.subject || 'Инженерная графика',
+          max_members: Number(b.maxMembers) > 0 ? Number(b.maxMembers) : 30,
+          invite_code: code,
+          code_active: true,
+          archived: false,
+          created_at: today
+        };
+        const ins = await sbFetch('grafix_groups', '', 'POST', row);
+        if (!ins.ok) return { status: 500, ok: false, data: { ok: false, error: 'Не удалось создать группу в Supabase.' } };
+        return { status: 200, ok: true, data: { ok: true, group: rowToGroup(row) } };
+      }
+      const rotM = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)\/rotate-code$/);
+      if (method === 'POST' && rotM) {
+        const gid = decodeURIComponent(rotM[1]);
+        const newCode = 'GL-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        await sbFetch('grafix_groups', `id=eq.${encodeURIComponent(gid)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', { invite_code: newCode });
+        return { status: 200, ok: true, data: { ok: true } };
+      }
+      const togM = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)\/toggle-code$/);
+      if (method === 'POST' && togM) {
+        const gid = decodeURIComponent(togM[1]);
+        const cur = await sbFetch('grafix_groups', `id=eq.${encodeURIComponent(gid)}&teacher_id=eq.${encodeURIComponent(meRow.id)}&limit=1`, 'GET');
+        const nextActive = cur.ok && cur.data && cur.data[0] ? !cur.data[0].code_active : true;
+        await sbFetch('grafix_groups', `id=eq.${encodeURIComponent(gid)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', { code_active: nextActive });
+        return { status: 200, ok: true, data: { ok: true } };
+      }
+      const arcM = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)\/archive$/);
+      if (method === 'POST' && arcM) {
+        const gid = decodeURIComponent(arcM[1]);
+        await sbFetch('grafix_groups', `id=eq.${encodeURIComponent(gid)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', { archived: true, code_active: false });
+        return { status: 200, ok: true, data: { ok: true } };
+      }
+      const delMemM = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)\/members\/([^/]+)$/);
+      if (method === 'DELETE' && delMemM) {
+        const sid = decodeURIComponent(delMemM[2]);
+        await sbFetch('grafix_users', `id=eq.${encodeURIComponent(sid)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', { group_id: null, teacher_id: null, group_name: 'Без группы' });
+        return { status: 200, ok: true, data: { ok: true } };
+      }
+      const delGrpM = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)$/);
+      if (method === 'DELETE' && delGrpM) {
+        const gid = decodeURIComponent(delGrpM[1]);
+        await sbFetch('grafix_users', `group_id=eq.${encodeURIComponent(gid)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', { group_id: null, group_name: 'Без группы' });
+        await sbFetch('grafix_groups', `id=eq.${encodeURIComponent(gid)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'DELETE');
+        return { status: 200, ok: true, data: { ok: true } };
+      }
+      if (method === 'GET' && cleanPath === '/api/teacher/students') {
+        const res = await sbFetch('grafix_users', `role=eq.student&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'GET');
+        const list = (res.ok && Array.isArray(res.data)) ? res.data.map(rowToUser) : [];
+        return { status: 200, ok: true, data: { ok: true, students: list } };
+      }
+      if (method === 'GET' && cleanPath === '/api/teacher/submissions') {
+        const res = await sbFetch('grafix_submissions', `teacher_id=eq.${encodeURIComponent(meRow.id)}&order=submitted_at.desc`, 'GET');
+        const list = (res.ok && Array.isArray(res.data)) ? res.data.map(rowToSubmission) : [];
+        return { status: 200, ok: true, data: { ok: true, submissions: list } };
+      }
+      const subGrM = cleanPath.match(/^\/api\/teacher\/submissions\/([^/]+)\/grade$/);
+      if (method === 'POST' && subGrM) {
+        const subId = decodeURIComponent(subGrM[1]);
+        await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', {
+          grade: Number(b.grade),
+          status: b.status || 'teacher_graded',
+          teacher_comment: b.comment || '',
+          graded_at: nowStr
+        });
+        return { status: 200, ok: true, data: { ok: true } };
+      }
+      if (method === 'GET' && cleanPath === '/api/teacher/journal') {
+        const res = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'GET');
+        const list = (res.ok && Array.isArray(res.data)) ? res.data.map(rowToJournal) : [];
+        return { status: 200, ok: true, data: { ok: true, entries: list } };
+      }
+      if (method === 'PUT' && cleanPath === '/api/teacher/journal/cell') {
+        const cur = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}&student_id=eq.${encodeURIComponent(b.studentId)}&entry_date=eq.${encodeURIComponent(b.date)}&limit=1`, 'GET');
+        const existing = (cur.ok && cur.data && cur.data[0]) || null;
+        const prevGrade = existing ? existing.grade : null;
+        const newGrade = (b.grade !== '' && b.grade !== null && b.grade !== undefined) ? Number(b.grade) : null;
+        const hist = existing && Array.isArray(existing.history_json) ? existing.history_json.slice() : [];
+        hist.unshift({ date: nowStr, changedBy: meRow.full_name, prevGrade, newGrade, comment: b.comment || '' });
+        if (existing) {
+          await sbFetch('grafix_journal', `id=eq.${encodeURIComponent(existing.id)}`, 'PATCH', {
+            grade: newGrade, topic: b.topic || '', comment: b.comment || '', history_json: hist
+          });
+        } else {
+          await sbFetch('grafix_journal', '', 'POST', {
+            id: 'jrn_' + Date.now() + '_' + h.randomHex(3),
+            teacher_id: meRow.id,
+            student_id: b.studentId,
+            group_id: b.groupId || null,
+            entry_date: b.date,
+            grade: newGrade,
+            topic: b.topic || '',
+            comment: b.comment || '',
+            history_json: hist
+          });
+        }
+        return { status: 200, ok: true, data: { ok: true } };
+      }
+      if (method === 'PUT' && cleanPath === '/api/teacher/profile') {
+        const patch = {};
+        if (b.fullName) {
+          patch.full_name = String(b.fullName).trim();
+          const pts = patch.full_name.split(/\s+/).filter(Boolean);
+          patch.first_name = pts[0] || patch.full_name;
+          patch.last_name = pts.slice(1).join(' ') || '';
+        }
+        if (b.institution !== undefined) patch.institution = String(b.institution).trim();
+        if (b.position !== undefined) patch.position = String(b.position).trim();
+        if (b.subject !== undefined) patch.subject = String(b.subject).trim();
+        if (b.specialty !== undefined) patch.subject = String(b.specialty).trim();
+        await sbFetch('grafix_users', `id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', patch);
+        Object.assign(meRow, patch);
+        return { status: 200, ok: true, data: { ok: true, user: rowToUser(meRow) } };
+      }
+      return { status: 200, ok: true, data: { ok: true, groups: [], students: [], submissions: [], assignments: [], entries: [] } };
+    }
+
+    return { status: 404, ok: false, data: { ok: false, error: 'Неизвестный маршрут Supabase API.' } };
+  }
+
+  return {
+    CONFIG,
+    isConfigured,
+    findUserRowByEmail,
+    handle
+  };
+})();

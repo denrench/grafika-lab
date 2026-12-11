@@ -175,7 +175,12 @@ window.GrafikaApi = (function () {
 
     // Registration: enforce unique email before sending
     if (purp === 'register_student' || purp === 'register_teacher') {
-      const dup = db.users.find(u => u.email && normEmail(u.email) === email);
+      let dup = null;
+      if (window.GrafikaSupabase && window.GrafikaSupabase.isConfigured()) {
+        dup = await window.GrafikaSupabase.findUserRowByEmail(email);
+      } else {
+        dup = db.users.find(u => u.email && normEmail(u.email) === email);
+      }
       if (dup) {
         return { status: 409, ok: false, data: { ok: false, field: 'email', error: 'Эта электронная почта уже зарегистрирована. Войдите в аккаунт.' } };
       }
@@ -184,7 +189,11 @@ window.GrafikaApi = (function () {
     // Password recovery: NEVER reveal whether an account exists
     let targetUser = null;
     if (purp === 'reset_password') {
-      targetUser = db.users.find(u => u.email && normEmail(u.email) === email) || null;
+      if (window.GrafikaSupabase && window.GrafikaSupabase.isConfigured()) {
+        targetUser = await window.GrafikaSupabase.findUserRowByEmail(email);
+      } else {
+        targetUser = db.users.find(u => u.email && normEmail(u.email) === email) || null;
+      }
       if (!targetUser) {
         const vid = 'ev_' + now;
         db.phoneCodes[key] = {
@@ -773,9 +782,28 @@ window.GrafikaApi = (function () {
     return { status: 404, ok: false, data: { ok: false, error: 'Неизвестный маршрут API.' } };
   }
 
+  async function callBackend(method, path, body) {
+    if (window.GrafikaSupabase && window.GrafikaSupabase.isConfigured()) {
+      return window.GrafikaSupabase.handle(method, path, body, {
+        almatyDate,
+        normEmail,
+        randomHex,
+        hashPasswordSecure,
+        verifyPasswordSecure,
+        getToken,
+        loadStaticDb,
+        saveStaticDb
+      });
+    }
+    return handleStaticApi(method, path, body);
+  }
+
   async function request(method, path, body) {
+    if (window.GrafikaSupabase && window.GrafikaSupabase.isConfigured()) {
+      return callBackend(method, path, body);
+    }
     const token = getToken();
-    if (isStaticHost || (token && token.startsWith('tok_'))) {
+    if (isStaticHost || (token && (token.startsWith('tok_') || token.startsWith('sb_')))) {
       return handleStaticApi(method, path, body);
     }
     const headers = { 'Accept': 'application/json' };
@@ -807,15 +835,15 @@ window.GrafikaApi = (function () {
     getToken,
     setToken,
     request,
-    registerTeacher: (payload) => handleStaticApi('POST', '/api/auth/register-teacher', payload),
-    registerStudent: (payload) => handleStaticApi('POST', '/api/auth/register-student', payload),
+    registerTeacher: (payload) => callBackend('POST', '/api/auth/register-teacher', payload),
+    registerStudent: (payload) => callBackend('POST', '/api/auth/register-student', payload),
     sendPhoneCode: (email, purpose) => sendEmailJsOtp(email, purpose),
     verifyPhoneCode: (email, code, verificationId, purpose) => verifyEmailJsOtp(email, code, verificationId, purpose),
-    validateGroupCode: (code) => handleStaticApi('POST', '/api/groups/validate-code', { code }),
-    login: (fullName, password, _unused, remember) => handleStaticApi('POST', '/api/auth/login', { fullName, password, remember: remember !== false }),
-    resetPassword: (email, resetToken, password, password2) => handleStaticApi('POST', '/api/auth/reset-password', { email, resetToken, password, password2 }),
-    logout: () => handleStaticApi('POST', '/api/auth/logout'),
-    fetchMe: () => handleStaticApi('GET', '/api/auth/me'),
+    validateGroupCode: (code) => callBackend('POST', '/api/groups/validate-code', { code }),
+    login: (fullName, password, _unused, remember) => callBackend('POST', '/api/auth/login', { fullName, password, remember: remember !== false }),
+    resetPassword: (email, resetToken, password, password2) => callBackend('POST', '/api/auth/reset-password', { email, resetToken, password, password2 }),
+    logout: () => callBackend('POST', '/api/auth/logout'),
+    fetchMe: () => callBackend('GET', '/api/auth/me'),
     joinGroup: (code) => request('POST', '/api/student/join-group', { code }),
     syncStudentProgress: (user) => request('PUT', '/api/student/progress', user),
     submitStudentWork: (payload) => request('POST', '/api/student/submissions', payload),
