@@ -39,10 +39,11 @@ window.GrafikaTeacherPortal = (function () {
   }
 
   let state = {
-    tab: 'account', // ONLY 2 top-level nav tabs: 'account' (default landing) | 'home'
-    section: 'students', // Inside 'home': 'students' | 'reviews' | 'journal' | 'analytics' | 'groups'
-    activeGroupId: 'all', // Global group switcher on 'account' and 'home'
+    tab: 'account', // ONLY 2 top-level nav tabs: 'account' | 'home'
+    section: 'students', // Inside 'home' ONLY 4 sections: 'students' | 'journal' | 'reviews' | 'analytics'
+    activeGroupId: 'all', // Global group filter on 'home'
     accEditOpen: false, // Collapsible profile editor inside 'account'
+    emailVisible: false, // Teacher email is hidden by default in Account
     // Students list
     searchQuery: '',
     sortBy: 'lname_asc',
@@ -244,11 +245,11 @@ window.GrafikaTeacherPortal = (function () {
 
   function setTab(tabName) {
     // Only 2 top-level tabs exist: 'home' and 'account'
-    if (tabName === 'account') {
+    if (tabName === 'account' || tabName === 'groups') {
       state.tab = 'account';
     } else {
       state.tab = 'home';
-      if (['students', 'reviews', 'journal', 'analytics', 'groups'].includes(tabName)) {
+      if (['students', 'journal', 'reviews', 'analytics'].includes(tabName)) {
         state.section = tabName;
       }
     }
@@ -377,14 +378,22 @@ window.GrafikaTeacherPortal = (function () {
     `;
   }
 
-  // ---- SECTION 2.1: MY STUDENTS + INDIVIDUAL STUDENT CARD ----
+  // ---- SECTION 2.1: MY STUDENTS (DEDUPLICATED, NUMBERED 1..N, ALPHABETICAL BY SURNAME) ----
   function renderStudentsSection(groups, students, subs, journalEntries, expectedTasks) {
     if (state.selectedStudentId) {
       const st = students.find(s => s.id === state.selectedStudentId);
       if (st) return renderStudentDetail(st, subs, journalEntries, expectedTasks);
     }
 
-    let enriched = students.map(st => ({
+    // Strict deduplication by student id
+    const seenIds = new Set();
+    const uniqueStudents = students.filter(st => {
+      if (!st || !st.id || seenIds.has(st.id)) return false;
+      seenIds.add(st.id);
+      return true;
+    });
+
+    let enriched = uniqueStudents.map(st => ({
       st,
       fullName: getFullName(st),
       stats: analyzeStudent(st, subs, journalEntries, expectedTasks)
@@ -413,13 +422,13 @@ window.GrafikaTeacherPortal = (function () {
         <div class="tch-section-head">
           <div>
             <h3 class="tch-section-title">Мои студенты (${enriched.length})</h3>
-            <p class="mono-muted">Анализ успеваемости, динамики и прогресса на основе реальных работ студентов.</p>
+            <p class="mono-muted">Единый нумерованный список студентов ваших групп (сортировка по фамилии в алфавитном порядке).</p>
           </div>
           <div class="tch-filters-row">
             <input type="text" id="tch-st-search" class="tch-filter-input" placeholder="Поиск по ФИО..." value="${esc(state.searchQuery)}" />
             <select id="tch-st-sort" class="tch-filter-select">
-              <option value="lname_asc" ${state.sortBy === 'lname_asc' ? 'selected' : ''}>ФИО (А → Я)</option>
-              <option value="lname_desc" ${state.sortBy === 'lname_desc' ? 'selected' : ''}>ФИО (Я → А)</option>
+              <option value="lname_asc" ${state.sortBy === 'lname_asc' ? 'selected' : ''}>По фамилии (А → Я)</option>
+              <option value="lname_desc" ${state.sortBy === 'lname_desc' ? 'selected' : ''}>По фамилии (Я → А)</option>
               <option value="progress_desc" ${state.sortBy === 'progress_desc' ? 'selected' : ''}>Прогресс (высокий → низкий)</option>
               <option value="progress_asc" ${state.sortBy === 'progress_asc' ? 'selected' : ''}>Прогресс (низкий → высокий)</option>
               <option value="grade_desc" ${state.sortBy === 'grade_desc' ? 'selected' : ''}>Средняя оценка (↓)</option>
@@ -430,14 +439,15 @@ window.GrafikaTeacherPortal = (function () {
 
         ${enriched.length === 0 ? `
           <div class="tch-empty-state">
-            <p>В выбранной группе пока нет студентов. Перейдите в блок <strong>«Мои группы»</strong>, чтобы скопировать код приглашения для студентов.</p>
+            <p>В выбранной группе пока нет студентов. Перейдите в <strong>«Аккаунт → Мои группы»</strong>, чтобы создать группу и скопировать код приглашения.</p>
           </div>
         ` : `
           <div class="tch-students-table-wrap">
             <table class="tch-data-table">
               <thead>
                 <tr>
-                  <th>ФИО студента</th>
+                  <th style="width:46px;">№</th>
+                  <th>Фамилия и имя</th>
                   <th>Группа</th>
                   <th>Выполнено / Не вып.</th>
                   <th>Ср. оценка</th>
@@ -447,10 +457,11 @@ window.GrafikaTeacherPortal = (function () {
                 </tr>
               </thead>
               <tbody>
-                ${enriched.map(({ st, fullName, stats }) => {
+                ${enriched.map(({ st, fullName, stats }, idx) => {
                   const trendIcon = stats.trend === 'up' ? `↑ +${stats.trendDelta}%` : (stats.trend === 'down' ? `↓ ${stats.trendDelta}%` : '→ Стабильно');
                   return `
                     <tr class="tch-st-table-row" data-open-student="${esc(st.id)}">
+                      <td><strong class="mono-muted">${idx + 1}</strong></td>
                       <td>
                         <strong>${esc(fullName)}</strong>
                         ${st.lastActivity ? `<div class="mono-muted" style="font-size:11.5px;">Активность: ${esc(st.lastActivity)}</div>` : ''}
@@ -493,7 +504,7 @@ window.GrafikaTeacherPortal = (function () {
           <div>
             <button type="button" class="auth-back-btn" id="tch-back-to-students" style="margin-bottom:10px;">← Назад к списку студентов</button>
             <h3 class="tch-section-title">${esc(fullName)}</h3>
-            <p class="mono-muted">Группа: <strong>${esc(st.group || '—')}</strong> • Последняя активность: <strong>${esc(st.lastActivity || '—')}</strong>${st.phone ? ` • Тел: ${esc(st.phone)}` : ''}</p>
+            <p class="mono-muted">Группа: <strong>${esc(st.group || '—')}</strong> • Последняя активность: <strong>${esc(st.lastActivity || '—')}</strong></p>
           </div>
           <div class="tch-badges-wrap">
             ${stats.badges.map(b => `<span class="tch-status-pill ${b.cls}">${esc(b.text)}</span>`).join('')}
@@ -944,76 +955,82 @@ window.GrafikaTeacherPortal = (function () {
     `;
   }
 
-  // ---- SECTION: MY GROUPS (INSIDE HOME SO INVITE CODES ARE ALWAYS 1 CLICK AWAY) ----
+  // ---- SECTION: MY GROUPS (EXCLUSIVELY INSIDE TEACHER ACCOUNT — NO "SEND TO STUDENTS" BUTTON) ----
   function renderGroupsSection(groups, students, teacher) {
     const activeGroups = groups.filter(g => !g.archived);
     const archivedGroups = groups.filter(g => g.archived);
     const fallbackTeacherName = getFullName(teacher);
     return `
-      <div class="dash-card tch-section-card">
+      <div class="dash-card tch-section-card" id="tch-account-groups-section">
         <div class="tch-section-head">
           <div>
+            <span class="tech-kicker">УЧЕБНЫЕ ГРУППЫ И КОДЫ ПРИСОЕДИНЕНИЯ</span>
             <h3 class="tch-section-title">Мои группы (${activeGroups.length}${archivedGroups.length ? ` • В архиве: ${archivedGroups.length}` : ''})</h3>
-            <p class="mono-muted">Управляйте учебными группами, лимитом участников, кодами приглашения и списком студентов.</p>
+            <p class="mono-muted">Создавайте учебные группы, копируйте уникальный код и просматривайте список присоединившихся студентов.</p>
           </div>
-          <button type="button" class="btn-primary small" data-open-create-group="1">+ Создать группу</button>
+          <button type="button" class="btn-primary small" id="tch-open-create-group-btn" data-open-create-group="1">+ Создать группу</button>
         </div>
 
         <div class="tch-groups-grid">
-          ${groups.length === 0 ? '<div class="tch-empty-state"><p>У вас пока нет созданных групп. Нажмите <strong>«+ Создать группу»</strong>, чтобы создать первую учебную группу и получить код приглашения.</p></div>' : groups.map(g => {
-            const grpStudents = students.filter(s => (s.groupId === g.id || s.group_id === g.group_id));
+          ${groups.length === 0 ? '<div class="tch-empty-state"><p>У вас пока нет созданных групп. Нажмите <strong>«+ Создать группу»</strong>, чтобы получить уникальный код присоединения для студентов.</p></div>' : groups.map(g => {
+            const gid = g.id || g.group_id;
+            const grpCode = g.code || g.inviteCode || '';
+            const grpStudents = students
+              .filter(s => (s.groupId === gid || s.group_id === gid))
+              .sort((a, b) => getFullName(a).localeCompare(getFullName(b), 'ru'));
             const maxMembers = Number(g.maxMembers) > 0 ? Number(g.maxMembers) : 30;
             const fillPct = Math.min(100, Math.round((grpStudents.length / maxMembers) * 100));
             const isFull = grpStudents.length >= maxMembers;
             const tName = g.teacherName || fallbackTeacherName;
-            const isExpanded = state.expandedGroupId === g.id;
+            const isExpanded = state.expandedGroupId === gid;
             const isArchived = Boolean(g.archived);
             return `
-              <div class="tch-group-card-pro ${isArchived ? 'is-archived' : ''}" data-group-card="${esc(g.id)}">
+              <div class="tch-group-card-pro ${isArchived ? 'is-archived' : ''}" data-group-card="${esc(gid)}">
                 <div class="tch-grp-card-top">
                   <div>
                     <div class="tch-grp-title-row">
                       <h4 class="tch-grp-name">${esc(g.name)}</h4>
-                      <span class="status-chip ${isArchived ? 'pending' : (isFull ? 'warn' : (g.codeActive ? 'done' : 'pending'))}">
-                        ${isArchived ? 'В архиве' : (isFull ? 'Мест нет' : (g.codeActive ? 'Код активен' : 'Код отключён'))}
+                      <span class="status-chip ${isArchived ? 'pending' : (isFull ? 'warn' : (g.codeActive !== false ? 'done' : 'pending'))}">
+                        ${isArchived ? 'В архиве' : (isFull ? 'Мест нет' : (g.codeActive !== false ? 'Код активен' : 'Код отключён'))}
                       </span>
                     </div>
                     <div class="mono-muted" style="margin-top:4px;">Преподаватель: <strong>${esc(tName)}</strong></div>
                     <div class="tch-grp-capacity-row">
-                      <span>Участников: <strong>${grpStudents.length} из ${maxMembers}</strong></span>
+                      <span>Студентов: <strong>${grpStudents.length}</strong> <span class="mono-muted">(лимит ${maxMembers})</span></span>
                       <div class="tch-mini-progress-bar" style="width:110px;"><div style="width:${fillPct}%"></div></div>
                     </div>
                   </div>
                   <div class="tch-invite-pill-box">
-                    <span class="tch-invite-label">Код приглашения</span>
-                    <code class="tch-invite-code">${esc(g.code)}</code>
+                    <span class="tch-invite-label">Код группы</span>
+                    <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+                      <code class="tch-invite-code">${esc(grpCode)}</code>
+                      <button type="button" class="btn-primary small" data-copy-code="${esc(grpCode)}" data-grp-name="${esc(g.name)}" ${isArchived ? 'disabled' : ''}>Скопировать</button>
+                    </div>
                   </div>
                 </div>
 
                 <div class="tch-grp-actions-bar">
-                  <button type="button" class="btn-primary small" data-copy-code="${esc(g.code)}" data-grp-name="${esc(g.name)}" ${isArchived ? 'disabled' : ''}>Скопировать код</button>
-                  <button type="button" class="btn-secondary small" data-toggle-members="${esc(g.id)}">${isExpanded ? 'Скрыть участников' : `Участники (${grpStudents.length} из ${maxMembers})`}</button>
-                  <button type="button" class="btn-secondary small" data-share-code="${esc(g.code)}" data-grp-name="${esc(g.name)}" ${isArchived ? 'disabled' : ''}>Отправить студентам</button>
-                  <button type="button" class="btn-secondary small" data-rotate-code="${esc(g.id)}" ${isArchived ? 'disabled' : ''}>Обновить код</button>
-                  <button type="button" class="mini-btn" data-toggle-code="${esc(g.id)}" ${isArchived ? 'disabled' : ''}>${g.codeActive ? 'Отключить код' : 'Включить код'}</button>
-                  ${!isArchived ? `<button type="button" class="mini-btn" data-archive-grp="${esc(g.id)}">В архив</button>` : ''}
-                  <button type="button" class="mini-btn tch-danger-btn" data-delete-grp="${esc(g.id)}">Удалить</button>
+                  <button type="button" class="btn-secondary small" data-toggle-members="${esc(gid)}">${isExpanded ? 'Скрыть студентов' : `Список студентов (${grpStudents.length})`}</button>
+                  <button type="button" class="btn-secondary small" data-rotate-code="${esc(gid)}" ${isArchived ? 'disabled' : ''}>Обновить код</button>
+                  <button type="button" class="mini-btn" data-toggle-code="${esc(gid)}" ${isArchived ? 'disabled' : ''}>${g.codeActive !== false ? 'Отключить код' : 'Включить код'}</button>
+                  ${!isArchived ? `<button type="button" class="mini-btn" data-archive-grp="${esc(gid)}">В архив</button>` : ''}
+                  <button type="button" class="mini-btn tch-danger-btn" data-delete-grp="${esc(gid)}">Удалить</button>
                 </div>
 
                 ${isExpanded ? `
                   <div class="tch-grp-members-drawer">
                     <div class="tch-grp-members-head">
-                      <strong>Участники группы «${esc(g.name)}» (${grpStudents.length} из ${maxMembers})</strong>
+                      <strong>Студенты группы «${esc(g.name)}» (${grpStudents.length})</strong>
                     </div>
-                    ${grpStudents.length === 0 ? `<p class="mono-muted" style="margin:6px 0 0;">В этой группе пока нет студентов. Передайте им код <strong>${esc(g.code)}</strong>.</p>` : grpStudents.map(st => `
+                    ${grpStudents.length === 0 ? `<p class="mono-muted" style="margin:6px 0 0;">В этой группе пока нет студентов. Скопируйте код <strong>${esc(grpCode)}</strong> и передайте его студентам.</p>` : grpStudents.map((st, idx) => `
                       <div class="tch-grp-member-row">
                         <div>
+                          <strong class="mono-muted" style="margin-right:8px;">${idx + 1}.</strong>
                           <strong>${esc(getFullName(st))}</strong>
-                          ${st.phone ? `<span class="mono-muted" style="margin-left:8px;">${esc(st.phone)}</span>` : ''}
                         </div>
                         <div style="display:flex;gap:8px;align-items:center;">
                           <button type="button" class="mini-btn" data-open-student="${esc(st.id)}">Карточка</button>
-                          <button type="button" class="mini-btn tch-danger-btn" data-remove-member="${esc(st.id)}" data-remove-grp="${esc(g.id)}">Убрать</button>
+                          <button type="button" class="mini-btn tch-danger-btn" data-remove-member="${esc(st.id)}" data-remove-grp="${esc(gid)}">Убрать</button>
                         </div>
                       </div>
                     `).join('')}
@@ -1027,58 +1044,20 @@ window.GrafikaTeacherPortal = (function () {
     `;
   }
 
-  // ---- SECTION 6: ACCOUNT TAB (FULL TEACHER CONTROL CENTER: PROFILE + 7 KPIs + 4 CHARTS + MY STUDENTS) ----
-  function renderAccountTab(teacher, allGroups, fStudents, fSubs, fJournal, expectedTasks) {
-    if (state.selectedStudentId) {
-      const st = fStudents.find(s => s.id === state.selectedStudentId) || serverCache.students.find(s => s.id === state.selectedStudentId);
-      if (st) return renderStudentDetail(st, fSubs, fJournal, expectedTasks);
-    }
-
+  // ---- SECTION 6: TEACHER ACCOUNT TAB (NAME, SPECIALTY, HIDDEN EMAIL TOGGLE, MY GROUPS — ZERO PHONE) ----
+  function renderAccountTab(teacher, allGroups, allStudents, allJournal) {
     const fullName = getFullName(teacher);
     const initials = getInitials(fullName);
-    const activeGroups = allGroups.filter(g => !g.archived);
-    const gid = state.activeGroupId;
-    const activeGroupObj = gid === 'all' ? null : allGroups.find(g => g.group_id === gid || g.id === gid);
-    const groupDisplay = activeGroupObj
-      ? activeGroupObj.name
-      : (activeGroups.length ? activeGroups.map(g => g.name).join(', ') : 'Группы не созданы');
-
-    const analytics = buildGroupAnalyticsData(fStudents, fSubs, fJournal, expectedTasks);
-    const {
-      analyzed, grpAvg, avgCompletion, completedTasksTotal, pendingCount,
-      highProgCount, needHelpCount, perfLinePoints, completionItems,
-      studentCompareItems, weeklyActivityItems
-    } = analytics;
-
-    // Filter & sort "Мои студенты" inside Account
-    let list = analyzed.slice();
-    if (state.searchQuery.trim()) {
-      const q = state.searchQuery.trim().toLowerCase();
-      list = list.filter(x =>
-        x.name.toLowerCase().includes(q) ||
-        (x.st.group || '').toLowerCase().includes(q) ||
-        (x.st.phone || '').toLowerCase().includes(q)
-      );
-    }
-    list.sort((a, b) => {
-      switch (state.sortBy) {
-        case 'lname_desc': return b.name.localeCompare(a.name, 'ru');
-        case 'progress_desc': return b.stats.progress - a.stats.progress;
-        case 'progress_asc': return a.stats.progress - b.stats.progress;
-        case 'grade_desc': return b.stats.avg - a.stats.avg;
-        case 'activity_desc': return String(b.st.lastActivity || '').localeCompare(String(a.st.lastActivity || ''));
-        case 'attention_desc': return b.stats.attentionScore - a.stats.attentionScore;
-        default: return a.name.localeCompare(b.name, 'ru');
-      }
-    });
+    const specialty = teacher.subject || teacher.specialty || 'Инженерная графика';
+    const emailVal = teacher.email || 'Не указана';
 
     if (serverCache.loading && !serverCache.loaded) {
-      return `<div class="dash-card"><p class="mono-muted">Загрузка панели управления преподавателя...</p></div>`;
+      return `<div class="dash-card"><p class="mono-muted">Загрузка аккаунта преподавателя...</p></div>`;
     }
 
     return `
       <div class="tch-account-hub">
-        <!-- 1. TOP PROFILE HERO CARD -->
+        <!-- 1. TEACHER PERSONAL PROFILE (NO PHONE FIELD) -->
         <div class="dash-card tch-profile-hero-card">
           <div class="tch-profile-hero-top">
             <div class="tch-profile-identity">
@@ -1086,9 +1065,6 @@ window.GrafikaTeacherPortal = (function () {
               <div>
                 <span class="tech-badge auth-theme-badge">АККАУНТ ПРЕПОДАВАТЕЛЯ // GRAFIX LAB</span>
                 <h2 class="tch-hero-greeting" style="margin-top:8px;">${esc(fullName)}</h2>
-                <p class="mono-muted" style="margin:4px 0 0;">
-                  ${esc(teacher.position || 'Преподаватель')} • ${esc(teacher.subject || 'Инженерная графика')} • ${esc(teacher.institution || 'Учебное заведение не указано')}
-                </p>
               </div>
             </div>
             <div class="tch-profile-actions">
@@ -1097,41 +1073,35 @@ window.GrafikaTeacherPortal = (function () {
             </div>
           </div>
 
-          <div class="tch-profile-meta-grid">
+          <div class="tch-profile-meta-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
             <div class="tch-meta-pill">
-              <span class="tch-meta-lbl">Название группы</span>
-              <strong>${esc(groupDisplay)}</strong>
+              <span class="tch-meta-lbl">Имя и фамилия</span>
+              <strong id="tch-acc-fullname-val">${esc(fullName)}</strong>
             </div>
             <div class="tch-meta-pill">
-              <span class="tch-meta-lbl">Количество студентов</span>
-              <strong class="accent-cyan">${fStudents.length}</strong>
+              <span class="tch-meta-lbl">Специальность</span>
+              <strong id="tch-acc-specialty-val">${esc(specialty)}</strong>
             </div>
             <div class="tch-meta-pill">
-              <span class="tch-meta-lbl">Дата регистрации</span>
-              <strong>${esc(teacher.createdAt || '—')}</strong>
-            </div>
-            <div class="tch-meta-pill">
-              <span class="tch-meta-lbl">Телефон</span>
-              <strong>${esc(teacher.phone || 'Не указан')}</strong>
+              <span class="tch-meta-lbl">Электронная почта</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
+                ${state.emailVisible ? `<strong id="tch-acc-email-val">${esc(emailVal)}</strong>` : ''}
+                <button type="button" class="mini-btn" id="tch-toggle-email">${state.emailVisible ? 'Скрыть почту' : 'Показать почту'}</button>
+              </div>
             </div>
           </div>
 
-          ${allGroups.length > 0 ? `
-            <div class="tch-group-switcher" role="group" aria-label="Фильтр по группе в аккаунте">
-              <button type="button" class="tch-grp-pill ${gid === 'all' ? 'active' : ''}" data-switch-grp="all">Все группы (${allGroups.length})</button>
-              ${activeGroups.map(g => `
-                <button type="button" class="tch-grp-pill ${gid === (g.group_id || g.id) ? 'active' : ''}" data-switch-grp="${esc(g.group_id || g.id)}">${esc(g.name)}</button>
-              `).join('')}
-            </div>
-          ` : ''}
-
           ${state.accEditOpen ? `
             <div class="tch-acc-edit-drawer">
-              <div class="panel-title">РЕДАКТИРОВАНИЕ ЛИЧНЫХ ДАННЫХ</div>
+              <div class="panel-title">РЕДАКТИРОВАНИЕ ПРОФИЛЯ</div>
               <form id="tch-profile-edit-form" class="tch-edit-grid-form">
                 <div class="form-field">
-                  <label for="tch-edit-fullname">ФИО *</label>
+                  <label for="tch-edit-fullname">Имя и фамилия *</label>
                   <input type="text" id="tch-edit-fullname" value="${esc(fullName)}" required />
+                </div>
+                <div class="form-field">
+                  <label for="tch-edit-subj">Специальность *</label>
+                  <input type="text" id="tch-edit-subj" value="${esc(specialty)}" placeholder="Инженерная графика" />
                 </div>
                 <div class="form-field">
                   <label for="tch-edit-inst">Учебное заведение</label>
@@ -1139,11 +1109,7 @@ window.GrafikaTeacherPortal = (function () {
                 </div>
                 <div class="form-field">
                   <label for="tch-edit-pos">Должность</label>
-                  <input type="text" id="tch-edit-pos" value="${esc(teacher.position || '')}" placeholder="Старший преподаватель" />
-                </div>
-                <div class="form-field">
-                  <label for="tch-edit-subj">Дисциплина</label>
-                  <input type="text" id="tch-edit-subj" value="${esc(teacher.subject || '')}" placeholder="Инженерная графика" />
+                  <input type="text" id="tch-edit-pos" value="${esc(teacher.position || '')}" placeholder="Преподаватель" />
                 </div>
                 <div class="tch-edit-actions">
                   <button type="submit" class="btn-primary small" id="tch-save-profile-btn">Сохранить изменения</button>
@@ -1153,139 +1119,9 @@ window.GrafikaTeacherPortal = (function () {
           ` : ''}
         </div>
 
-        <!-- 2. LARGE GROUP STATISTICS BLOCK (7 KPIs + 4 VISUAL CHARTS) -->
-        <div class="dash-card tch-section-card">
-          <div class="tch-section-head">
-            <div>
-              <span class="tech-kicker">АНАЛИТИКА И ПОКАЗАТЕЛИ</span>
-              <h3 class="tch-section-title">Статистика группы: ${esc(groupDisplay)}</h3>
-              <p class="mono-muted">Сводные метрики и графики рассчитываются автоматически по реальным оценкам и работам студентов.</p>
-            </div>
-          </div>
-
-          <div class="tch-kpi-grid tch-kpi-grid-7">
-            <div class="tch-kpi-box">
-              <span class="tch-kpi-val">${fStudents.length}</span>
-              <span class="tch-kpi-lbl">Общее количество студентов</span>
-            </div>
-            <div class="tch-kpi-box">
-              <span class="tch-kpi-val accent-cyan">${grpAvg ? grpAvg + '%' : '—'}</span>
-              <span class="tch-kpi-lbl">Средний балл группы</span>
-            </div>
-            <div class="tch-kpi-box">
-              <span class="tch-kpi-val">${completedTasksTotal}</span>
-              <span class="tch-kpi-lbl">Выполненных заданий</span>
-            </div>
-            <div class="tch-kpi-box ${pendingCount > 0 ? 'is-warn' : ''}">
-              <span class="tch-kpi-val">${pendingCount}</span>
-              <span class="tch-kpi-lbl">Непроверенных работ</span>
-            </div>
-            <div class="tch-kpi-box">
-              <span class="tch-kpi-val accent-cyan">${avgCompletion}%</span>
-              <span class="tch-kpi-lbl">Общий процент успеваемости</span>
-            </div>
-            <div class="tch-kpi-box is-good">
-              <span class="tch-kpi-val">${highProgCount}</span>
-              <span class="tch-kpi-lbl">С высоким прогрессом</span>
-            </div>
-            <div class="tch-kpi-box ${needHelpCount > 0 ? 'is-alert' : ''}">
-              <span class="tch-kpi-val">${needHelpCount}</span>
-              <span class="tch-kpi-lbl">Требуется доп. помощь</span>
-            </div>
-          </div>
-
-          <div class="tch-analytics-grid" style="margin-top:20px;">
-            <div class="edu-box tch-chart-card">
-              <h4>1. Динамика успеваемости группы</h4>
-              ${renderLineChartSVG(perfLinePoints, 'Появится после первых оценок в журнале или проверке работ')}
-            </div>
-            <div class="edu-box tch-chart-card">
-              <h4>2. Прогресс выполнения заданий</h4>
-              ${renderBarChartSVG(completionItems, 'Сданных заданий по темам пока нет', ' раб.')}
-            </div>
-            <div class="edu-box tch-chart-card">
-              <h4>3. Сравнение результатов студентов</h4>
-              ${renderBarChartSVG(studentCompareItems, 'В выбранной группе пока нет студентов', '%')}
-            </div>
-            <div class="edu-box tch-chart-card">
-              <h4>4. Активность группы по неделям</h4>
-              ${renderBarChartSVG(weeklyActivityItems, 'Активность по неделям появится после первых сдач работ', ' соб.')}
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. MY STUDENTS BLOCK INSIDE ACCOUNT (SEARCH + SORT + FULL METRICS) -->
-        <div class="dash-card tch-section-card">
-          <div class="tch-section-head">
-            <div>
-              <span class="tech-kicker">СОСТАВ И ПРОГРЕСС</span>
-              <h3 class="tch-section-title">Мои студенты (${list.length})</h3>
-              <p class="mono-muted">Список всех студентов с успеваемостью, выполненными уроками, прохождением курса и последней активностью.</p>
-            </div>
-            <div class="tch-filters-row">
-              <input type="text" id="tch-st-search" class="tch-filter-input" placeholder="Поиск по ФИО, группе или тел..." value="${esc(state.searchQuery)}" />
-              <select id="tch-st-sort" class="tch-filter-select">
-                <option value="lname_asc" ${state.sortBy === 'lname_asc' ? 'selected' : ''}>ФИО (А → Я)</option>
-                <option value="lname_desc" ${state.sortBy === 'lname_desc' ? 'selected' : ''}>ФИО (Я → А)</option>
-                <option value="grade_desc" ${state.sortBy === 'grade_desc' ? 'selected' : ''}>Средний балл (↓)</option>
-                <option value="progress_desc" ${state.sortBy === 'progress_desc' ? 'selected' : ''}>Прохождение курса (↓)</option>
-                <option value="progress_asc" ${state.sortBy === 'progress_asc' ? 'selected' : ''}>Прохождение курса (↑)</option>
-                <option value="activity_desc" ${state.sortBy === 'activity_desc' ? 'selected' : ''}>Последняя активность (↓)</option>
-                <option value="attention_desc" ${state.sortBy === 'attention_desc' ? 'selected' : ''}>Требуют внимания (сначала)</option>
-              </select>
-            </div>
-          </div>
-
-          ${list.length === 0 ? `
-            <div class="tch-empty-state">
-              <p>Студенты не найдены. Создайте группу на вкладке <strong>«Главная → Мои группы»</strong> и передайте код приглашения студентам.</p>
-            </div>
-          ` : `
-            <div class="tch-students-table-wrap">
-              <table class="tch-data-table">
-                <thead>
-                  <tr>
-                    <th>ФИО студента</th>
-                    <th>Средний балл</th>
-                    <th>Выполнено уроков</th>
-                    <th>Прохождение курса</th>
-                    <th>Последняя активность</th>
-                    <th>Индивидуальный прогресс</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${list.map(({ st, name, stats }) => {
-                    const trendIcon = stats.trend === 'up' ? `↑ +${stats.trendDelta}%` : (stats.trend === 'down' ? `↓ ${stats.trendDelta}%` : '→ Стабильно');
-                    return `
-                      <tr class="tch-st-table-row" data-open-student="${esc(st.id)}">
-                        <td>
-                          <strong>${esc(name)}</strong>
-                          <div class="mono-muted" style="font-size:11.5px;">${esc(st.group || 'Без группы')}</div>
-                        </td>
-                        <td><strong class="accent-cyan">${stats.avg ? stats.avg + '%' : '—'}</strong></td>
-                        <td><strong>${stats.doneCount}</strong> <span class="mono-muted">/ ${expectedTasks}</span></td>
-                        <td><strong>${stats.progress}%</strong></td>
-                        <td><span class="mono-muted">${esc(st.lastActivity || '—')}</span></td>
-                        <td>
-                          <div class="tch-mini-progress" style="margin-bottom:4px;">
-                            <div class="tch-mini-progress-bar"><div style="width:${stats.progress}%"></div></div>
-                            <span>${stats.progress}%</span>
-                          </div>
-                          <div class="tch-badges-wrap">
-                            <span class="tch-trend-chip ${stats.trend}">${trendIcon}</span>
-                            ${stats.badges.slice(0, 2).map(b => `<span class="tch-status-pill ${b.cls}">${esc(b.text)}</span>`).join('')}
-                          </div>
-                        </td>
-                        <td><button type="button" class="btn-secondary small" data-open-student="${esc(st.id)}">Карточка →</button></td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          `}
-        </div>
+        <!-- 2. MY GROUPS (ONLY IN TEACHER ACCOUNT) -->
+        ${renderGroupsSection(allGroups, allStudents, teacher)}
+        ${renderModals(allJournal, teacher)}
       </div>
     `;
   }
@@ -1480,9 +1316,13 @@ window.GrafikaTeacherPortal = (function () {
     });
 
     if (state.tab === 'account') {
-      root.innerHTML = renderAccountTab(teacher, allGroups, fStudents, fSubs, fJournal, expectedTasks);
+      root.innerHTML = renderAccountTab(teacher, allGroups, allStudents, allJournal);
       bindPortalEvents(root, teacher, allGroups, allStudents, allSubs, allJournal);
       return;
+    }
+
+    if (!['students', 'journal', 'reviews', 'analytics'].includes(state.section)) {
+      state.section = 'students';
     }
 
     let sectionHtml = '';
@@ -1492,10 +1332,9 @@ window.GrafikaTeacherPortal = (function () {
       sectionHtml = `<div class="dash-card"><p style="color:var(--accent-red);">${esc(serverCache.loadError)}</p><button type="button" class="btn-secondary small" id="tch-retry-load">Повторить загрузку</button></div>`;
     } else {
       if (state.section === 'students') sectionHtml = renderStudentsSection(allGroups, fStudents, fSubs, fJournal, expectedTasks);
-      else if (state.section === 'reviews') sectionHtml = renderReviewsSection(fStudents, fSubs);
       else if (state.section === 'journal') sectionHtml = renderJournalSection(allGroups, fStudents, fJournal);
+      else if (state.section === 'reviews') sectionHtml = renderReviewsSection(fStudents, fSubs);
       else if (state.section === 'analytics') sectionHtml = renderAnalyticsSection(fStudents, fSubs, fJournal, expectedTasks);
-      else if (state.section === 'groups') sectionHtml = renderGroupsSection(allGroups, allStudents, teacher);
     }
 
     root.innerHTML = `
@@ -1506,12 +1345,11 @@ window.GrafikaTeacherPortal = (function () {
         <div class="dash-card tch-hero-banner">
           <div class="tch-hero-top">
             <div>
-              <span class="tech-badge auth-theme-badge">КАБИНЕТ ПРЕПОДАВАТЕЛЯ</span>
+              <span class="tech-badge auth-theme-badge">ГЛАВНАЯ ПРЕПОДАВАТЕЛЯ</span>
               <h2 class="tch-hero-greeting">Здравствуйте, ${esc(fullName)}!</h2>
               <p class="mono-muted">Группы: <strong>${esc(groupTitleSummary)}</strong></p>
             </div>
             <div class="tch-hero-right-col">
-              <button type="button" class="btn-primary small tch-create-group-cta" id="tch-open-create-group-btn" data-open-create-group="1">+ Создать группу</button>
               <div class="tch-hero-kpis">
                 <div class="tch-mini-kpi"><strong>${fStudents.length}</strong><span>Студентов</span></div>
                 <div class="tch-mini-kpi"><strong>${pendingCount}</strong><span>На проверке</span></div>
@@ -1521,7 +1359,7 @@ window.GrafikaTeacherPortal = (function () {
           </div>
 
           ${allGroups.length > 0 ? `
-            <div class="tch-group-switcher" role="group" aria-label="Переключатель групп">
+            <div class="tch-group-switcher" role="group" aria-label="Фильтр по группам">
               <button type="button" class="tch-grp-pill ${gid === 'all' ? 'active' : ''}" data-switch-grp="all">Все группы (${allGroups.length})</button>
               ${allGroups.filter(g => !g.archived).map(g => `
                 <button type="button" class="tch-grp-pill ${gid === (g.group_id || g.id) ? 'active' : ''}" data-switch-grp="${esc(g.group_id || g.id)}">${esc(g.name)}</button>
@@ -1530,27 +1368,23 @@ window.GrafikaTeacherPortal = (function () {
           ` : ''}
         </div>
 
-        <!-- 5 FUNCTIONAL WORKSPACE BLOCKS INSIDE "ГЛАВНАЯ" -->
-        <div class="tch-hub-cards" role="tablist" aria-label="Инструменты преподавателя">
+        <!-- EXACTLY 4 SECTIONS ON TEACHER HOME -->
+        <div class="tch-hub-cards" style="grid-template-columns:repeat(4,minmax(0,1fr));" role="tablist" aria-label="Разделы преподавателя">
           <button type="button" class="tch-hub-card ${state.section === 'students' ? 'active' : ''}" data-home-sec="students">
             <span class="tch-hub-title">Мои студенты</span>
             <span class="tch-hub-meta">${fStudents.length} участн.</span>
+          </button>
+          <button type="button" class="tch-hub-card ${state.section === 'journal' ? 'active' : ''}" data-home-sec="journal">
+            <span class="tch-hub-title">Журнал</span>
+            <span class="tch-hub-meta">Оценки и даты</span>
           </button>
           <button type="button" class="tch-hub-card ${state.section === 'reviews' ? 'active' : ''}" data-home-sec="reviews">
             <span class="tch-hub-title">Проверка работ</span>
             <span class="tch-hub-meta">${pendingCount} ожидают</span>
           </button>
-          <button type="button" class="tch-hub-card ${state.section === 'journal' ? 'active' : ''}" data-home-sec="journal">
-            <span class="tch-hub-title">Журнал</span>
-            <span class="tch-hub-meta">1 сен — 30 июн</span>
-          </button>
           <button type="button" class="tch-hub-card ${state.section === 'analytics' ? 'active' : ''}" data-home-sec="analytics">
             <span class="tch-hub-title">Аналитика</span>
-            <span class="tch-hub-meta">5 графиков</span>
-          </button>
-          <button type="button" class="tch-hub-card ${state.section === 'groups' ? 'active' : ''}" data-home-sec="groups">
-            <span class="tch-hub-title">Мои группы</span>
-            <span class="tch-hub-meta">${allGroups.length} гр. и коды</span>
+            <span class="tch-hub-meta">Успеваемость</span>
           </button>
         </div>
 
@@ -1567,7 +1401,14 @@ window.GrafikaTeacherPortal = (function () {
     const retryBtn = document.getElementById('tch-retry-load');
     if (retryBtn) retryBtn.addEventListener('click', () => { serverCache.loaded = false; refreshServerTeacherData(teacher); });
 
-    // Account tab profile editor toggle & quick jump to Главная
+    // Account tab profile editor toggle, hidden email toggle & quick jump to Главная
+    const toggleEmailBtn = document.getElementById('tch-toggle-email');
+    if (toggleEmailBtn) {
+      toggleEmailBtn.addEventListener('click', () => {
+        state.emailVisible = !state.emailVisible;
+        renderTeacherPortal(true);
+      });
+    }
     const accEditToggle = document.getElementById('tch-acc-edit-toggle');
     if (accEditToggle) {
       accEditToggle.addEventListener('click', () => {
@@ -1773,14 +1614,14 @@ window.GrafikaTeacherPortal = (function () {
         if (errBox) errBox.style.display = 'none';
         const name = (document.getElementById('tch-modal-grp-name').value || '').trim();
         const maxRaw = (document.getElementById('tch-modal-grp-max').value || '').trim();
-        const maxMembers = parseInt(maxRaw, 10);
+        const maxMembers = maxRaw ? parseInt(maxRaw, 10) : 30;
 
         if (name.length < 2) {
           if (errBox) { errBox.textContent = 'Введите название группы (минимум 2 символа).'; errBox.style.display = 'block'; }
           return;
         }
-        if (!maxRaw || isNaN(maxMembers) || maxMembers < 1 || maxMembers > 500 || String(maxMembers) !== maxRaw) {
-          if (errBox) { errBox.textContent = 'Укажите корректное количество участников (целое число от 1 до 500).'; errBox.style.display = 'block'; }
+        if (isNaN(maxMembers) || maxMembers < 1 || maxMembers > 500) {
+          if (errBox) { errBox.textContent = 'Укажите корректное количество участников (от 1 до 500).'; errBox.style.display = 'block'; }
           return;
         }
 
@@ -1796,12 +1637,12 @@ window.GrafikaTeacherPortal = (function () {
         state.createdGroupInfo = {
           id: created.id,
           name: created.name,
-          code: created.code,
+          code: created.code || created.inviteCode,
           teacherName: created.teacherName || getFullName(teacher),
           maxMembers: created.maxMembers || maxMembers
         };
-        state.section = 'groups';
-        if (window.GrafikaShowToast) window.GrafikaShowToast(`Группа «${created.name}» создана! Код: ${created.code}`);
+        state.tab = 'account';
+        if (window.GrafikaShowToast) window.GrafikaShowToast(`Группа «${created.name}» создана! Код: ${created.code || created.inviteCode}`);
         serverCache.loaded = false;
         await refreshServerTeacherData(teacher);
       });
@@ -1814,7 +1655,7 @@ window.GrafikaTeacherPortal = (function () {
     if (gcOpenGroups) {
       gcOpenGroups.addEventListener('click', () => {
         state.createdGroupInfo = null;
-        state.section = 'groups';
+        state.tab = 'account';
         renderTeacherPortal(true);
       });
     }

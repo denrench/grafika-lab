@@ -344,7 +344,7 @@ window.GrafikaApi = (function () {
     // 2. Group code validation
     if (method === 'POST' && cleanPath === '/api/groups/validate-code') {
       const code = String(b.code || '').trim().toUpperCase();
-      const grp = db.groups.find(g => g.inviteCode === code && !g.archived);
+      const grp = db.groups.find(g => ((g.inviteCode || g.code || '').toUpperCase() === code) && !g.archived && g.codeActive !== false);
       if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Группа с таким кодом не найдена.' } };
       return { status: 200, ok: true, data: { ok: true, group: grp } };
     }
@@ -591,37 +591,160 @@ window.GrafikaApi = (function () {
       return { status: 200, ok: true, data: { ok: true, date: today, quest: q } };
     }
 
-    // 9. Teacher endpoints (groups, students, submissions, custom daily quest)
+    // 9. Teacher endpoints (groups, students, submissions, journal, profile)
     if (cleanPath.startsWith('/api/teacher/')) {
       if (!me || me.role !== 'teacher') return { status: 403, ok: false, data: { ok: false, error: 'Доступно только преподавателям.' } };
+      if (!Array.isArray(db.journalEntries)) db.journalEntries = [];
+
+      const normGrp = (g) => Object.assign({}, g, {
+        id: g.id || g.group_id,
+        group_id: g.group_id || g.id,
+        code: g.code || g.inviteCode,
+        inviteCode: g.inviteCode || g.code,
+        codeActive: g.codeActive !== false && g.active !== false,
+        teacherName: g.teacherName || me.fullName
+      });
+
       if (method === 'GET' && cleanPath === '/api/teacher/groups') {
-        const myGroups = db.groups.filter(g => g.teacher_id === me.id);
+        const myGroups = db.groups.filter(g => g.teacher_id === me.id).map(normGrp);
         return { status: 200, ok: true, data: { ok: true, groups: myGroups } };
       }
       if (method === 'POST' && cleanPath === '/api/teacher/groups') {
-        const code = 'GL-' + Math.floor(100 + Math.random() * 900);
-        const grp = { id: 'grp_' + Date.now(), teacher_id: me.id, name: b.name || 'Новая группа', course: b.course || 'Инженерная графика', maxMembers: b.maxMembers || 30, inviteCode: code, active: true, archived: false, createdAt: today };
+        const genUniqueCode = () => {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          for (let attempt = 0; attempt < 50; attempt++) {
+            let tail = '';
+            for (let i = 0; i < 4; i++) tail += chars[Math.floor(Math.random() * chars.length)];
+            const cand = `GL-${tail}`;
+            if (!db.groups.some(g => (g.code || g.inviteCode) === cand)) return cand;
+          }
+          return 'GL-' + String(Date.now()).slice(-4);
+        };
+        const code = genUniqueCode();
+        const gid = 'grp_' + Date.now() + '_' + randomHex(3);
+        const grp = {
+          id: gid,
+          group_id: gid,
+          teacher_id: me.id,
+          teacherName: me.fullName || `${me.firstName || ''} ${me.lastName || ''}`.trim(),
+          name: String(b.name || '').trim() || 'Новая группа',
+          course: b.course || me.subject || 'Инженерная графика',
+          maxMembers: Number(b.maxMembers) > 0 ? Number(b.maxMembers) : 30,
+          code,
+          inviteCode: code,
+          codeActive: true,
+          active: true,
+          archived: false,
+          createdAt: today
+        };
         db.groups.push(grp);
         saveStaticDb(db);
         return { status: 200, ok: true, data: { ok: true, group: grp } };
       }
+      const grpRotateMatch = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)\/rotate-code$/);
+      if (method === 'POST' && grpRotateMatch) {
+        const gid = decodeURIComponent(grpRotateMatch[1]);
+        const g = db.groups.find(x => (x.id === gid || x.group_id === gid) && x.teacher_id === me.id);
+        if (!g) return { status: 404, ok: false, data: { ok: false, error: 'Группа не найдена.' } };
+        const newCode = 'GL-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+        g.code = newCode; g.inviteCode = newCode;
+        saveStaticDb(db);
+        return { status: 200, ok: true, data: { ok: true, group: normGrp(g) } };
+      }
+      const grpToggleMatch = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)\/toggle-code$/);
+      if (method === 'POST' && grpToggleMatch) {
+        const gid = decodeURIComponent(grpToggleMatch[1]);
+        const g = db.groups.find(x => (x.id === gid || x.group_id === gid) && x.teacher_id === me.id);
+        if (!g) return { status: 404, ok: false, data: { ok: false, error: 'Группа не найдена.' } };
+        g.codeActive = !(g.codeActive !== false);
+        g.active = g.codeActive;
+        saveStaticDb(db);
+        return { status: 200, ok: true, data: { ok: true, group: normGrp(g) } };
+      }
+      const grpArchiveMatch = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)\/archive$/);
+      if (method === 'POST' && grpArchiveMatch) {
+        const gid = decodeURIComponent(grpArchiveMatch[1]);
+        const g = db.groups.find(x => (x.id === gid || x.group_id === gid) && x.teacher_id === me.id);
+        if (!g) return { status: 404, ok: false, data: { ok: false, error: 'Группа не найдена.' } };
+        g.archived = true; g.codeActive = false;
+        saveStaticDb(db);
+        return { status: 200, ok: true, data: { ok: true, group: normGrp(g) } };
+      }
+      const grpDelMemberMatch = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)\/members\/([^/]+)$/);
+      if (method === 'DELETE' && grpDelMemberMatch) {
+        const gid = decodeURIComponent(grpDelMemberMatch[1]);
+        const sid = decodeURIComponent(grpDelMemberMatch[2]);
+        const st = db.users.find(u => u.id === sid && (u.group_id === gid || u.teacher_id === me.id));
+        if (st) { st.group_id = null; st.teacher_id = null; st.group = 'Без группы'; saveStaticDb(db); }
+        return { status: 200, ok: true, data: { ok: true } };
+      }
+      const grpDelMatch = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)$/);
+      if (method === 'DELETE' && grpDelMatch) {
+        const gid = decodeURIComponent(grpDelMatch[1]);
+        db.groups = db.groups.filter(x => !((x.id === gid || x.group_id === gid) && x.teacher_id === me.id));
+        saveStaticDb(db);
+        return { status: 200, ok: true, data: { ok: true } };
+      }
       if (method === 'GET' && cleanPath === '/api/teacher/students') {
-        const myStudents = db.users.filter(u => u.role === 'student' && u.teacher_id === me.id).map(sanitizeUser);
+        const myGroupIds = new Set(db.groups.filter(g => g.teacher_id === me.id).map(g => g.id || g.group_id));
+        const seen = new Set();
+        const myStudents = db.users
+          .filter(u => {
+            if (u.role !== 'student') return false;
+            if (u.teacher_id !== me.id && !(u.group_id && myGroupIds.has(u.group_id))) return false;
+            if (seen.has(u.id)) return false;
+            seen.add(u.id);
+            return true;
+          })
+          .map(sanitizeUser);
         return { status: 200, ok: true, data: { ok: true, students: myStudents } };
       }
       if (method === 'GET' && cleanPath === '/api/teacher/submissions') {
         const mySubs = db.submissions.filter(s => s.teacher_id === me.id);
         return { status: 200, ok: true, data: { ok: true, submissions: mySubs } };
       }
-      if (method === 'POST' && cleanPath === '/api/teacher/daily-quest') {
-        const q = Object.assign({ id: 'cdq_' + Date.now(), teacher_id: me.id, date: b.date || today }, b);
-        db.customDailyQuests = (db.customDailyQuests || []).filter(x => !(x.date === q.date && x.teacher_id === me.id));
-        db.customDailyQuests.push(q);
+      const subGradeMatch = cleanPath.match(/^\/api\/teacher\/submissions\/([^/]+)\/grade$/);
+      if (method === 'POST' && subGradeMatch) {
+        const subId = decodeURIComponent(subGradeMatch[1]);
+        const sub = db.submissions.find(s => s.id === subId && s.teacher_id === me.id);
+        if (!sub) return { status: 404, ok: false, data: { ok: false, error: 'Работа не найдена.' } };
+        sub.grade = Number(b.grade);
+        sub.status = b.status || 'teacher_graded';
+        sub.teacherComment = b.comment || '';
+        sub.gradedAt = nowStr;
         saveStaticDb(db);
-        return { status: 200, ok: true, data: { ok: true, quest: q } };
+        return { status: 200, ok: true, data: { ok: true, submission: sub } };
+      }
+      if (method === 'GET' && cleanPath === '/api/teacher/journal') {
+        const myEntries = db.journalEntries.filter(e => e.teacher_id === me.id);
+        return { status: 200, ok: true, data: { ok: true, entries: myEntries } };
+      }
+      if (method === 'PUT' && cleanPath === '/api/teacher/journal/cell') {
+        const idx = db.journalEntries.findIndex(e => e.teacher_id === me.id && e.student_id === b.studentId && e.date === b.date);
+        const prevGrade = idx !== -1 ? db.journalEntries[idx].grade : null;
+        const entry = idx !== -1 ? db.journalEntries[idx] : {
+          id: 'jrn_' + Date.now(),
+          teacher_id: me.id,
+          student_id: b.studentId,
+          group_id: b.groupId || null,
+          date: b.date,
+          history: []
+        };
+        entry.grade = b.grade !== '' && b.grade !== null && b.grade !== undefined ? Number(b.grade) : null;
+        entry.topic = b.topic || '';
+        entry.comment = b.comment || '';
+        entry.history = Array.isArray(entry.history) ? entry.history : [];
+        entry.history.unshift({ date: nowStr, changedBy: me.fullName || 'Преподаватель', prevGrade, newGrade: entry.grade, comment: entry.comment });
+        if (idx === -1) db.journalEntries.push(entry);
+        saveStaticDb(db);
+        return { status: 200, ok: true, data: { ok: true, entry } };
       }
       if (method === 'PUT' && cleanPath === '/api/teacher/profile') {
-        Object.assign(me, b);
+        if (b.fullName) me.fullName = String(b.fullName).trim();
+        if (b.institution !== undefined) me.institution = String(b.institution).trim();
+        if (b.position !== undefined) me.position = String(b.position).trim();
+        if (b.subject !== undefined) me.subject = String(b.subject).trim();
+        if (b.specialty !== undefined) me.subject = String(b.specialty).trim();
         saveStaticDb(db);
         return { status: 200, ok: true, data: { ok: true, user: sanitizeUser(me) } };
       }

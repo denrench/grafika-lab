@@ -1686,7 +1686,7 @@
         if (curUser && curUser.role === 'teacher' && (el.dataset.nav === 'home' || el.dataset.nav === 'account')) {
           switchView('teacher');
           if (window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.setTab) {
-            window.GrafikaTeacherPortal.setTab('account');
+            window.GrafikaTeacherPortal.setTab(el.dataset.nav === 'home' ? 'home' : 'account');
           }
         } else {
           switchView(el.dataset.nav);
