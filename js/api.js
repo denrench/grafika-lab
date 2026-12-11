@@ -345,7 +345,7 @@ window.GrafikaApi = (function () {
     if (method === 'POST' && cleanPath === '/api/groups/validate-code') {
       const code = String(b.code || '').trim().toUpperCase();
       const grp = db.groups.find(g => ((g.inviteCode || g.code || '').toUpperCase() === code) && !g.archived && g.codeActive !== false);
-      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Группа с таким кодом не найдена.' } };
+      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Группа с таким кодом не найдена. Проверьте правильность кода' } };
       return { status: 200, ok: true, data: { ok: true, group: grp } };
     }
 
@@ -579,9 +579,9 @@ window.GrafikaApi = (function () {
     if (method === 'POST' && cleanPath === '/api/student/join-group') {
       if (!me) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
       const code = String(b.code || '').trim().toUpperCase();
-      const grp = db.groups.find(g => g.inviteCode === code && !g.archived);
-      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Группа с таким кодом не найдена.' } };
-      me.group = grp.name; me.group_id = grp.id; me.teacher_id = grp.teacher_id; me.joinCode = code;
+      const grp = db.groups.find(g => ((g.inviteCode || g.code || '').toUpperCase() === code) && !g.archived && g.codeActive !== false);
+      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Группа с таким кодом не найдена. Проверьте правильность кода' } };
+      me.group = grp.name; me.group_id = grp.id || grp.group_id; me.teacher_id = grp.teacher_id; me.joinCode = code;
       saveStaticDb(db);
       return { status: 200, ok: true, data: { ok: true, group: grp, user: sanitizeUser(me) } };
     }

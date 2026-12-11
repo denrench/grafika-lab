@@ -1073,7 +1073,7 @@ window.GrafikaTeacherPortal = (function () {
             </div>
           </div>
 
-          <div class="tch-profile-meta-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+          <div class="tch-profile-meta-grid tch-meta-3col">
             <div class="tch-meta-pill">
               <span class="tch-meta-lbl">Имя и фамилия</span>
               <strong id="tch-acc-fullname-val">${esc(fullName)}</strong>
@@ -1369,7 +1369,7 @@ window.GrafikaTeacherPortal = (function () {
         </div>
 
         <!-- EXACTLY 4 SECTIONS ON TEACHER HOME -->
-        <div class="tch-hub-cards" style="grid-template-columns:repeat(4,minmax(0,1fr));" role="tablist" aria-label="Разделы преподавателя">
+        <div class="tch-hub-cards tch-hub-4col" role="tablist" aria-label="Разделы преподавателя">
           <button type="button" class="tch-hub-card ${state.section === 'students' ? 'active' : ''}" data-home-sec="students">
             <span class="tch-hub-title">Мои студенты</span>
             <span class="tch-hub-meta">${fStudents.length} участн.</span>

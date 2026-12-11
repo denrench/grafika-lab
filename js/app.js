@@ -4275,6 +4275,34 @@
     initProjectionLab();
     initIsometricBuilder();
     initAxonometryView();
+    const accJoinForm = document.getElementById('acc-join-group-form');
+    if (accJoinForm && !accJoinForm.dataset.bound) {
+      accJoinForm.dataset.bound = '1';
+      accJoinForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('acc-join-group-input');
+        const msg = document.getElementById('acc-join-group-msg');
+        const btn = document.getElementById('acc-join-group-btn');
+        const code = inp ? inp.value.trim().toUpperCase() : '';
+        if (!code || code.length < 3) {
+          if (msg) { msg.textContent = 'Введите код группы от преподавателя.'; msg.style.color = 'var(--accent-red, #EF4444)'; msg.style.display = 'block'; }
+          return;
+        }
+        if (btn) btn.disabled = true;
+        const res = window.GrafikaAuth && window.GrafikaAuth.joinGroupByCodeAsync
+          ? await window.GrafikaAuth.joinGroupByCodeAsync(code)
+          : { ok: false, error: 'Не удалось присоединиться к группе.' };
+        if (btn) btn.disabled = false;
+        if (!res.ok) {
+          if (msg) { msg.textContent = res.error || 'Группа с таким кодом не найдена. Проверьте правильность кода'; msg.style.color = 'var(--accent-red, #EF4444)'; msg.style.display = 'block'; }
+          return;
+        }
+        if (inp) inp.value = '';
+        if (msg) { msg.textContent = `Вы успешно присоединились к группе «${res.user.group}»!`; msg.style.color = '#10B981'; msg.style.display = 'block'; }
+        if (window.GrafikaShowToast) window.GrafikaShowToast(`Группа обновлена: ${res.user.group}`);
+        if (window.GrafikaEdu && window.GrafikaEdu.syncAllAccountUI) window.GrafikaEdu.syncAllAccountUI();
+      });
+    }
     initTrainingModule();
     initChallengesModule();
     initProgressModule();

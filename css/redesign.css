@@ -7345,3 +7345,48 @@ html[data-mode="dark"] .axo-rule-item {
     flex-shrink: 0;
   }
 }
+
+/* Teacher Portal 3-col Profile & 4-col Home Responsive Grid + Student Join Group Inline */
+.tch-profile-meta-grid.tch-meta-3col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tch-hub-cards.tch-hub-4col {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.acc-join-group-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .tch-profile-meta-grid.tch-meta-3col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tch-hub-cards.tch-hub-4col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .tch-profile-meta-grid.tch-meta-3col {
+    grid-template-columns: 1fr;
+  }
+  .tch-hub-cards.tch-hub-4col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .acc-join-group-inline {
+    width: 100%;
+  }
+  .acc-join-group-inline input {
+    max-width: none !important;
+    flex: 1 1 160px;
+  }
+}

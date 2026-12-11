@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/upgrade.css" />
   <link rel="stylesheet" href="css/identity.css" />
-  <link rel="stylesheet" href="css/redesign.css?v=20261209-clean2" />
+  <link rel="stylesheet" href="css/redesign.css?v=20261211-tchv3" />
   <link rel="stylesheet" href="css/album3d.css" />
   <link rel="stylesheet" href="css/themes.css?v=20261204-obsidian" />
 </head>
@@ -2305,6 +2305,11 @@
               <div class="mono-muted" style="display:none;"><span id="acc-email"></span><span id="acc-inst"></span><span id="acc-regdate"></span></div>
             </div>
           </div>
+          <form id="acc-join-group-form" class="acc-join-group-inline" novalidate autocomplete="off">
+            <input type="text" id="acc-join-group-input" class="b-search-input" placeholder="Код группы (напр. GL-A1B2)" style="text-transform:uppercase;max-width:210px;" />
+            <button type="submit" class="btn-secondary small" id="acc-join-group-btn">Присоединиться к группе</button>
+            <div id="acc-join-group-msg" class="mono-muted" style="font-size:12px;width:100%;display:none;" aria-live="polite"></div>
+          </form>
           <span id="acc-level" style="display:none;"></span>
           <span id="acc-points" style="display:none;"></span>
         </div>
@@ -2526,7 +2531,7 @@
   <script src="js/i18n.js?v=20261208-credits"></script>
   <script src="js/locales-edu.js?v=20261201-i18n"></script>
   <script src="js/locales-full.js?v=20261201-i18n"></script>
-  <script src="js/api.js?v=20261211-tchv2"></script>
+  <script src="js/api.js?v=20261211-tchv3"></script>
   <script src="js/auth.js?v=20261211-authv2"></script>
   <script src="js/models.js?v=20261202"></script>
   <script src="js/models3d_studio.js?v=20261203-studio"></script>
@@ -2540,9 +2545,9 @@
   <script src="js/infographics.js?v=20261202"></script>
   <script src="js/textbook.js"></script>
   <script src="js/practice.js?v=20261209-clean2"></script>
-  <script src="js/teacher.js?v=20261211-tchv2"></script>
+  <script src="js/teacher.js?v=20261211-tchv3"></script>
   <script src="js/edu.js?v=20261203-tests"></script>
-  <script src="js/app.js?v=20261211-tchv2"></script>
+  <script src="js/app.js?v=20261211-tchv3"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>
