@@ -43,7 +43,6 @@ window.GrafikaTeacherPortal = (function () {
     section: 'students', // Inside 'home' ONLY 4 sections: 'students' | 'journal' | 'reviews' | 'analytics'
     activeGroupId: 'all', // Global group filter on 'home'
     accEditOpen: false, // Collapsible profile editor inside 'account'
-    emailVisible: false, // Teacher email is hidden by default in Account
     // Students list
     searchQuery: '',
     sortBy: 'lname_asc',
@@ -1044,12 +1043,14 @@ window.GrafikaTeacherPortal = (function () {
     `;
   }
 
-  // ---- SECTION 6: TEACHER ACCOUNT TAB (NAME, SPECIALTY, HIDDEN EMAIL TOGGLE, MY GROUPS — ZERO PHONE) ----
+  // ---- SECTION 6: TEACHER ACCOUNT TAB (FIRST NAME, LAST NAME, SPECIALTY, MY GROUPS — ZERO PHONE & ZERO EMAIL) ----
   function renderAccountTab(teacher, allGroups, allStudents, allJournal) {
     const fullName = getFullName(teacher);
+    const nameParts = fullName.split(/\s+/).filter(Boolean);
+    const firstName = (teacher.firstName && String(teacher.firstName).trim()) || nameParts[0] || fullName;
+    const lastName = (teacher.lastName && String(teacher.lastName).trim()) || nameParts.slice(1).join(' ') || '—';
     const initials = getInitials(fullName);
     const specialty = teacher.subject || teacher.specialty || 'Инженерная графика';
-    const emailVal = teacher.email || 'Не указана';
 
     if (serverCache.loading && !serverCache.loaded) {
       return `<div class="dash-card"><p class="mono-muted">Загрузка аккаунта преподавателя...</p></div>`;
@@ -1057,7 +1058,7 @@ window.GrafikaTeacherPortal = (function () {
 
     return `
       <div class="tch-account-hub">
-        <!-- 1. TEACHER PERSONAL PROFILE (NO PHONE FIELD) -->
+        <!-- 1. TEACHER PERSONAL PROFILE (ONLY FIRST NAME, LAST NAME, SPECIALTY — NO PHONE, NO EMAIL) -->
         <div class="dash-card tch-profile-hero-card">
           <div class="tch-profile-hero-top">
             <div class="tch-profile-identity">
@@ -1075,19 +1076,16 @@ window.GrafikaTeacherPortal = (function () {
 
           <div class="tch-profile-meta-grid tch-meta-3col">
             <div class="tch-meta-pill">
-              <span class="tch-meta-lbl">Имя и фамилия</span>
-              <strong id="tch-acc-fullname-val">${esc(fullName)}</strong>
+              <span class="tch-meta-lbl">Имя</span>
+              <strong id="tch-acc-firstname-val">${esc(firstName)}</strong>
+            </div>
+            <div class="tch-meta-pill">
+              <span class="tch-meta-lbl">Фамилия</span>
+              <strong id="tch-acc-lastname-val">${esc(lastName)}</strong>
             </div>
             <div class="tch-meta-pill">
               <span class="tch-meta-lbl">Специальность</span>
               <strong id="tch-acc-specialty-val">${esc(specialty)}</strong>
-            </div>
-            <div class="tch-meta-pill">
-              <span class="tch-meta-lbl">Электронная почта</span>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;">
-                ${state.emailVisible ? `<strong id="tch-acc-email-val">${esc(emailVal)}</strong>` : ''}
-                <button type="button" class="mini-btn" id="tch-toggle-email">${state.emailVisible ? 'Скрыть почту' : 'Показать почту'}</button>
-              </div>
             </div>
           </div>
 
@@ -1401,14 +1399,7 @@ window.GrafikaTeacherPortal = (function () {
     const retryBtn = document.getElementById('tch-retry-load');
     if (retryBtn) retryBtn.addEventListener('click', () => { serverCache.loaded = false; refreshServerTeacherData(teacher); });
 
-    // Account tab profile editor toggle, hidden email toggle & quick jump to Главная
-    const toggleEmailBtn = document.getElementById('tch-toggle-email');
-    if (toggleEmailBtn) {
-      toggleEmailBtn.addEventListener('click', () => {
-        state.emailVisible = !state.emailVisible;
-        renderTeacherPortal(true);
-      });
-    }
+    // Account tab profile editor toggle & quick jump to Главная
     const accEditToggle = document.getElementById('tch-acc-edit-toggle');
     if (accEditToggle) {
       accEditToggle.addEventListener('click', () => {

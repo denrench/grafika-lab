@@ -346,7 +346,7 @@ window.GrafikaApi = (function () {
     if (method === 'POST' && cleanPath === '/api/groups/validate-code') {
       const code = String(b.code || '').trim().toUpperCase();
       const grp = db.groups.find(g => ((g.inviteCode || g.code || '').toUpperCase() === code) && !g.archived && g.codeActive !== false);
-      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Группа с таким кодом не найдена. Проверьте правильность кода' } };
+      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Неверный код группы. Проверьте правильность введённых данных' } };
       return { status: 200, ok: true, data: { ok: true, group: grp } };
     }
 
@@ -581,7 +581,7 @@ window.GrafikaApi = (function () {
       if (!me) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
       const code = String(b.code || '').trim().toUpperCase();
       const grp = db.groups.find(g => ((g.inviteCode || g.code || '').toUpperCase() === code) && !g.archived && g.codeActive !== false);
-      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Группа с таким кодом не найдена. Проверьте правильность кода' } };
+      if (!grp) return { status: 404, ok: false, data: { ok: false, error: 'Неверный код группы. Проверьте правильность введённых данных' } };
       me.group = grp.name; me.group_id = grp.id || grp.group_id; me.teacher_id = grp.teacher_id; me.joinCode = code;
       saveStaticDb(db);
       return { status: 200, ok: true, data: { ok: true, group: grp, user: sanitizeUser(me) } };
@@ -754,7 +754,12 @@ window.GrafikaApi = (function () {
         return { status: 200, ok: true, data: { ok: true, entry } };
       }
       if (method === 'PUT' && cleanPath === '/api/teacher/profile') {
-        if (b.fullName) me.fullName = String(b.fullName).trim();
+        if (b.fullName) {
+          me.fullName = String(b.fullName).trim();
+          const pts = me.fullName.split(/\s+/).filter(Boolean);
+          me.firstName = pts[0] || me.fullName;
+          me.lastName = pts.slice(1).join(' ') || '';
+        }
         if (b.institution !== undefined) me.institution = String(b.institution).trim();
         if (b.position !== undefined) me.position = String(b.position).trim();
         if (b.subject !== undefined) me.subject = String(b.subject).trim();

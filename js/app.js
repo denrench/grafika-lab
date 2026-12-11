@@ -4294,7 +4294,7 @@
           : { ok: false, error: 'Не удалось присоединиться к группе.' };
         if (btn) btn.disabled = false;
         if (!res.ok) {
-          if (msg) { msg.textContent = res.error || 'Группа с таким кодом не найдена. Проверьте правильность кода'; msg.style.color = 'var(--accent-red, #EF4444)'; msg.style.display = 'block'; }
+          if (msg) { msg.textContent = res.error || 'Неверный код группы. Проверьте правильность введённых данных'; msg.style.color = 'var(--accent-red, #EF4444)'; msg.style.display = 'block'; }
           return;
         }
         if (inp) inp.value = '';
