@@ -1014,7 +1014,7 @@ window.GrafikaTeacherPortal = (function () {
                   <button type="button" class="btn-secondary small" data-rotate-code="${esc(gid)}" ${isArchived ? 'disabled' : ''}>Обновить код</button>
                   <button type="button" class="mini-btn" data-toggle-code="${esc(gid)}" ${isArchived ? 'disabled' : ''}>${g.codeActive !== false ? 'Отключить код' : 'Включить код'}</button>
                   ${!isArchived ? `<button type="button" class="mini-btn" data-archive-grp="${esc(gid)}">В архив</button>` : ''}
-                  <button type="button" class="mini-btn tch-danger-btn" data-delete-grp="${esc(gid)}">Удалить</button>
+                  ${teacher && teacher.role === 'teacher' && (!g.teacher_id || g.teacher_id === teacher.id) ? `<button type="button" class="mini-btn tch-danger-btn" data-delete-grp="${esc(gid)}" data-delete-grp-name="${esc(g.name)}">Удалить</button>` : ''}
                 </div>
 
                 ${isExpanded ? `
@@ -1703,7 +1703,20 @@ window.GrafikaTeacherPortal = (function () {
     });
     root.querySelectorAll('[data-delete-grp]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        await window.GrafikaApi.deleteTeacherGroup(btn.dataset.deleteGrp);
+        if (!teacher || teacher.role !== 'teacher') {
+          if (window.GrafikaShowToast) window.GrafikaShowToast('Удалять группу может только преподаватель.');
+          return;
+        }
+        const gName = btn.dataset.deleteGrpName || '';
+        if (typeof window.confirm === 'function' && !window.confirm(`Удалить группу${gName ? ` «${gName}»` : ''}?`)) {
+          return;
+        }
+        const res = await window.GrafikaApi.deleteTeacherGroup(btn.dataset.deleteGrp);
+        if (!res.ok) {
+          if (window.GrafikaShowToast) window.GrafikaShowToast((res.data && res.data.error) || 'Не удалось удалить группу.');
+          return;
+        }
+        if (window.GrafikaShowToast) window.GrafikaShowToast(`Группа${gName ? ` «${gName}»` : ''} удалена.`);
         serverCache.loaded = false;
         await refreshServerTeacherData(teacher);
       });

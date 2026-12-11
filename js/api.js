@@ -89,6 +89,7 @@ window.GrafikaApi = (function () {
     delete copy.password;
     delete copy.passwordHash;
     delete copy.passwordSalt;
+    delete copy.phone;
     return copy;
   }
 
@@ -680,8 +681,21 @@ window.GrafikaApi = (function () {
       }
       const grpDelMatch = cleanPath.match(/^\/api\/teacher\/groups\/([^/]+)$/);
       if (method === 'DELETE' && grpDelMatch) {
+        if (me.role !== 'teacher') {
+          return { status: 403, ok: false, data: { ok: false, error: 'Удалять группу может только преподаватель.' } };
+        }
         const gid = decodeURIComponent(grpDelMatch[1]);
-        db.groups = db.groups.filter(x => !((x.id === gid || x.group_id === gid) && x.teacher_id === me.id));
+        const targetGrp = db.groups.find(x => (x.id === gid || x.group_id === gid) && x.teacher_id === me.id);
+        if (!targetGrp) {
+          return { status: 403, ok: false, data: { ok: false, error: 'Вы можете удалять только собственные группы.' } };
+        }
+        db.groups = db.groups.filter(x => x !== targetGrp);
+        db.users.forEach(u => {
+          if (u.role === 'student' && (u.group_id === gid || u.group_id === targetGrp.id || u.group_id === targetGrp.group_id)) {
+            u.group_id = null;
+            u.group = 'Без группы';
+          }
+        });
         saveStaticDb(db);
         return { status: 200, ok: true, data: { ok: true } };
       }
