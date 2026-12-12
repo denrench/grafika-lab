@@ -1065,14 +1065,14 @@
           errBox.style.display = 'block';
           return;
         }
-        okBox.textContent = `Аккаунт создан и привязан к группе «${res.user.group}»! Открываем ваш личный кабинет...`;
+        okBox.textContent = `Аккаунт создан и привязан к группе «${res.user.group}»! Открываем главную страницу студента...`;
         okBox.style.display = 'block';
         showToast('Регистрация выполнена! Добро пожаловать в GRAFIX LAB.');
         setTimeout(() => {
           if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
           resetStudentGroupState();
           stPhoneCtrl.reset();
-          pendingAuthRedirect = { target: 'account', directStudentId: '' };
+          pendingAuthRedirect = { target: 'home', directStudentId: '' };
           enterPlatformWithUser(res.user);
         }, 450);
       });

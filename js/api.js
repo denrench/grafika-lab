@@ -381,7 +381,10 @@ window.GrafikaApi = (function () {
       }
       const parts = fullName.split(/\s+/);
       const joinCode = String(b.joinCode || b.groupCode || '').trim().toUpperCase();
-      const grp = joinCode ? db.groups.find(g => g.inviteCode === joinCode && !g.archived) : null;
+      const grp = joinCode ? db.groups.find(g => ((g.inviteCode || g.code || '').toUpperCase() === joinCode) && !g.archived && g.codeActive !== false) : null;
+      if (!grp) {
+        return { status: 404, ok: false, data: { ok: false, field: 'groupCode', error: 'Неверный код группы. Проверьте правильность введённых данных' } };
+      }
       const passwordHash = await hashPasswordSecure(password);
       const user = {
         id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
@@ -391,10 +394,12 @@ window.GrafikaApi = (function () {
         fullName,
         email: emailVal,
         institution: b.institution || 'Алматинский Многопрофильный Колледж',
-        group: grp ? grp.name : (b.group || 'ПО25-2Б'),
-        group_id: grp ? grp.id : null,
-        teacher_id: grp ? grp.teacher_id : null,
-        joinCode: joinCode || '',
+        group: grp.name,
+        group_id: grp.id || grp.group_id,
+        teacher_id: grp.teacher_id,
+        teacherName: grp.teacherName || '',
+        groupCourse: grp.course || 'Инженерная графика',
+        joinCode: joinCode,
         passwordHash,
         level: 1,
         points: 0,

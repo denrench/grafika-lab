@@ -80,6 +80,8 @@ window.GrafikaSupabase = (function () {
       group_id: row.group_id || null,
       groupId: row.group_id || null,
       teacher_id: row.teacher_id || null,
+      teacherName: prog.teacherName || '',
+      groupCourse: prog.groupCourse || 'Инженерная графика',
       joinCode: row.join_code || '',
       language: row.language || 'ru',
       verificationStatus: 'Verified',
@@ -193,14 +195,14 @@ window.GrafikaSupabase = (function () {
         return { status: 409, ok: false, data: { ok: false, field: 'email', error: 'Эта электронная почта уже зарегистрирована. Войдите в аккаунт.' } };
       }
       const joinCode = String(b.joinCode || b.groupCode || '').trim().toUpperCase();
-      let grpRow = null;
-      if (joinCode) {
-        const gRes = await sbFetch('grafix_groups', `invite_code=eq.${encodeURIComponent(joinCode)}&archived=eq.false&code_active=eq.true&limit=1`, 'GET');
-        if (!gRes.ok || !Array.isArray(gRes.data) || !gRes.data.length) {
-          return { status: 404, ok: false, data: { ok: false, field: 'groupCode', error: 'Неверный код группы. Проверьте правильность введённых данных' } };
-        }
-        grpRow = gRes.data[0];
+      if (!joinCode) {
+        return { status: 400, ok: false, data: { ok: false, field: 'groupCode', error: 'Введите код группы от преподавателя.' } };
       }
+      const gRes = await sbFetch('grafix_groups', `invite_code=eq.${encodeURIComponent(joinCode)}&archived=eq.false&code_active=eq.true&limit=1`, 'GET');
+      if (!gRes.ok || !Array.isArray(gRes.data) || !gRes.data.length) {
+        return { status: 404, ok: false, data: { ok: false, field: 'groupCode', error: 'Неверный код группы. Проверьте правильность введённых данных' } };
+      }
+      const grpRow = gRes.data[0];
       const parts = fullName.split(/\s+/).filter(Boolean);
       const uid = 'stu_' + Date.now() + '_' + h.randomHex(3);
       const passwordHash = await h.hashPasswordSecure(password);
@@ -213,12 +215,15 @@ window.GrafikaSupabase = (function () {
         email: emailVal,
         password_hash: passwordHash,
         institution: b.institution || 'Алматинский Многопрофильный Колледж',
-        group_name: grpRow ? grpRow.name : (b.group || 'Без группы'),
-        group_id: grpRow ? grpRow.id : null,
-        teacher_id: grpRow ? grpRow.teacher_id : null,
+        group_name: grpRow.name,
+        group_id: grpRow.id,
+        teacher_id: grpRow.teacher_id,
         join_code: joinCode,
         language: b.language || (window.GrafikaI18n ? window.GrafikaI18n.getLang() : 'ru'),
-        progress_json: {},
+        progress_json: {
+          teacherName: grpRow.teacher_name || '',
+          groupCourse: grpRow.course || 'Инженерная графика'
+        },
         created_at: today,
         last_activity: nowStr
       };
@@ -274,6 +279,19 @@ window.GrafikaSupabase = (function () {
       return { status: 200, ok: true, data: { ok: true, token: tok, user: rowToUser(newRow), groups: [] } };
     }
 
+    async function enrichStudentGroupMeta(row) {
+      const userObj = rowToUser(row);
+      if (userObj && userObj.role === 'student' && userObj.group_id && !userObj.teacherName) {
+        const gRes = await sbFetch('grafix_groups', `id=eq.${encodeURIComponent(userObj.group_id)}&limit=1`, 'GET');
+        if (gRes.ok && Array.isArray(gRes.data) && gRes.data.length) {
+          userObj.teacherName = gRes.data[0].teacher_name || '';
+          userObj.groupCourse = gRes.data[0].course || userObj.groupCourse || 'Инженерная графика';
+          userObj.group = gRes.data[0].name || userObj.group;
+        }
+      }
+      return userObj;
+    }
+
     // 4. Login
     if (method === 'POST' && cleanPath === '/api/auth/login') {
       const q = String(b.fullName || '').trim();
@@ -298,7 +316,7 @@ window.GrafikaSupabase = (function () {
       await sbFetch('grafix_sessions', '', 'POST', { token: tok, user_id: matched.id });
       await sbFetch('grafix_users', `id=eq.${encodeURIComponent(matched.id)}`, 'PATCH', { last_activity: nowStr });
       matched.last_activity = nowStr;
-      return { status: 200, ok: true, data: { ok: true, token: tok, user: rowToUser(matched) } };
+      return { status: 200, ok: true, data: { ok: true, token: tok, user: await enrichStudentGroupMeta(matched) } };
     }
 
     // 5. Reset password (verified single-use EmailJS OTP -> updates password_hash & invalidates ALL old sessions)
@@ -332,7 +350,7 @@ window.GrafikaSupabase = (function () {
     if (method === 'GET' && cleanPath === '/api/auth/me') {
       const meRow = await getSessionUserRow(token);
       if (!meRow) return { status: 401, ok: false, data: { ok: false, error: 'Не авторизован' } };
-      return { status: 200, ok: true, data: { ok: true, user: rowToUser(meRow) } };
+      return { status: 200, ok: true, data: { ok: true, user: await enrichStudentGroupMeta(meRow) } };
     }
     if (method === 'POST' && cleanPath === '/api/auth/logout') {
       if (token) await sbFetch('grafix_sessions', `token=eq.${encodeURIComponent(token)}`, 'DELETE');
@@ -362,13 +380,18 @@ window.GrafikaSupabase = (function () {
         return { status: 404, ok: false, data: { ok: false, error: 'Неверный код группы. Проверьте правильность введённых данных' } };
       }
       const grp = gRes.data[0];
+      const nextProg = Object.assign({}, meRow.progress_json || {}, {
+        teacherName: grp.teacher_name || '',
+        groupCourse: grp.course || 'Инженерная графика'
+      });
       await sbFetch('grafix_users', `id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', {
         group_name: grp.name,
         group_id: grp.id,
         teacher_id: grp.teacher_id,
-        join_code: code
+        join_code: code,
+        progress_json: nextProg
       });
-      meRow.group_name = grp.name; meRow.group_id = grp.id; meRow.teacher_id = grp.teacher_id; meRow.join_code = code;
+      meRow.group_name = grp.name; meRow.group_id = grp.id; meRow.teacher_id = grp.teacher_id; meRow.join_code = code; meRow.progress_json = nextProg;
       return { status: 200, ok: true, data: { ok: true, group: rowToGroup(grp), user: rowToUser(meRow) } };
     }
 

@@ -1262,7 +1262,10 @@ window.GrafikaEdu = (function () {
     set('acc-fullname', fullName);
     set('acc-email', user.email);
     set('acc-inst', user.institution || '—');
-    set('acc-group', user.group || '—');
+    set('acc-group', user.group || 'Без группы');
+    set('acc-group-card-name', user.group || 'Не привязана');
+    set('acc-group-teacher', user.teacherName || 'Определяется по коду группы');
+    set('acc-group-course', user.groupCourse || 'Инженерная графика');
     set('acc-regdate', user.createdAt || '2026-11-23');
     set('acc-level', `УРОВЕНЬ ${user.level || 1}`);
     set('acc-points', `${user.points || 0} PTS`);
