@@ -153,10 +153,14 @@ window.GrafikaTeacherPortal = (function () {
       ? Math.round(gradePoints.reduce((s, x) => s + x.val, 0) / gradePoints.length)
       : 0;
 
-    const doneCount = Math.max(gh.length, mySubs.filter(s => s.status !== 'needs_revision').length, (st.completedLessons || []).length);
-    const expected = Math.max(totalExpectedTasks || 6, doneCount);
-    const undoneCount = Math.max(0, expected - doneCount);
-    const progress = Math.min(100, Math.round((doneCount / expected) * 100));
+    const lessonsDone = Array.isArray(st.completedLessons) ? st.completedLessons.length : 0;
+    const pracObj = (st.practiceResults && typeof st.practiceResults === 'object') ? st.practiceResults : {};
+    const pracDoneFromMap = Object.values(pracObj).filter(r => r && r.status === 'done').length;
+    const practiceDone = Math.max(pracDoneFromMap, mySubs.filter(s => s.status !== 'needs_revision').length, gh.length);
+    const doneCount = Math.max(lessonsDone + practiceDone, gh.length, mySubs.length);
+    const expected = Math.max(totalExpectedTasks || 12, lessonsDone + practiceDone);
+    const undoneCount = Math.max(0, 24 - (lessonsDone + practiceDone));
+    const progress = Math.min(100, Math.round(((lessonsDone + practiceDone) / 24) * 100));
 
     // Trend dynamics across multiple grades (>= 2 scores)
     let trend = 'stable'; // 'up' | 'down' | 'stable'
@@ -227,6 +231,8 @@ window.GrafikaTeacherPortal = (function () {
       mySubs,
       gradePoints,
       avg,
+      lessonsDone,
+      practiceDone,
       doneCount,
       undoneCount,
       progress,
@@ -456,39 +462,33 @@ window.GrafikaTeacherPortal = (function () {
                   <th style="width:46px;">№</th>
                   <th>Фамилия и имя</th>
                   <th>Группа</th>
-                  <th>Выполнено / Не вып.</th>
-                  <th>Ср. оценка</th>
+                  <th>Пройдено уроков</th>
+                  <th>Выполнено заданий</th>
                   <th>Прогресс</th>
-                  <th>Динамика и статус</th>
+                  <th>Ср. оценка</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
                 ${enriched.map(({ st, fullName, stats }, idx) => {
-                  const trendIcon = stats.trend === 'up' ? `↑ +${stats.trendDelta}%` : (stats.trend === 'down' ? `↓ ${stats.trendDelta}%` : '→ Стабильно');
                   return `
-                    <tr class="tch-st-table-row" data-open-student="${esc(st.id)}">
+                    <tr class="tch-st-table-row" data-open-student="${esc(st.id)}" style="cursor:pointer;">
                       <td><strong class="mono-muted">${idx + 1}</strong></td>
                       <td>
                         <strong>${esc(fullName)}</strong>
                         ${st.lastActivity ? `<div class="mono-muted" style="font-size:11.5px;">Активность: ${esc(st.lastActivity)}</div>` : ''}
                       </td>
                       <td><span class="tch-pill-tag">${esc(st.group || 'Без группы')}</span></td>
-                      <td><strong>${stats.doneCount}</strong> / <span class="mono-muted">${stats.undoneCount}</span></td>
-                      <td><strong class="accent-cyan">${stats.avg ? stats.avg + '%' : '—'}</strong></td>
+                      <td><strong>${stats.lessonsDone}</strong> <span class="mono-muted">/ 12</span></td>
+                      <td><strong>${stats.practiceDone}</strong></td>
                       <td>
                         <div class="tch-mini-progress">
                           <div class="tch-mini-progress-bar"><div style="width:${stats.progress}%"></div></div>
                           <span>${stats.progress}%</span>
                         </div>
                       </td>
-                      <td>
-                        <div class="tch-badges-wrap">
-                          <span class="tch-trend-chip ${stats.trend}">${trendIcon}</span>
-                          ${stats.badges.map(b => `<span class="tch-status-pill ${b.cls}">${esc(b.text)}</span>`).join('')}
-                        </div>
-                      </td>
-                      <td><button type="button" class="btn-secondary small" data-open-student="${esc(st.id)}">Открыть →</button></td>
+                      <td><strong class="accent-cyan">${stats.avg ? stats.avg + '%' : '—'}</strong></td>
+                      <td><button type="button" class="btn-secondary small" data-open-student="${esc(st.id)}">Карточка →</button></td>
                     </tr>
                   `;
                 }).join('')}
@@ -520,9 +520,19 @@ window.GrafikaTeacherPortal = (function () {
 
         <div class="tch-kpi-grid" style="margin-bottom:18px;">
           <div class="tch-kpi-box"><span class="tch-kpi-val accent-cyan">${stats.progress}%</span><span class="tch-kpi-lbl">Общий прогресс</span></div>
-          <div class="tch-kpi-box"><span class="tch-kpi-val">${stats.avg ? stats.avg + '%' : '—'}</span><span class="tch-kpi-lbl">Средняя оценка</span></div>
-          <div class="tch-kpi-box"><span class="tch-kpi-val">${stats.doneCount}</span><span class="tch-kpi-lbl">Выполнено работ</span></div>
-          <div class="tch-kpi-box"><span class="tch-kpi-val">${stats.undoneCount}</span><span class="tch-kpi-lbl">Не выполнено</span></div>
+          <div class="tch-kpi-box"><span class="tch-kpi-val">${stats.lessonsDone} / 12</span><span class="tch-kpi-lbl">Пройдено уроков</span></div>
+          <div class="tch-kpi-box"><span class="tch-kpi-val">${stats.practiceDone}</span><span class="tch-kpi-lbl">Выполнено заданий</span></div>
+          <div class="tch-kpi-box"><span class="tch-kpi-val accent-cyan">${stats.avg ? stats.avg + '%' : '—'}</span><span class="tch-kpi-lbl">Средний балл тестов</span></div>
+        </div>
+
+        <div class="edu-box" style="margin-bottom:16px;">
+          <h4>Пройденные уроки и изученные главы</h4>
+          <div class="tch-badges-wrap" style="margin-top:8px;">
+            ${(st.completedLessons || []).length
+              ? (st.completedLessons || []).map(lid => `<span class="tch-status-pill good">Урок ${esc(String(lid).replace('les-', ''))} ✓</span>`).join('')
+              : '<span class="mono-muted">Пройденных уроков пока нет.</span>'}
+            ${(st.readChapters || []).map(cid => `<span class="tch-status-pill neutral">Глава ${esc(cid)}</span>`).join('')}
+          </div>
         </div>
 
         <div class="tch-two-col-grid">
@@ -1759,8 +1769,32 @@ window.GrafikaTeacherPortal = (function () {
     }
   }
 
+  // Live background sync for Teacher Portal (updates students & progress automatically every 15s + on tab focus)
+  let liveSyncTimer = null;
+  function ensureTeacherLiveSync() {
+    if (liveSyncTimer) return;
+    liveSyncTimer = setInterval(() => {
+      const teacher = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+      const viewEl = document.getElementById('view-teacher');
+      if (!teacher || teacher.role !== 'teacher' || !viewEl || !viewEl.classList.contains('active')) return;
+      // Avoid interrupting typing inside open modals or inputs
+      if (state.createGroupModalOpen || state.createdGroupInfo || state.editingCell || state.accEditOpen) return;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+      refreshServerTeacherData(teacher);
+    }, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      const teacher = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+      const viewEl = document.getElementById('view-teacher');
+      if (teacher && teacher.role === 'teacher' && viewEl && viewEl.classList.contains('active')) {
+        refreshServerTeacherData(teacher);
+      }
+    });
+  }
+
   return {
-    renderTeacherPortal,
+    renderTeacherPortal: function (skip) { ensureTeacherLiveSync(); return renderTeacherPortal(skip); },
     setTab,
     openStudentByDirectUrl,
     refreshServerTeacherData

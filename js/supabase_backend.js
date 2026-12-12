@@ -477,9 +477,33 @@ window.GrafikaSupabase = (function () {
         return { status: 200, ok: true, data: { ok: true } };
       }
       if (method === 'GET' && cleanPath === '/api/teacher/students') {
-        const res = await sbFetch('grafix_users', `role=eq.student&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'GET');
-        const list = (res.ok && Array.isArray(res.data)) ? res.data.map(rowToUser) : [];
+        const gRes = await sbFetch('grafix_groups', `teacher_id=eq.${encodeURIComponent(meRow.id)}&select=id,name`, 'GET');
+        const myGroupIds = (gRes.ok && Array.isArray(gRes.data)) ? gRes.data.map(g => g.id).filter(Boolean) : [];
+        let query = `role=eq.student&teacher_id=eq.${encodeURIComponent(meRow.id)}`;
+        if (myGroupIds.length) {
+          const inList = myGroupIds.map(id => `"${id}"`).join(',');
+          query = `role=eq.student&or=(teacher_id.eq.${encodeURIComponent(meRow.id)},group_id.in.(${encodeURIComponent(inList)}))`;
+        }
+        const res = await sbFetch('grafix_users', query, 'GET');
+        const seen = new Set();
+        const list = (res.ok && Array.isArray(res.data))
+          ? res.data.filter(r => { if (!r || !r.id || seen.has(r.id)) return false; seen.add(r.id); return true; }).map(rowToUser)
+          : [];
         return { status: 200, ok: true, data: { ok: true, students: list } };
+      }
+      const stCmtM = cleanPath.match(/^\/api\/teacher\/students\/([^/]+)\/comment$/);
+      if (method === 'POST' && stCmtM) {
+        const sid = decodeURIComponent(stCmtM[1]);
+        const sRes = await sbFetch('grafix_users', `id=eq.${encodeURIComponent(sid)}&teacher_id=eq.${encodeURIComponent(meRow.id)}&limit=1`, 'GET');
+        if (!sRes.ok || !Array.isArray(sRes.data) || !sRes.data.length) {
+          return { status: 403, ok: false, data: { ok: false, error: 'У вас нет доступа к этому студенту.' } };
+        }
+        const stRow = sRes.data[0];
+        const prog = Object.assign({}, stRow.progress_json || {});
+        if (!Array.isArray(prog.teacherComments)) prog.teacherComments = [];
+        prog.teacherComments.unshift({ date: nowStr, author: meRow.full_name, text: String(b.text || '').trim() });
+        await sbFetch('grafix_users', `id=eq.${encodeURIComponent(sid)}`, 'PATCH', { progress_json: prog });
+        return { status: 200, ok: true, data: { ok: true } };
       }
       if (method === 'GET' && cleanPath === '/api/teacher/submissions') {
         const res = await sbFetch('grafix_submissions', `teacher_id=eq.${encodeURIComponent(meRow.id)}&order=submitted_at.desc`, 'GET');
