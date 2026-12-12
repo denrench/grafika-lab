@@ -119,8 +119,13 @@
     const rankLbl = document.getElementById('stat-rank-label');
 
     const isTeacher = appState.userRole === 'teacher';
-    if (roleBadge) roleBadge.textContent = isTeacher ? 'ПРЕП' : 'СТУД';
-    if (userNameEl) userNameEl.textContent = appState.userName || 'Данил Панин';
+    document.body.classList.toggle('is-teacher-role', isTeacher);
+    const nameWords = String(appState.userName || '').trim().split(/\s+/).filter(Boolean);
+    const userInitials = nameWords.length >= 2
+      ? `${nameWords[0][0]}${nameWords[1][0]}`.toUpperCase()
+      : (String(appState.userName || 'АК').slice(0, 2)).toUpperCase();
+    if (roleBadge) roleBadge.textContent = userInitials;
+    if (userNameEl) userNameEl.textContent = 'Аккаунт';
     if (roleSubEl) roleSubEl.textContent = isTeacher ? 'КАБИНЕТ ПРЕПОДАВАТЕЛЯ' : 'ОБРАЗОВАТЕЛЬНАЯ СТУДИЯ';
     if (groupPill) groupPill.textContent = appState.userGroup || 'СТУДИЯ АКТИВНА';
     if (rwsBadge) rwsBadge.textContent = isTeacher ? 'РЕЖИМ ПРЕПОДАВАТЕЛЯ' : 'КАБИНЕТ СТУДЕНТА';
@@ -219,6 +224,7 @@
 
     function applyGuestUI(active) {
       document.body.classList.toggle('is-guest-mode', Boolean(active));
+      if (active) document.body.classList.remove('is-teacher-role');
       const mainNav = document.getElementById('main-nav-menu');
       const teacherNav = document.getElementById('teacher-nav-menu');
       const roleBadge = document.getElementById('header-role-badge');
@@ -306,6 +312,7 @@
     }
 
     function lockProtectedViews(panelId) {
+      document.body.classList.remove('is-teacher-role');
       document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
       gateway.classList.remove('hidden');
       showAuthPanel(panelId || 'auth-panel-roles');

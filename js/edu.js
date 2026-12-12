@@ -1747,19 +1747,17 @@ window.GrafikaEdu = (function () {
     };
     set('header-lvl', user.level || 1);
     set('header-xp', `${user.points || 0}`);
-    set('header-role-badge', isTeacher ? 'ПРЕП' : initials);
-    set('header-user-name', fullName);
+    set('header-role-badge', initials);
+    set('header-user-name', 'Аккаунт');
     set('topbar-role-sub', isTeacher ? 'КАБИНЕТ ПРЕПОДАВАТЕЛЯ' : 'КАБИНЕТ СТУДЕНТА');
 
-    // Strictly isolate Student Navigation (3 tabs) vs Teacher Navigation (7 tabs)
+    document.body.classList.toggle('is-teacher-role', isTeacher);
     const studentNav = document.getElementById('main-nav-menu');
-    const teacherNav = document.getElementById('teacher-nav-menu');
     if (studentNav) studentNav.style.display = isTeacher ? 'none' : '';
-    if (teacherNav) teacherNav.style.display = isTeacher ? '' : 'none';
     const xpBadge = document.querySelector('.xp-badge');
     if (xpBadge) xpBadge.style.display = isTeacher ? 'none' : '';
     const topAccBtn = document.getElementById('topbar-account-btn');
-    if (topAccBtn) topAccBtn.dataset.nav = isTeacher ? 'teacher' : 'account';
+    if (topAccBtn) topAccBtn.dataset.nav = 'account';
 
     // Update Home Welcome Strip & Home Statistics Card from real user account (localized)
     const curLang = (window.GrafikaI18n && window.GrafikaI18n.getLang) ? window.GrafikaI18n.getLang() : 'ru';

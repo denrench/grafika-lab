@@ -7391,3 +7391,17 @@ html[data-mode="dark"] .axo-rule-item {
     flex: 1 1 160px;
   }
 }
+
+/* Teacher navigation: strictly ONLY Аккаунт and Главная (no ☰ drawer, no student tabs) */
+body.is-teacher-role #grafix-menu-toggle,
+body.is-teacher-role #mobile-bottom-tabbar [data-mob-nav="textbook"],
+body.is-teacher-role #mobile-bottom-tabbar [data-mob-nav="practice"],
+body.is-teacher-role #mobile-bottom-tabbar [data-mob-nav="builder"] {
+  display: none !important;
+}
+body.is-teacher-role #mobile-bottom-tabbar {
+  justify-content: space-evenly;
+}
+body.is-teacher-role #mobile-bottom-tabbar [data-mob-nav="account"] {
+  order: -1;
+}
