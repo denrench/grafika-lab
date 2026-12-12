@@ -1300,7 +1300,10 @@ window.GrafikaTeacherPortal = (function () {
                 <div class="tch-mini-kpi"><strong>${pendingCount}</strong><span>На проверке</span></div>
                 <div class="tch-mini-kpi"><strong class="accent-cyan">${overallAvg ? overallAvg + '%' : '—'}</strong><span>Успеваемость</span></div>
               </div>
-              <button type="button" class="btn-secondary small" id="tch-acc-edit-toggle" style="margin-top:8px;">${state.accEditOpen ? 'Скрыть редактирование' : 'Редактировать данные'}</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                <button type="button" class="btn-primary small" id="tch-home-create-group-btn" data-open-create-group="1">+ Создать группу</button>
+                <button type="button" class="btn-secondary small" id="tch-acc-edit-toggle">${state.accEditOpen ? 'Скрыть редактирование' : 'Редактировать данные'}</button>
+              </div>
             </div>
           </div>
 
