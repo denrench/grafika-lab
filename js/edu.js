@@ -825,6 +825,10 @@ window.GrafikaEdu = (function () {
       btn.addEventListener('click', () => {
         activeLessonIdx = parseInt(btn.dataset.eduLes, 10);
         renderLessonsView();
+        if (window.innerWidth <= 900) {
+          const bodyEl = document.getElementById('edu-lesson-body');
+          if (bodyEl) bodyEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       });
     });
 
@@ -895,7 +899,7 @@ window.GrafikaEdu = (function () {
             <h3>${les.practice.title}</h3>
           </div>
           <button class="btn-ghost small" id="edu-use-hint-btn">
-            💡 Использовать подсказку ${hasHint ? '(есть в наличии)' : '(купить в Магазине)'}
+            💡 Показать подсказку
           </button>
         </div>
 
@@ -967,6 +971,13 @@ window.GrafikaEdu = (function () {
           `;
         })()}
       </div>
+
+      <!-- MOBILE & DESKTOP LESSON STEP NAVIGATION -->
+      <div class="edu-lesson-pager">
+        <button type="button" class="btn-secondary" id="edu-prev-lesson-btn" ${activeLessonIdx <= 0 ? 'disabled' : ''}>← Предыдущий урок</button>
+        <span class="mono-muted edu-pager-counter">Урок ${activeLessonIdx + 1} из ${locLessons.length}</span>
+        <button type="button" class="btn-primary" id="edu-next-lesson-btn" ${activeLessonIdx >= locLessons.length - 1 ? 'disabled' : ''}>Следующий урок →</button>
+      </div>
     `;
 
     // Render live 3D & Monge Epure example for this lesson
@@ -1017,16 +1028,31 @@ window.GrafikaEdu = (function () {
     });
 
     document.getElementById('edu-use-hint-btn').addEventListener('click', () => {
-      const u = window.GrafikaAuth.getCurrentUser();
       const banner = document.getElementById('edu-hint-banner');
-      if (u && u.hintsInventory && (u.hintsInventory.firstStep > 0 || u.hintsInventory.projection > 0 || u.hintsInventory.dimensions > 0)) {
-        if (banner) banner.style.display = 'block';
-        if (window.GrafikaShowToast) window.GrafikaShowToast('Подсказка активирована!');
-      } else {
-        if (window.GrafikaShowToast) window.GrafikaShowToast('У вас нет подсказок — обменяйте GRAFIX Points в Магазине!');
-        if (window.GrafikaSwitchView) window.GrafikaSwitchView('store');
+      if (banner) {
+        const isOpen = banner.style.display === 'block';
+        banner.style.display = isOpen ? 'none' : 'block';
       }
     });
+
+    const prevLesBtn = document.getElementById('edu-prev-lesson-btn');
+    const nextLesBtn = document.getElementById('edu-next-lesson-btn');
+    if (prevLesBtn && activeLessonIdx > 0) {
+      prevLesBtn.addEventListener('click', () => {
+        activeLessonIdx--;
+        renderLessonsView();
+        const bodyEl = document.getElementById('edu-lesson-body');
+        if (bodyEl) bodyEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    if (nextLesBtn && activeLessonIdx < locLessons.length - 1) {
+      nextLesBtn.addEventListener('click', () => {
+        activeLessonIdx++;
+        renderLessonsView();
+        const bodyEl = document.getElementById('edu-lesson-body');
+        if (bodyEl) bodyEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
 
     const pracForm = document.getElementById('edu-practice-form');
     const pracSubmitBtn = document.getElementById('edu-quiz-submit-btn');
