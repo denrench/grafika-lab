@@ -795,9 +795,6 @@
       </div>
       <button class="mini-btn" id="profile-modal-btn" title="Настройки оформления и анимаций" style="display:none;">⚙</button>
       <div class="topbar-primary-nav" aria-label="Основная навигация">
-        <button type="button" class="topbar-main-link" data-nav="home" id="topbar-home-btn">
-          <span>Главная</span>
-        </button>
         <div class="topbar-guest-controls" id="topbar-guest-controls">
           <span class="topbar-guest-label" id="topbar-guest-label" data-i18n="topbar_guest_label">Гость</span>
           <button type="button" class="topbar-login-btn" id="topbar-guest-login-btn" data-i18n="topbar_login_btn">Вход</button>
@@ -805,6 +802,9 @@
         <button class="profile-btn topbar-main-link" data-nav="account" id="topbar-account-btn" title="Личный кабинет">
           <span class="profile-avatar" id="header-role-badge">СТУД</span>
           <span class="profile-name" id="header-user-name" data-i18n="nav_account">Аккаунт</span>
+        </button>
+        <button type="button" class="topbar-main-link" data-nav="home" id="topbar-home-btn">
+          <span>Главная</span>
         </button>
         <button class="switch-role-topbtn" id="btn-logout-topbar" title="Выйти из аккаунта" data-i18n="btn_logout">
           Выйти
@@ -2284,7 +2284,7 @@
     <section id="view-account" class="view-section">
       <div class="lab-header-bar">
         <div>
-          <span class="tech-kicker" data-i18n="acc_kicker">ЛИЧНЫЙ ПРОФИЛЬ СТУДЕНТА</span>
+          <span class="tech-kicker" id="acc-kicker-label" data-i18n="acc_kicker">ЛИЧНЫЙ ПРОФИЛЬ</span>
           <h2 class="section-title" data-i18n="acc_title">АККАУНТ</h2>
         </div>
         <span class="tech-badge cyan" id="acc-role-badge">СТУДЕНТ</span>
@@ -2301,7 +2301,7 @@
             <div class="acc-avatar-circle" id="acc-avatar-circle">СТ</div>
             <div>
               <h3 id="acc-fullname" style="font-size:21px;margin:0 0 4px;">Имя и фамилия студента</h3>
-              <div class="mono-muted">Группа: <strong id="acc-group">—</strong></div>
+              <div class="mono-muted" id="acc-group-row">Группа: <strong id="acc-group">—</strong></div>
               <div class="mono-muted" style="display:none;"><span id="acc-email"></span><span id="acc-inst"></span><span id="acc-regdate"></span></div>
             </div>
           </div>
@@ -2562,9 +2562,9 @@
   <script src="js/infographics.js?v=20261202"></script>
   <script src="js/textbook.js"></script>
   <script src="js/practice.js?v=20261209-clean2"></script>
-  <script src="js/teacher.js?v=20261212-livesync"></script>
-  <script src="js/edu.js?v=20261212-stureg"></script>
-  <script src="js/app.js?v=20261212-stureg"></script>
+  <script src="js/teacher.js?v=20261212-unifiedacc"></script>
+  <script src="js/edu.js?v=20261212-unifiedacc"></script>
+  <script src="js/app.js?v=20261212-unifiedacc"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>

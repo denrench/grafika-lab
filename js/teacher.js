@@ -39,10 +39,10 @@ window.GrafikaTeacherPortal = (function () {
   }
 
   let state = {
-    tab: 'home', // ONLY 2 teacher pages: 'home' (default after login) | 'account'
-    section: 'students', // Inside 'home' ONLY 4 sections: 'students' | 'journal' | 'reviews' | 'analytics'
+    tab: 'home', // Teacher workspace is unified on Главная; regular Аккаунт opens #view-account
+    section: 'students', // 5 sections on Teacher Главная: 'students' | 'groups' | 'journal' | 'reviews' | 'analytics'
     activeGroupId: 'all', // Global group filter on 'home'
-    accEditOpen: false, // Collapsible profile editor inside 'account'
+    accEditOpen: false, // Collapsible profile editor inside Главная hero banner
     // Students list
     searchQuery: '',
     sortBy: 'lname_asc',
@@ -249,14 +249,9 @@ window.GrafikaTeacherPortal = (function () {
   }
 
   function setTab(tabName) {
-    // Only 2 top-level tabs exist: 'home' and 'account'
-    if (tabName === 'account' || tabName === 'groups') {
-      state.tab = 'account';
-    } else {
-      state.tab = 'home';
-      if (['students', 'journal', 'reviews', 'analytics'].includes(tabName)) {
-        state.section = tabName;
-      }
+    state.tab = 'home';
+    if (['students', 'groups', 'journal', 'reviews', 'analytics'].includes(tabName)) {
+      state.section = tabName;
     }
     state.selectedStudentId = null;
     state.openReviewSubId = null;
@@ -271,8 +266,8 @@ window.GrafikaTeacherPortal = (function () {
     });
     const topHomeBtn = document.getElementById('topbar-home-btn');
     const topAccBtn = document.getElementById('topbar-account-btn');
-    if (topHomeBtn) topHomeBtn.classList.toggle('active', state.tab === 'home');
-    if (topAccBtn) topAccBtn.classList.toggle('active', state.tab === 'account');
+    if (topHomeBtn) topHomeBtn.classList.add('active');
+    if (topAccBtn) topAccBtn.classList.remove('active');
   }
 
   async function refreshServerTeacherData(teacher) {
@@ -452,7 +447,7 @@ window.GrafikaTeacherPortal = (function () {
 
         ${enriched.length === 0 ? `
           <div class="tch-empty-state">
-            <p>В выбранной группе пока нет студентов. Перейдите в <strong>«Аккаунт → Мои группы»</strong>, чтобы создать группу и скопировать код приглашения.</p>
+            <p>В выбранной группе пока нет студентов. Перейдите в раздел <strong>«Мои группы»</strong> на этой странице, чтобы создать группу и скопировать код приглашения.</p>
           </div>
         ` : `
           <div class="tch-students-table-wrap">
@@ -1321,26 +1316,21 @@ window.GrafikaTeacherPortal = (function () {
     const overallAvg = allAvgs.length ? Math.round(allAvgs.reduce((a, b) => a + b, 0) / allAvgs.length) : 0;
 
     const fullName = getFullName(teacher);
+    const specialty = teacher.subject || teacher.specialty || 'Инженерная графика';
     const activeGroupObj = gid === 'all' ? null : allGroups.find(g => g.group_id === gid || g.id === gid);
     const groupTitleSummary = activeGroupObj
       ? activeGroupObj.name
       : (allGroups.length ? allGroups.filter(g => !g.archived).map(g => g.name).join(', ') : 'Группы не созданы');
 
-    document.querySelectorAll('[data-teacher-tab]').forEach(b => {
-      b.classList.toggle('active', b.dataset.teacherTab === state.tab);
-    });
     const topHomeBtn = document.getElementById('topbar-home-btn');
     const topAccBtn = document.getElementById('topbar-account-btn');
-    if (topHomeBtn) topHomeBtn.classList.toggle('active', state.tab === 'home');
-    if (topAccBtn) topAccBtn.classList.toggle('active', state.tab === 'account');
-
-    if (state.tab === 'account') {
-      root.innerHTML = renderAccountTab(teacher, allGroups, allStudents, allJournal);
-      bindPortalEvents(root, teacher, allGroups, allStudents, allSubs, allJournal);
-      return;
+    const teacherViewEl = document.getElementById('view-teacher');
+    if (teacherViewEl && teacherViewEl.classList.contains('active')) {
+      if (topHomeBtn) topHomeBtn.classList.add('active');
+      if (topAccBtn) topAccBtn.classList.remove('active');
     }
 
-    if (!['students', 'journal', 'reviews', 'analytics'].includes(state.section)) {
+    if (!['students', 'groups', 'journal', 'reviews', 'analytics'].includes(state.section)) {
       state.section = 'students';
     }
 
@@ -1351,6 +1341,7 @@ window.GrafikaTeacherPortal = (function () {
       sectionHtml = `<div class="dash-card"><p style="color:var(--accent-red);">${esc(serverCache.loadError)}</p><button type="button" class="btn-secondary small" id="tch-retry-load">Повторить загрузку</button></div>`;
     } else {
       if (state.section === 'students') sectionHtml = renderStudentsSection(allGroups, fStudents, fSubs, fJournal, expectedTasks);
+      else if (state.section === 'groups') sectionHtml = renderGroupsSection(allGroups, allStudents, teacher);
       else if (state.section === 'journal') sectionHtml = renderJournalSection(allGroups, fStudents, fJournal);
       else if (state.section === 'reviews') sectionHtml = renderReviewsSection(fStudents, fSubs);
       else if (state.section === 'analytics') sectionHtml = renderAnalyticsSection(fStudents, fSubs, fJournal, expectedTasks);
@@ -1360,13 +1351,13 @@ window.GrafikaTeacherPortal = (function () {
       <div class="tch-home-wrap">
         ${serverCache.accessDeniedMsg ? `<div class="auth-error-box" style="display:block;margin-bottom:14px;">${esc(serverCache.accessDeniedMsg)}</div>` : ''}
 
-        <!-- TOP SUMMARY BANNER -->
+        <!-- TOP SUMMARY BANNER (INCLUDING SPECIALTY & PROFILE EDIT FROM FORMER TEACHER ACCOUNT) -->
         <div class="dash-card tch-hero-banner">
           <div class="tch-hero-top">
             <div>
               <span class="tech-badge auth-theme-badge">ГЛАВНАЯ ПРЕПОДАВАТЕЛЯ</span>
               <h2 class="tch-hero-greeting">Здравствуйте, ${esc(fullName)}!</h2>
-              <p class="mono-muted">Группы: <strong>${esc(groupTitleSummary)}</strong></p>
+              <p class="mono-muted">Специальность: <strong>${esc(specialty)}</strong> • Группы: <strong>${esc(groupTitleSummary)}</strong></p>
             </div>
             <div class="tch-hero-right-col">
               <div class="tch-hero-kpis">
@@ -1374,8 +1365,36 @@ window.GrafikaTeacherPortal = (function () {
                 <div class="tch-mini-kpi"><strong>${pendingCount}</strong><span>На проверке</span></div>
                 <div class="tch-mini-kpi"><strong class="accent-cyan">${overallAvg ? overallAvg + '%' : '—'}</strong><span>Успеваемость</span></div>
               </div>
+              <button type="button" class="btn-secondary small" id="tch-acc-edit-toggle" style="margin-top:8px;">${state.accEditOpen ? 'Скрыть редактирование' : 'Редактировать данные'}</button>
             </div>
           </div>
+
+          ${state.accEditOpen ? `
+            <div class="tch-acc-edit-drawer" style="margin-top:14px;">
+              <div class="panel-title">РЕДАКТИРОВАНИЕ ДАННЫХ ПРЕПОДАВАТЕЛЯ</div>
+              <form id="tch-profile-edit-form" class="tch-edit-grid-form">
+                <div class="form-field">
+                  <label for="tch-edit-fullname">Имя и фамилия *</label>
+                  <input type="text" id="tch-edit-fullname" value="${esc(fullName)}" required />
+                </div>
+                <div class="form-field">
+                  <label for="tch-edit-subj">Специальность *</label>
+                  <input type="text" id="tch-edit-subj" value="${esc(specialty)}" placeholder="Инженерная графика" />
+                </div>
+                <div class="form-field">
+                  <label for="tch-edit-inst">Учебное заведение</label>
+                  <input type="text" id="tch-edit-inst" value="${esc(teacher.institution || '')}" />
+                </div>
+                <div class="form-field">
+                  <label for="tch-edit-pos">Должность</label>
+                  <input type="text" id="tch-edit-pos" value="${esc(teacher.position || '')}" placeholder="Преподаватель" />
+                </div>
+                <div class="tch-edit-actions">
+                  <button type="submit" class="btn-primary small" id="tch-save-profile-btn">Сохранить изменения</button>
+                </div>
+              </form>
+            </div>
+          ` : ''}
 
           ${allGroups.length > 0 ? `
             <div class="tch-group-switcher" role="group" aria-label="Фильтр по группам">
@@ -1387,11 +1406,15 @@ window.GrafikaTeacherPortal = (function () {
           ` : ''}
         </div>
 
-        <!-- EXACTLY 4 SECTIONS ON TEACHER HOME -->
-        <div class="tch-hub-cards tch-hub-4col" role="tablist" aria-label="Разделы преподавателя">
+        <!-- ALL 5 WORKSPACE SECTIONS ON TEACHER HOME -->
+        <div class="tch-hub-cards" role="tablist" aria-label="Разделы преподавателя">
           <button type="button" class="tch-hub-card ${state.section === 'students' ? 'active' : ''}" data-home-sec="students">
             <span class="tch-hub-title">Мои студенты</span>
             <span class="tch-hub-meta">${fStudents.length} участн.</span>
+          </button>
+          <button type="button" class="tch-hub-card ${state.section === 'groups' ? 'active' : ''}" data-home-sec="groups">
+            <span class="tch-hub-title">Мои группы</span>
+            <span class="tch-hub-meta">${allGroups.length} групп</span>
           </button>
           <button type="button" class="tch-hub-card ${state.section === 'journal' ? 'active' : ''}" data-home-sec="journal">
             <span class="tch-hub-title">Журнал</span>
@@ -1653,7 +1676,8 @@ window.GrafikaTeacherPortal = (function () {
           teacherName: created.teacherName || getFullName(teacher),
           maxMembers: created.maxMembers || maxMembers
         };
-        state.tab = 'account';
+        state.tab = 'home';
+        state.section = 'groups';
         if (window.GrafikaShowToast) window.GrafikaShowToast(`Группа «${created.name}» создана! Код: ${created.code || created.inviteCode}`);
         serverCache.loaded = false;
         await refreshServerTeacherData(teacher);
@@ -1667,7 +1691,8 @@ window.GrafikaTeacherPortal = (function () {
     if (gcOpenGroups) {
       gcOpenGroups.addEventListener('click', () => {
         state.createdGroupInfo = null;
-        state.tab = 'account';
+        state.tab = 'home';
+        state.section = 'groups';
         renderTeacherPortal(true);
       });
     }

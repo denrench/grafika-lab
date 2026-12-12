@@ -1269,7 +1269,16 @@ window.GrafikaEdu = (function () {
     set('acc-regdate', user.createdAt || '2026-11-23');
     set('acc-level', `УРОВЕНЬ ${user.level || 1}`);
     set('acc-points', `${user.points || 0} PTS`);
-    set('acc-role-badge', user.role === 'teacher' ? 'ПРЕПОДАВАТЕЛЬ (НЕИЗМЕНЯЕМО)' : 'СТУДЕНТ (НЕИЗМЕНЯЕМО)');
+    set('acc-role-badge', user.role === 'teacher' ? 'ПРЕПОДАВАТЕЛЬ' : 'СТУДЕНТ');
+    const accGroupRow = document.getElementById('acc-group-row');
+    const accMyGroupCard = document.getElementById('acc-my-group-card');
+    if (user.role === 'teacher') {
+      if (accGroupRow) accGroupRow.innerHTML = `Специальность: <strong>${user.subject || user.specialty || 'Инженерная графика'}</strong>`;
+      if (accMyGroupCard) accMyGroupCard.style.display = 'none';
+    } else {
+      if (accGroupRow) accGroupRow.innerHTML = `Группа: <strong id="acc-group">${user.group || 'Без группы'}</strong>`;
+      if (accMyGroupCard) accMyGroupCard.style.display = '';
+    }
 
     const avatarEl = document.getElementById('acc-avatar-circle');
     if (avatarEl) {

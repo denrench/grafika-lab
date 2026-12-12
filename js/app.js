@@ -201,7 +201,7 @@
       'home', 'textbook', 'lessons', 'album', 'projection', 'drafting',
       'axonometry', 'figures', 'builder', 'training', 'guided', 'practice', 'challenges'
     ]);
-    const TEACHER_SUB_TABS = new Set(['home', 'account', 'students', 'reviews', 'journal', 'analytics', 'groups']);
+    const TEACHER_SUB_TABS = new Set(['home', 'students', 'reviews', 'journal', 'analytics', 'groups']);
     let pendingAuthRedirect = null;
     let isGuestMode = false;
 
@@ -347,7 +347,7 @@
       const redir = pendingAuthRedirect;
       pendingAuthRedirect = null;
 
-      const TEACHER_SHARED_EDU_VIEWS = new Set(['projection', 'builder', 'figures', 'textbook', 'drafting', 'album']);
+      const TEACHER_SHARED_EDU_VIEWS = new Set(['account', 'projection', 'builder', 'figures', 'textbook', 'drafting', 'album', 'axonometry', 'lessons', 'practice']);
       if (user.role === 'teacher') {
         if (redir && redir.directStudentId && window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.openStudentByDirectUrl) {
           switchView('teacher');
@@ -1257,7 +1257,7 @@
           switchView('teacher');
           return;
         }
-        const TEACHER_SHARED_EDU = new Set(['projection', 'builder', 'figures', 'textbook', 'drafting', 'album']);
+        const TEACHER_SHARED_EDU = new Set(['account', 'projection', 'builder', 'figures', 'textbook', 'drafting', 'album', 'axonometry', 'lessons', 'practice']);
         if (target && TEACHER_SHARED_EDU.has(target)) {
           switchView(target);
           return;
@@ -1554,7 +1554,7 @@
         if (window.GrafikaRequireAuth) window.GrafikaRequireAuth(viewName);
         return;
       }
-      const TEACHER_SHARED_VIEWS = new Set(['teacher', 'projection', 'builder', 'figures', 'textbook', 'drafting', 'album', 'axonometry', 'lessons', 'practice']);
+      const TEACHER_SHARED_VIEWS = new Set(['teacher', 'account', 'projection', 'builder', 'figures', 'textbook', 'drafting', 'album', 'axonometry', 'lessons', 'practice']);
       if (viewName === 'teacher' && u.role !== 'teacher') {
         showToast('Доступ к кабинету преподавателя открыт только для преподавателей.');
         viewName = 'home';
@@ -1578,10 +1578,8 @@
     });
     const topHomeBtn = document.getElementById('topbar-home-btn');
     const topAccBtn = document.getElementById('topbar-account-btn');
-    if (viewName !== 'teacher') {
-      if (topHomeBtn) topHomeBtn.classList.toggle('active', viewName === 'home');
-      if (topAccBtn) topAccBtn.classList.toggle('active', viewName === 'account');
-    }
+    if (topHomeBtn) topHomeBtn.classList.toggle('active', viewName === 'home' || viewName === 'teacher');
+    if (topAccBtn) topAccBtn.classList.toggle('active', viewName === 'account');
 
     // Trigger immediate redraw for the activated view
     if (viewName === 'projection') {
@@ -1665,15 +1663,7 @@
     if (drawerGoAcc) {
       drawerGoAcc.addEventListener('click', () => {
         closeGrafixDrawer();
-        const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
-        if (curUser && curUser.role === 'teacher') {
-          switchView('teacher');
-          if (window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.setTab) {
-            window.GrafikaTeacherPortal.setTab('account');
-          }
-        } else {
-          switchView('account');
-        }
+        switchView('account');
       });
     }
     document.addEventListener('keydown', (e) => {
@@ -1685,10 +1675,10 @@
         e.preventDefault();
         closeGrafixDrawer();
         const curUser = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
-        if (curUser && curUser.role === 'teacher' && (el.dataset.nav === 'home' || el.dataset.nav === 'account')) {
+        if (curUser && curUser.role === 'teacher' && el.dataset.nav === 'home') {
           switchView('teacher');
           if (window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.setTab) {
-            window.GrafikaTeacherPortal.setTab(el.dataset.nav === 'home' ? 'home' : 'account');
+            window.GrafikaTeacherPortal.setTab('home');
           }
         } else {
           switchView(el.dataset.nav);
