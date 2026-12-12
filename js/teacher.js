@@ -255,7 +255,11 @@ window.GrafikaTeacherPortal = (function () {
     state.selectedStudentId = null;
     state.openReviewSubId = null;
     state.editingCell = null;
-    renderTeacherPortal();
+    renderTeacherPortal(true);
+    const teacher = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+    if (teacher && teacher.role === 'teacher') {
+      refreshServerTeacherData(teacher);
+    }
     document.querySelectorAll('[data-teacher-tab]').forEach(b => {
       b.classList.toggle('active', b.dataset.teacherTab === state.tab);
     });
@@ -1152,8 +1156,8 @@ window.GrafikaTeacherPortal = (function () {
                   <input type="text" id="tch-modal-grp-teacher" value="${esc(tName)}" readonly disabled class="tch-readonly-input" />
                 </div>
                 <div class="form-field">
-                  <label for="tch-modal-grp-max">Количество участников (макс.) *</label>
-                  <input type="number" id="tch-modal-grp-max" min="1" max="500" required placeholder="Введите количество участников" autocomplete="off" />
+                  <label for="tch-modal-grp-max">Макс. количество участников (необязательно)</label>
+                  <input type="number" id="tch-modal-grp-max" min="1" max="500" value="30" placeholder="30" autocomplete="off" />
                 </div>
                 <div class="modal-actions-row">
                   <button type="button" class="btn-secondary small" id="tch-cg-cancel">Отмена</button>
