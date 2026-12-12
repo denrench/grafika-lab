@@ -209,9 +209,10 @@
     const TEACHER_SUB_TABS = new Set(['home', 'students', 'reviews', 'journal', 'analytics', 'groups']);
     let pendingAuthRedirect = null;
     let isGuestMode = false;
+    try { sessionStorage.removeItem('grafika_guest_mode'); } catch (e) {}
 
-    window.GrafikaIsGuest = () => isGuestMode;
-    window.GrafikaIsGuestPublicView = (v) => GUEST_PUBLIC_VIEWS.has(String(v || '').toLowerCase());
+    window.GrafikaIsGuest = () => false;
+    window.GrafikaIsGuestPublicView = () => false;
 
     const guestModal = document.getElementById('guest-auth-modal');
     function openGuestAuthModal() {
@@ -261,14 +262,11 @@
       }
     }
 
-    function enterGuestMode(targetView) {
-      isGuestMode = true;
-      try { sessionStorage.setItem('grafika_guest_mode', '1'); } catch (e) {}
-      closeGuestAuthModal();
-      gateway.classList.add('hidden');
-      applyGuestUI(true);
-      const nextView = (targetView && GUEST_PUBLIC_VIEWS.has(targetView)) ? targetView : 'home';
-      switchView(nextView);
+    function enterGuestMode() {
+      // Guest access disabled: registration / login required
+      isGuestMode = false;
+      try { sessionStorage.removeItem('grafika_guest_mode'); } catch (e) {}
+      lockProtectedViews('auth-panel-roles');
     }
 
     function exitGuestMode(panelId) {
@@ -389,17 +387,7 @@
           enterPlatformWithUser(srvUser);
           enforceRoleUrlGuard();
         } else {
-          let wasGuest = false;
-          try { wasGuest = sessionStorage.getItem('grafika_guest_mode') === '1'; } catch (e) {}
-          if (wasGuest) {
-            if (initialRoute.target && !GUEST_PUBLIC_VIEWS.has(initialRoute.target)) {
-              enterGuestMode('home');
-              openGuestAuthModal();
-            } else {
-              enterGuestMode(initialRoute.target || 'home');
-            }
-            return;
-          }
+          try { sessionStorage.removeItem('grafika_guest_mode'); } catch (e) {}
           lockProtectedViews('auth-panel-roles');
           if (initialRoute.target) {
             window.history.replaceState(null, '', window.location.pathname + window.location.search + '#auth');
@@ -1541,19 +1529,10 @@
   function switchView(viewName) {
     if (viewName === 'store') viewName = 'home';
 
-    // Guest Mode routing: allow open public views, show auth prompt modal for restricted pages
+    // Strict registration/login requirement: no guest mode allowed
     if (!window.GrafikaAuth || !window.GrafikaAuth.isServerVerified()) {
-      if (window.GrafikaIsGuest && window.GrafikaIsGuest()) {
-        if (window.GrafikaIsGuestPublicView && window.GrafikaIsGuestPublicView(viewName)) {
-          // Permitted public view in Guest Mode — proceed without user account
-        } else {
-          if (window.GrafikaOpenGuestAuthModal) window.GrafikaOpenGuestAuthModal();
-          return;
-        }
-      } else {
-        if (window.GrafikaRequireAuth) window.GrafikaRequireAuth(viewName);
-        return;
-      }
+      if (window.GrafikaRequireAuth) window.GrafikaRequireAuth(viewName);
+      return;
     } else {
       // Strict RBAC Role Guard for authenticated users
       const u = window.GrafikaAuth.getCurrentUser();

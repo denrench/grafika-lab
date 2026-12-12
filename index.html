@@ -152,10 +152,6 @@
         <button type="button" class="auth-nav-link" id="btn-topbar-login">Вход</button>
         <button type="button" class="auth-nav-link" id="auth-help-btn">Помощь</button>
         <button type="button" class="auth-nav-link" id="auth-about-btn">О проекте</button>
-        <button type="button" class="auth-guest-top-btn" id="btn-guest-enter-site">
-          <span>Перейти на сайт</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-        </button>
       </nav>
 
       <!-- Appearance & Language Controls: 1) Language Dropdown, 2) Color Palettes, 3) Light / Dark Mode -->
@@ -792,7 +788,7 @@
       </div>
       <button class="mini-btn" id="profile-modal-btn" title="Настройки оформления и анимаций" style="display:none;">⚙</button>
       <div class="topbar-primary-nav" aria-label="Основная навигация">
-        <div class="topbar-guest-controls" id="topbar-guest-controls">
+        <div class="topbar-guest-controls" id="topbar-guest-controls" style="display:none !important;" aria-hidden="true">
           <span class="topbar-guest-label" id="topbar-guest-label" data-i18n="topbar_guest_label">Гость</span>
           <button type="button" class="topbar-login-btn" id="topbar-guest-login-btn" data-i18n="topbar_login_btn">Вход</button>
         </div>
@@ -2561,7 +2557,7 @@
   <script src="js/practice.js?v=20261209-clean2"></script>
   <script src="js/teacher.js?v=20261212-mobprogress"></script>
   <script src="js/edu.js?v=20261212-moblessons"></script>
-  <script src="js/app.js?v=20261212-notchracc"></script>
+  <script src="js/app.js?v=20261212-noguest"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>
