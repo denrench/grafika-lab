@@ -173,8 +173,8 @@ window.GrafikaApi = (function () {
       };
     }
 
-    // Registration: enforce unique email before sending
-    if (purp === 'register_student' || purp === 'register_teacher') {
+    // Registration: enforce unique email for students (teachers may create multiple accounts on the same email for additional groups)
+    if (purp === 'register_student') {
       let dup = null;
       if (window.GrafikaSupabase && window.GrafikaSupabase.isConfigured()) {
         dup = await window.GrafikaSupabase.findUserRowByEmail(email);
@@ -443,14 +443,6 @@ window.GrafikaApi = (function () {
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
         return { status: 400, ok: false, data: { ok: false, field: 'email', error: 'Введите корректный адрес электронной почты.' } };
-      }
-      const dupEmail = db.users.find(u => u.email && normEmail(u.email) === emailVal);
-      if (dupEmail) {
-        return { status: 409, ok: false, data: { ok: false, field: 'email', error: 'Эта электронная почта уже зарегистрирована. Войдите в аккаунт.' } };
-      }
-      const dupName = db.users.find(u => u.fullName && u.fullName.toLowerCase() === fullName.toLowerCase());
-      if (dupName) {
-        return { status: 409, ok: false, data: { ok: false, field: 'fullName', error: 'Преподаватель с таким ФИО уже зарегистрирован.' } };
       }
       const parts = fullName.split(/\s+/);
       const passwordHash = await hashPasswordSecure(password);

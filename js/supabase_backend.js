@@ -72,7 +72,7 @@ window.GrafikaSupabase = (function () {
       firstName: row.first_name || '',
       lastName: row.last_name || '',
       fullName: row.full_name || '',
-      email: row.email || '',
+      email: prog.contactEmail || row.email || '',
       institution: row.institution || 'Алматинский Многопрофильный Колледж',
       position: row.position || 'Преподаватель',
       subject: row.subject || 'Инженерная графика',
@@ -248,8 +248,13 @@ window.GrafikaSupabase = (function () {
         return { status: 400, ok: false, data: { ok: false, field: 'email', error: 'Введите корректный адрес электронной почты.' } };
       }
       const existing = await findUserRowByEmail(emailVal);
+      let dbEmail = emailVal;
       if (existing) {
-        return { status: 409, ok: false, data: { ok: false, field: 'email', error: 'Эта электронная почта уже зарегистрирована. Войдите в аккаунт.' } };
+        const atIdx = emailVal.indexOf('@');
+        const tag = 'g' + h.randomHex(3);
+        dbEmail = atIdx > 0
+          ? `${emailVal.slice(0, atIdx)}+${tag}${emailVal.slice(atIdx)}`
+          : `${emailVal}_${tag}`;
       }
       const parts = fullName.split(/\s+/).filter(Boolean);
       const uid = 'tch_' + Date.now() + '_' + h.randomHex(3);
@@ -260,13 +265,13 @@ window.GrafikaSupabase = (function () {
         first_name: b.firstName || parts[0] || fullName,
         last_name: b.lastName || parts.slice(1).join(' ') || '',
         full_name: fullName,
-        email: emailVal,
+        email: dbEmail,
         password_hash: passwordHash,
         institution: b.institution || 'Алматинский Многопрофильный Колледж',
         position: b.position || 'Преподаватель',
         subject: b.subject || 'Инженерная графика',
         language: b.language || (window.GrafikaI18n ? window.GrafikaI18n.getLang() : 'ru'),
-        progress_json: {},
+        progress_json: { contactEmail: emailVal },
         created_at: today,
         last_activity: nowStr
       };
@@ -298,7 +303,7 @@ window.GrafikaSupabase = (function () {
       const pass = String(b.password || '');
       if (!q || !pass) return { status: 400, ok: false, data: { ok: false, error: 'Введите ФИО и пароль.' } };
       const encoded = encodeURIComponent(q);
-      const res = await sbFetch('grafix_users', `or=(full_name.ilike.${encoded},email.ilike.${encoded})&limit=5`, 'GET');
+      const res = await sbFetch('grafix_users', `or=(full_name.ilike.${encoded},email.ilike.${encoded})&limit=20`, 'GET');
       if (!res.ok || !Array.isArray(res.data) || !res.data.length) {
         return { status: 401, ok: false, data: { ok: false, error: 'Неверное ФИО или пароль.' } };
       }
