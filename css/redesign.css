@@ -7420,3 +7420,254 @@ body.is-teacher-role #mobile-bottom-tabbar [data-mob-nav="account"] {
 .auth-spam-note strong {
   color: var(--text-primary);
 }
+
+/* ==========================================================================
+   COMPREHENSIVE MOBILE RESPONSIVE POLISH (ZERO CLIPPING / ZERO OVERFLOW)
+   ========================================================================== */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.grades-table-wrap,
+.tch-students-table-wrap,
+.tch-journal-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .workspace {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    padding-bottom: 92px !important;
+    max-width: 100vw;
+    box-sizing: border-box;
+  }
+
+  .view-section,
+  .dash-card,
+  .hero-container,
+  .tch-home-wrap,
+  .tch-section-card {
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+
+  .dash-card,
+  .tch-section-card,
+  .tch-hero-banner {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+  }
+
+  /* Topbar: crisp single-row fit without overflow */
+  #main-topbar {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    max-width: 100vw;
+    box-sizing: border-box;
+  }
+  #main-topbar .topbar-brand-sub,
+  #main-topbar .theme-menu-trigger span,
+  #main-topbar .mode-label-text,
+  #main-topbar .lang-trigger-name {
+    display: none !important;
+  }
+  #main-topbar .topbar-main-link,
+  #main-topbar .switch-role-topbtn {
+    padding: 6px 9px !important;
+    font-size: 12.5px !important;
+    min-height: 34px;
+  }
+  #main-topbar .profile-avatar {
+    width: 22px !important;
+    height: 22px !important;
+    font-size: 10px !important;
+  }
+
+  /* Auth Gateway: zero squishing & zero header overlap on 360px-430px screens */
+  .auth-topbar {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    padding: 10px 12px !important;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .auth-center-wrap {
+    padding: 12px 12px 36px !important;
+    margin-top: 0 !important;
+  }
+  .auth-form-card,
+  .auth-form-card-clean {
+    padding: 20px 15px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+  .auth-inline-action-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  .auth-inline-action-row .auth-inline-btn {
+    width: 100% !important;
+    min-height: 42px;
+  }
+  .role-cards-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Home Hero & 7 learning sections */
+  .hero-container {
+    grid-template-columns: 1fr !important;
+    gap: 18px !important;
+    padding: 18px 14px !important;
+  }
+  .hero-title {
+    font-size: clamp(28px, 8.5vw, 42px) !important;
+    line-height: 1.08 !important;
+  }
+  .hero-cta-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .hero-cta-row > button {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .home-sections-grid,
+  .home-7-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  /* Account & Teacher Portal responsive stacking */
+  .lab-header-bar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 10px !important;
+  }
+  .acc-stats-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+  .tch-hero-top,
+  .tch-section-head,
+  .tch-grp-card-head,
+  .tch-review-top {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+  }
+  .tch-hero-kpis {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .tch-filters-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100%;
+  }
+  .tch-filter-input,
+  .tch-filter-select {
+    width: 100% !important;
+    min-height: 40px;
+    box-sizing: border-box;
+  }
+  .tch-two-col-grid,
+  .tch-analytics-grid,
+  .tch-edit-grid-form,
+  .tch-kpi-grid {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+  .tch-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .tch-group-switcher {
+    overflow-x: auto;
+    flex-wrap: nowrap !important;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tch-grp-pill {
+    flex-shrink: 0;
+  }
+
+  /* Lessons, Textbook, Axonometry, Drafting & 3D Builder on phones */
+  .edu-lessons-layout,
+  .axo-layout-grid,
+  .cad-studio-layout,
+  .tb-layout {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+  .ws-editor-shell,
+  .ws-main-grid {
+    grid-template-columns: 1fr !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .ws-viewport-wrap {
+    min-height: 320px !important;
+  }
+  .ws-left-dock {
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    width: 100% !important;
+    padding: 6px !important;
+  }
+  .ws-right-inspector {
+    width: 100% !important;
+    max-height: none !important;
+  }
+
+  /* Modals always fit inside phone viewport */
+  .modal-card,
+  .ws-gallery-modal-card {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    padding: 18px 14px !important;
+    box-sizing: border-box;
+  }
+  .modal-actions-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .modal-actions-row > button {
+    flex: 1 1 120px;
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 420px) {
+  #main-topbar .topbar-brand-title {
+    font-size: 14px !important;
+  }
+  #main-topbar .topbar-main-link,
+  #main-topbar .switch-role-topbtn {
+    padding: 5px 7px !important;
+    font-size: 11.5px !important;
+  }
+  .tch-hub-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .tch-hub-card {
+    padding: 12px 10px !important;
+  }
+  .tch-hub-title {
+    font-size: 13px !important;
+  }
+}

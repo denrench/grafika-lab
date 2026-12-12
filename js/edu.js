@@ -1289,28 +1289,32 @@ window.GrafikaEdu = (function () {
     const grades = user.gradesHistory || [];
     const avg = grades.length ? Math.round(grades.reduce((s, g) => s + g.resultPct, 0) / grades.length) : 0;
     const best = grades.length ? Math.max(...grades.map(g => g.resultPct)) : 0;
-    const compPct = Math.round(((user.completedLessons || []).length / EDU_LESSONS.length) * 100);
+    const lessonsDone = Array.isArray(user.completedLessons) ? user.completedLessons.length : 0;
+    const pracObj = (user.practiceResults && typeof user.practiceResults === 'object') ? user.practiceResults : {};
+    const pracDoneFromMap = Object.values(pracObj).filter(r => r && r.status === 'done').length;
+    const tasksDone = Math.max(pracDoneFromMap, grades.length);
+    const readChaptersCount = Array.isArray(user.readChapters) ? user.readChapters.length : 0;
+    const compPct = Math.min(100, Math.round(((lessonsDone + tasksDone + readChaptersCount * 0.5) / 24) * 100));
 
-    set('acc-stat-lessons', `${(user.completedLessons || []).length} / ${EDU_LESSONS.length}`);
-    set('acc-stat-tasks', `${grades.length}`);
-    set('acc-stat-avg', `${avg}%`);
-    set('acc-stat-best', `${best}%`);
+    set('acc-stat-lessons', `${lessonsDone} / ${EDU_LESSONS.length}`);
+    set('acc-stat-tasks', `${tasksDone}`);
+    set('acc-stat-avg', avg ? `${avg}%` : '—');
+    set('acc-stat-best', best ? `${best}%` : '—');
     set('acc-stat-course', `${compPct}%`);
 
-    // Grades Table
+    // Grades Table (6 columns matching index.html thead)
     const tbody = document.getElementById('acc-grades-tbody');
     if (tbody) {
       tbody.innerHTML = grades.map((g, i) => `
         <tr class="grade-row-click" data-grade-idx="${i}">
-          <td><strong>${g.lessonTitle}</strong></td>
-          <td>${g.taskTitle}${g.wasRevised ? ' <span class="help-tag" style="background:var(--surface-secondary);color:var(--deep-accent);">Обновлено</span>' : ''}</td>
-          <td class="mono-muted">${g.date}</td>
+          <td><strong>${g.lessonTitle || 'Практика'}</strong></td>
+          <td>${g.taskTitle || ''}${g.wasRevised ? ' <span class="help-tag" style="background:var(--surface-secondary);color:var(--deep-accent);">Обновлено</span>' : ''}</td>
+          <td class="mono-muted">${g.date || ''}</td>
           <td><strong>${g.resultPct}%</strong></td>
-          <td>${g.gradeLabel}</td>
-          <td class="accent-cyan">+${g.pointsAwarded} PTS</td>
+          <td>${g.gradeLabel || ''}</td>
           <td><span class="status-chip ${g.status}">${g.status === 'done' ? 'Выполнено' : 'Повторить'}</span></td>
         </tr>
-      `).join('') || '<tr><td colspan="7" class="mono-muted">Пока нет оценённых работ. Пройдите практику в разделе «Уроки».</td></tr>';
+      `).join('') || '<tr><td colspan="6" class="mono-muted">Пока нет оценённых работ. Пройдите тесты в разделах «Уроки» или «Практика».</td></tr>';
 
       tbody.querySelectorAll('[data-grade-idx]').forEach(tr => {
         tr.addEventListener('click', () => {

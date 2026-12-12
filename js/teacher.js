@@ -157,10 +157,11 @@ window.GrafikaTeacherPortal = (function () {
     const pracObj = (st.practiceResults && typeof st.practiceResults === 'object') ? st.practiceResults : {};
     const pracDoneFromMap = Object.values(pracObj).filter(r => r && r.status === 'done').length;
     const practiceDone = Math.max(pracDoneFromMap, mySubs.filter(s => s.status !== 'needs_revision').length, gh.length);
+    const readChaptersCount = Array.isArray(st.readChapters) ? st.readChapters.length : 0;
     const doneCount = Math.max(lessonsDone + practiceDone, gh.length, mySubs.length);
     const expected = Math.max(totalExpectedTasks || 12, lessonsDone + practiceDone);
     const undoneCount = Math.max(0, 24 - (lessonsDone + practiceDone));
-    const progress = Math.min(100, Math.round(((lessonsDone + practiceDone) / 24) * 100));
+    const progress = Math.min(100, Math.round(((lessonsDone + practiceDone + readChaptersCount * 0.5) / 24) * 100));
 
     // Trend dynamics across multiple grades (>= 2 scores)
     let trend = 'stable'; // 'up' | 'down' | 'stable'
@@ -1714,28 +1715,29 @@ window.GrafikaTeacherPortal = (function () {
     }
   }
 
-  // Live background sync for Teacher Portal (updates students & progress automatically every 15s + on tab focus)
+  // Live background sync for Teacher Portal (updates students & progress automatically every 6s + BroadcastChannel + tab focus)
   let liveSyncTimer = null;
   function ensureTeacherLiveSync() {
     if (liveSyncTimer) return;
-    liveSyncTimer = setInterval(() => {
+    const triggerRefreshIfSafe = () => {
       const teacher = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
       const viewEl = document.getElementById('view-teacher');
       if (!teacher || teacher.role !== 'teacher' || !viewEl || !viewEl.classList.contains('active')) return;
-      // Avoid interrupting typing inside open modals or inputs
       if (state.createGroupModalOpen || state.createdGroupInfo || state.editingCell || state.accEditOpen) return;
       const ae = document.activeElement;
       if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
       refreshServerTeacherData(teacher);
-    }, 15000);
+    };
+    liveSyncTimer = setInterval(triggerRefreshIfSafe, 6000);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible') return;
-      const teacher = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
-      const viewEl = document.getElementById('view-teacher');
-      if (teacher && teacher.role === 'teacher' && viewEl && viewEl.classList.contains('active')) {
-        refreshServerTeacherData(teacher);
-      }
+      if (document.visibilityState === 'visible') triggerRefreshIfSafe();
     });
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('grafix_progress_sync');
+        bc.onmessage = () => triggerRefreshIfSafe();
+      }
+    } catch (e) {}
   }
 
   return {

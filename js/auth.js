@@ -327,6 +327,8 @@ window.GrafikaAuth = (function () {
   }
 
   function saveCurrentUser(updatedUser) {
+    if (!updatedUser || !updatedUser.id) return;
+    updatedUser.lastActivity = new Date().toISOString().slice(0, 16).replace('T', ' ');
     const accounts = loadAccounts();
     const idx = accounts.findIndex(a => a.id === updatedUser.id);
     if (idx !== -1) {
@@ -343,10 +345,27 @@ window.GrafikaAuth = (function () {
         updatedUser.bindingLocked = true;
       }
       accounts[idx] = updatedUser;
-      saveAccounts(accounts);
+    } else {
+      accounts.push(updatedUser);
     }
-    if (window.GrafikaApi && window.GrafikaApi.getToken() && updatedUser.role === 'student') {
-      window.GrafikaApi.syncStudentProgress(updatedUser).catch(() => {});
+    saveAccounts(accounts);
+
+    // Immediately sync progress to Supabase PostgreSQL so teacher & student see it live
+    if (window.GrafikaApi && window.GrafikaApi.getToken()) {
+      window.GrafikaApi.syncStudentProgress(updatedUser).then(() => {
+        try {
+          if (typeof BroadcastChannel !== 'undefined') {
+            const bc = new BroadcastChannel('grafix_progress_sync');
+            bc.postMessage({ type: 'progress_updated', userId: updatedUser.id, ts: Date.now() });
+            bc.close();
+          }
+        } catch (e) {}
+      }).catch(() => {});
+    }
+
+    // Immediately refresh Student Account progress UI without waiting for view switch
+    if (window.GrafikaEdu && window.GrafikaEdu.renderStudentAccountPage) {
+      try { window.GrafikaEdu.renderStudentAccountPage(); } catch (e) {}
     }
   }
 

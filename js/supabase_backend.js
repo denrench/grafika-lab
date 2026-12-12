@@ -362,7 +362,7 @@ window.GrafikaSupabase = (function () {
 
     // 7. Student endpoints
     if (method === 'PUT' && cleanPath === '/api/student/progress') {
-      const safe = ['level','points','bonusPoints','currentChapter','readChapters','textbookBookmarks','lastAlbumPage','completedLessons','inProgressLessons','lessonScores','gradesHistory','practiceResults','completedPracticeTasks','draftingWorks','dailyQuests','dailyRewardDates','pointsLedger','rewardedKeys','ownedStoreItems','achievements','hintsInventory','topicStats','savedConstructions','language','theme','selectedColorTheme','colorMode'];
+      const safe = ['level','points','bonusPoints','currentChapter','readChapters','textbookBookmarks','lastAlbumPage','completedLessons','inProgressLessons','lessonScores','gradesHistory','practiceResults','completedPracticeTasks','completedTests','draftingWorks','dailyQuests','dailyRewardDates','pointsLedger','rewardedKeys','ownedStoreItems','achievements','hintsInventory','topicStats','savedConstructions','language','theme','selectedColorTheme','colorMode'];
       const prog = Object.assign({}, meRow.progress_json || {});
       safe.forEach(k => { if (b[k] !== undefined) prog[k] = b[k]; });
       const patch = { progress_json: prog, last_activity: nowStr };
