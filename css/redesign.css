@@ -7153,6 +7153,7 @@ html[data-mode="dark"] .prac-locked-done-pill {
    31. STREAMLINED 3-ELEMENT TOPBAR (ACCOUNT, HOME, ☰) & AXONOMETRY SECTION
    ========================================================================== */
 #view-store,
+#teacher-nav-menu,
 .xp-badge,
 .store-fair-banner {
   display: none !important;

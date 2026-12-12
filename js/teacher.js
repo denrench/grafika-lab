@@ -39,7 +39,7 @@ window.GrafikaTeacherPortal = (function () {
   }
 
   let state = {
-    tab: 'account', // ONLY 2 top-level nav tabs: 'account' | 'home'
+    tab: 'home', // ONLY 2 teacher pages: 'home' (default after login) | 'account'
     section: 'students', // Inside 'home' ONLY 4 sections: 'students' | 'journal' | 'reviews' | 'analytics'
     activeGroupId: 'all', // Global group filter on 'home'
     accEditOpen: false, // Collapsible profile editor inside 'account'
@@ -263,6 +263,10 @@ window.GrafikaTeacherPortal = (function () {
     document.querySelectorAll('[data-teacher-tab]').forEach(b => {
       b.classList.toggle('active', b.dataset.teacherTab === state.tab);
     });
+    const topHomeBtn = document.getElementById('topbar-home-btn');
+    const topAccBtn = document.getElementById('topbar-account-btn');
+    if (topHomeBtn) topHomeBtn.classList.toggle('active', state.tab === 'home');
+    if (topAccBtn) topAccBtn.classList.toggle('active', state.tab === 'account');
   }
 
   async function refreshServerTeacherData(teacher) {
@@ -1073,8 +1077,7 @@ window.GrafikaTeacherPortal = (function () {
               </div>
             </div>
             <div class="tch-profile-actions">
-              <button type="button" class="btn-secondary small" id="tch-acc-edit-toggle">${state.accEditOpen ? 'Скрыть редактирование' : 'Редактировать профиль'}</button>
-              <button type="button" class="btn-primary small" id="tch-acc-goto-home">Перейти в «Главная» →</button>
+              <button type="button" class="btn-secondary small" id="tch-acc-edit-toggle">${state.accEditOpen ? 'Скрыть редактирование' : 'Редактировать данные'}</button>
             </div>
           </div>
 
@@ -1316,6 +1319,10 @@ window.GrafikaTeacherPortal = (function () {
     document.querySelectorAll('[data-teacher-tab]').forEach(b => {
       b.classList.toggle('active', b.dataset.teacherTab === state.tab);
     });
+    const topHomeBtn = document.getElementById('topbar-home-btn');
+    const topAccBtn = document.getElementById('topbar-account-btn');
+    if (topHomeBtn) topHomeBtn.classList.toggle('active', state.tab === 'home');
+    if (topAccBtn) topAccBtn.classList.toggle('active', state.tab === 'account');
 
     if (state.tab === 'account') {
       root.innerHTML = renderAccountTab(teacher, allGroups, allStudents, allJournal);

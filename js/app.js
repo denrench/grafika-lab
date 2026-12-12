@@ -358,7 +358,7 @@
           switchView(redir.target);
           return;
         }
-        const desiredTab = (redir && TEACHER_SUB_TABS.has(redir.target)) ? redir.target : 'account';
+        const desiredTab = (redir && TEACHER_SUB_TABS.has(redir.target)) ? redir.target : 'home';
         if (window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.setTab) {
           window.GrafikaTeacherPortal.setTab(desiredTab);
         }
@@ -1151,7 +1151,7 @@
         setTimeout(() => {
           if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
           tcPhoneCtrl.reset();
-          pendingAuthRedirect = { target: 'account', directStudentId: '' };
+          pendingAuthRedirect = { target: 'home', directStudentId: '' };
           enterPlatformWithUser(res.user);
         }, 450);
       });
@@ -1578,8 +1578,10 @@
     });
     const topHomeBtn = document.getElementById('topbar-home-btn');
     const topAccBtn = document.getElementById('topbar-account-btn');
-    if (topHomeBtn) topHomeBtn.classList.toggle('active', viewName === 'home');
-    if (topAccBtn) topAccBtn.classList.toggle('active', viewName === 'account' || viewName === 'teacher');
+    if (viewName !== 'teacher') {
+      if (topHomeBtn) topHomeBtn.classList.toggle('active', viewName === 'home');
+      if (topAccBtn) topAccBtn.classList.toggle('active', viewName === 'account');
+    }
 
     // Trigger immediate redraw for the activated view
     if (viewName === 'projection') {

@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/upgrade.css" />
   <link rel="stylesheet" href="css/identity.css" />
-  <link rel="stylesheet" href="css/redesign.css?v=20261211-tchv3" />
+  <link rel="stylesheet" href="css/redesign.css?v=20261212-tch2pages" />
   <link rel="stylesheet" href="css/album3d.css" />
   <link rel="stylesheet" href="css/themes.css?v=20261204-obsidian" />
 </head>
@@ -689,10 +689,10 @@
       </button>
     </nav>
 
-    <!-- DEDICATED TEACHER TOP NAVIGATION (EXACTLY 2 ITEMS: Аккаунт, Главная) -->
-    <nav class="main-nav" id="teacher-nav-menu" aria-label="Навигация преподавателя" style="display:none;">
-      <button class="nav-btn active" data-teacher-tab="account">Аккаунт</button>
+    <!-- Legacy teacher center nav hidden permanently (uses unified topbar Главная + Аккаунт) -->
+    <nav class="main-nav" id="teacher-nav-menu" aria-hidden="true" style="display:none !important;">
       <button class="nav-btn" data-teacher-tab="home">Главная</button>
+      <button class="nav-btn" data-teacher-tab="account">Аккаунт</button>
     </nav>
 
     <div class="topbar-right">
@@ -2410,15 +2410,9 @@
     </section>
 
     <!-- ==========================================
-         NEW VIEW F: TEACHER DASHBOARD (ГРУППЫ, ЗАДАНИЯ, ПРОВЕРКА, АНАЛИТИКА)
+         VIEW F: TEACHER PAGES (ГЛАВНАЯ / АККАУНТ)
          ========================================== -->
     <section id="view-teacher" class="view-section">
-      <div class="lab-header-bar">
-        <div>
-          <span class="tech-kicker" data-i18n="tch_kicker">TEACHER DASHBOARD // УПРАВЛЕНИЕ ОБУЧЕНИЕМ (DEMO)</span>
-          <h2 class="section-title" data-i18n="tch_title">КАБИНЕТ ПРЕПОДАВАТЕЛЯ</h2>
-        </div>
-      </div>
       <div id="teacher-dashboard-root"></div>
     </section>
 
@@ -2546,9 +2540,9 @@
   <script src="js/infographics.js?v=20261202"></script>
   <script src="js/textbook.js"></script>
   <script src="js/practice.js?v=20261209-clean2"></script>
-  <script src="js/teacher.js?v=20261212-tchv6"></script>
+  <script src="js/teacher.js?v=20261212-tch2pages"></script>
   <script src="js/edu.js?v=20261203-tests"></script>
-  <script src="js/app.js?v=20261211-tchv5"></script>
+  <script src="js/app.js?v=20261212-tch2pages"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>
