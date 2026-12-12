@@ -396,16 +396,26 @@ window.GrafikaSupabase = (function () {
     }
 
     if (method === 'POST' && cleanPath === '/api/student/submissions') {
+      let resolvedTeacherId = meRow.teacher_id || null;
+      let resolvedGroupName = meRow.group_name || '';
+      if (!resolvedTeacherId && meRow.group_id) {
+        const gRes = await sbFetch('grafix_groups', `id=eq.${encodeURIComponent(meRow.group_id)}&limit=1`, 'GET');
+        if (gRes.ok && Array.isArray(gRes.data) && gRes.data[0]) {
+          resolvedTeacherId = gRes.data[0].teacher_id || null;
+          resolvedGroupName = gRes.data[0].name || resolvedGroupName;
+        }
+      }
       const sid = 'sub_' + Date.now() + '_' + h.randomHex(3);
+      const enrichedPayload = Object.assign({}, b, { groupName: b.groupName || resolvedGroupName });
       const subRow = {
         id: sid,
         student_id: meRow.id,
         student_name: meRow.full_name,
         group_id: meRow.group_id,
-        teacher_id: meRow.teacher_id,
+        teacher_id: resolvedTeacherId,
         task_title: b.taskTitle || b.title || 'Практическая работа',
         status: 'pending_review',
-        payload_json: b,
+        payload_json: enrichedPayload,
         submitted_at: nowStr
       };
       await sbFetch('grafix_submissions', '', 'POST', subRow);
@@ -510,24 +520,67 @@ window.GrafikaSupabase = (function () {
         const list = (res.ok && Array.isArray(res.data)) ? res.data.map(rowToSubmission) : [];
         return { status: 200, ok: true, data: { ok: true, submissions: list } };
       }
+      const getLocalTodayIso = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
       const subGrM = cleanPath.match(/^\/api\/teacher\/submissions\/([^/]+)\/grade$/);
       if (method === 'POST' && subGrM) {
         const subId = decodeURIComponent(subGrM[1]);
+        const todayLocal = getLocalTodayIso();
+        const journalDate = String(b.journalDate || b.date || todayLocal).slice(0, 10);
+        if (b.status !== 'needs_revision' && journalDate < todayLocal) {
+          return { status: 400, ok: false, data: { ok: false, error: 'Задним числом оценку ставить нельзя. Укажите сегодняшнюю или будущую дату.' } };
+        }
+        const subLookup = await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&teacher_id=eq.${encodeURIComponent(meRow.id)}&limit=1`, 'GET');
+        const subRec = (subLookup.ok && Array.isArray(subLookup.data) && subLookup.data[0]) || null;
+        const numGrade = (b.grade !== '' && b.grade !== null && b.grade !== undefined) ? Number(b.grade) : null;
         await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', {
-          grade: Number(b.grade),
+          grade: numGrade,
           status: b.status || 'teacher_graded',
           teacher_comment: b.comment || '',
           graded_at: nowStr
         });
-        return { status: 200, ok: true, data: { ok: true } };
+        // Automatically write the grade into Electronic Journal under the teacher-specified date
+        if (subRec && b.status !== 'needs_revision' && numGrade !== null && !isNaN(numGrade)) {
+          const curJ = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}&student_id=eq.${encodeURIComponent(subRec.student_id)}&entry_date=eq.${encodeURIComponent(journalDate)}&limit=1`, 'GET');
+          const exJ = (curJ.ok && Array.isArray(curJ.data) && curJ.data[0]) || null;
+          const jHist = exJ && Array.isArray(exJ.history_json) ? exJ.history_json.slice() : [];
+          jHist.unshift({ date: nowStr, changedBy: meRow.full_name, prevGrade: exJ ? exJ.grade : null, newGrade: numGrade, comment: b.comment || subRec.task_title || '' });
+          if (exJ) {
+            await sbFetch('grafix_journal', `id=eq.${encodeURIComponent(exJ.id)}`, 'PATCH', {
+              grade: numGrade, topic: subRec.task_title || exJ.topic || '', comment: b.comment || '', history_json: jHist
+            });
+          } else {
+            await sbFetch('grafix_journal', '', 'POST', {
+              id: 'jrn_' + Date.now() + '_' + h.randomHex(3),
+              teacher_id: meRow.id,
+              student_id: subRec.student_id,
+              group_id: subRec.group_id || null,
+              entry_date: journalDate,
+              grade: numGrade,
+              topic: subRec.task_title || '',
+              comment: b.comment || '',
+              history_json: jHist
+            });
+          }
+        }
+        return { status: 200, ok: true, data: { ok: true, journalDate } };
       }
       if (method === 'GET' && cleanPath === '/api/teacher/journal') {
         const res = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'GET');
         const list = (res.ok && Array.isArray(res.data)) ? res.data.map(rowToJournal) : [];
         return { status: 200, ok: true, data: { ok: true, entries: list } };
       }
-      if (method === 'PUT' && cleanPath === '/api/teacher/journal/cell') {
-        const cur = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}&student_id=eq.${encodeURIComponent(b.studentId)}&entry_date=eq.${encodeURIComponent(b.date)}&limit=1`, 'GET');
+      if ((method === 'PUT' || method === 'POST') && cleanPath === '/api/teacher/journal/cell') {
+        const todayLocal = getLocalTodayIso();
+        const entryDate = String(b.date || '').slice(0, 10);
+        if (!entryDate || entryDate < todayLocal) {
+          return { status: 400, ok: false, data: { ok: false, error: 'Задним числом оценку ставить нельзя. Выберите сегодняшнюю или будущую дату.' } };
+        }
+        const stId = b.student_id || b.studentId;
+        const grpId = b.group_id || b.groupId || null;
+        const cur = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}&student_id=eq.${encodeURIComponent(stId)}&entry_date=eq.${encodeURIComponent(entryDate)}&limit=1`, 'GET');
         const existing = (cur.ok && cur.data && cur.data[0]) || null;
         const prevGrade = existing ? existing.grade : null;
         const newGrade = (b.grade !== '' && b.grade !== null && b.grade !== undefined) ? Number(b.grade) : null;
@@ -541,9 +594,9 @@ window.GrafikaSupabase = (function () {
           await sbFetch('grafix_journal', '', 'POST', {
             id: 'jrn_' + Date.now() + '_' + h.randomHex(3),
             teacher_id: meRow.id,
-            student_id: b.studentId,
-            group_id: b.groupId || null,
-            entry_date: b.date,
+            student_id: stId,
+            group_id: grpId,
+            entry_date: entryDate,
             grade: newGrade,
             topic: b.topic || '',
             comment: b.comment || '',

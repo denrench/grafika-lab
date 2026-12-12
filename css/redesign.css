@@ -7791,3 +7791,16 @@ body {
     text-align: center;
   }
 }
+
+/* Locked past dates in Electronic Journal (no backdating allowed) */
+.jrn-cell.is-past-locked {
+  opacity: 0.52;
+  cursor: not-allowed !important;
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(148, 163, 184, 0.08) 4px,
+    rgba(148, 163, 184, 0.08) 8px
+  );
+}

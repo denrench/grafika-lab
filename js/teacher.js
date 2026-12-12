@@ -38,6 +38,11 @@ window.GrafikaTeacherPortal = (function () {
     return '09';
   }
 
+  function getTodayLocalIso() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
   let state = {
     tab: 'home', // Teacher workspace is unified on Главная; regular Аккаунт opens #view-account
     section: 'students', // 5 sections on Teacher Главная: 'students' | 'groups' | 'journal' | 'reviews' | 'analytics'
@@ -676,12 +681,15 @@ window.GrafikaTeacherPortal = (function () {
                       <label><strong>Оценка (0–100):</strong></label>
                       <input type="range" min="0" max="100" value="${initScore}" id="rev-slider-${esc(sub.id)}" class="tch-grade-slider" />
                       <input type="number" min="0" max="100" value="${initScore}" id="rev-num-${esc(sub.id)}" class="tch-score-num" />
+                      <label for="rev-date-${esc(sub.id)}"><strong>Дата в журнале:</strong></label>
+                      <input type="date" id="rev-date-${esc(sub.id)}" class="tch-filter-input" min="${getTodayLocalIso()}" value="${getTodayLocalIso()}" style="max-width:165px;" title="Оценка запишется в журнал на указанную дату (задним числом ставить нельзя)" />
                       <select id="rev-status-${esc(sub.id)}" class="tch-filter-select">
                         <option value="teacher_graded" ${sub.status === 'teacher_graded' || sub.status === 'graded' ? 'selected' : ''}>Проверено преподавателем</option>
                         <option value="needs_revision" ${sub.status === 'needs_revision' ? 'selected' : ''}>Требуется доработка</option>
                         <option value="reviewing" ${sub.status === 'reviewing' ? 'selected' : ''}>Проверяется</option>
                       </select>
                     </div>
+                    <div class="mono-muted" style="font-size:11.5px;margin-bottom:8px;">Оценка автоматически попадёт в электронный журнал на указанную дату. Задним числом ставить оценку нельзя.</div>
                     <textarea id="rev-cmt-${esc(sub.id)}" rows="2" class="tch-textarea" placeholder="Комментарий преподавателя, замечания и рекомендации...">${esc(sub.comment || '')}</textarea>
                     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
                       <button type="button" class="btn-primary small" data-submit-grade="${esc(sub.id)}">Подтвердить оценку</button>
@@ -780,15 +788,17 @@ window.GrafikaTeacherPortal = (function () {
                       ${dates.map(d => {
                         const cell = entryMap[`${st.id}::${d.iso}`];
                         const hasVal = cell && cell.grade !== null && cell.grade !== undefined;
+                        const isPast = d.iso < getTodayLocalIso();
                         const cellCls = hasVal ? (cell.grade >= 85 ? 'val-high' : (cell.grade >= 60 ? 'val-mid' : 'val-low')) : 'val-empty';
                         return `
-                          <td class="jrn-cell ${d.isWeekend ? 'is-weekend' : ''} ${cellCls}"
+                          <td class="jrn-cell ${d.isWeekend ? 'is-weekend' : ''} ${isPast ? 'is-past-locked' : ''} ${cellCls}"
                               data-jrn-cell="1"
+                              data-past-locked="${isPast ? '1' : '0'}"
                               data-st-id="${esc(st.id)}"
                               data-grp-id="${esc(stGroupId)}"
                               data-date="${d.iso}"
                               data-st-name="${esc(fullName)}"
-                              title="${hasVal ? `${cell.grade}% (${cell.source === 'auto' ? 'Авто' : 'Преподаватель'})${cell.comment ? ' — ' + cell.comment : ''}` : `Выставить оценку за ${d.iso}`}">
+                              title="${isPast ? (hasVal ? `${cell.grade}% — прошедшая дата (редактирование задним числом запрещено)` : `${d.iso} — задним числом оценку ставить нельзя`) : (hasVal ? `${cell.grade}% (${cell.source === 'auto' ? 'Авто' : 'Преподаватель'})${cell.comment ? ' — ' + cell.comment : ''}` : `Выставить оценку за ${d.iso}`)}">
                             ${hasVal ? `<span class="jrn-grade-badge">${cell.grade}</span>${cell.source === 'auto' ? '<i class="jrn-auto-dot" title="Автооценка"></i>' : ''}` : '<span class="jrn-empty-dot">·</span>'}
                           </td>
                         `;
@@ -1150,6 +1160,10 @@ window.GrafikaTeacherPortal = (function () {
             <div class="modal-body">
               <form id="jrn-cell-form" class="auth-clean-form">
                 <div class="form-field">
+                  <label for="jrn-edit-date">Дата оценки (задним числом ставить нельзя) *</label>
+                  <input type="date" id="jrn-edit-date" min="${getTodayLocalIso()}" value="${esc(c.date)}" required />
+                </div>
+                <div class="form-field">
                   <label for="jrn-edit-grade">Оценка (0–100)</label>
                   <input type="number" id="jrn-edit-grade" min="0" max="100" value="${esc(val)}" placeholder="Например: 88" required />
                 </div>
@@ -1470,11 +1484,20 @@ window.GrafikaTeacherPortal = (function () {
 
     async function submitGrade(subId, overrideStatus) {
       const nm = document.getElementById(`rev-num-${subId}`);
+      const dtEl = document.getElementById(`rev-date-${subId}`);
       const stSel = document.getElementById(`rev-status-${subId}`);
       const cmt = document.getElementById(`rev-cmt-${subId}`);
+      const todayIso = getTodayLocalIso();
+      const chosenDate = dtEl && dtEl.value ? dtEl.value : todayIso;
+      const finalStatus = overrideStatus || (stSel ? stSel.value : 'teacher_graded');
+      if (finalStatus !== 'needs_revision' && chosenDate < todayIso) {
+        if (window.GrafikaShowToast) window.GrafikaShowToast('Задним числом оценку ставить нельзя. Укажите сегодняшнюю или будущую дату.');
+        return;
+      }
       const payload = {
         grade: nm ? Number(nm.value) : null,
-        status: overrideStatus || (stSel ? stSel.value : 'teacher_graded'),
+        journalDate: chosenDate,
+        status: finalStatus,
         comment: cmt ? cmt.value.trim() : ''
       };
       const res = await window.GrafikaApi.gradeTeacherSubmission(subId, payload);
@@ -1482,7 +1505,7 @@ window.GrafikaTeacherPortal = (function () {
         if (window.GrafikaShowToast) window.GrafikaShowToast((res.data && res.data.error) || 'Ошибка сохранения оценки.');
         return;
       }
-      if (window.GrafikaShowToast) window.GrafikaShowToast('Оценка сохранена и синхронизирована с журналом и профилем студента!');
+      if (window.GrafikaShowToast) window.GrafikaShowToast(`Оценка сохранена и записана в журнал на ${chosenDate}!`);
       serverCache.loaded = false;
       await refreshServerTeacherData(teacher);
     }
@@ -1502,6 +1525,10 @@ window.GrafikaTeacherPortal = (function () {
     });
     root.querySelectorAll('[data-jrn-cell]').forEach(td => {
       td.addEventListener('click', () => {
+        if (td.dataset.pastLocked === '1' || td.dataset.date < getTodayLocalIso()) {
+          if (window.GrafikaShowToast) window.GrafikaShowToast('Задним числом оценку ставить нельзя. Выберите сегодняшнюю или будущую дату.');
+          return;
+        }
         state.editingCell = {
           studentId: td.dataset.stId,
           groupId: td.dataset.grpId,
@@ -1522,13 +1549,19 @@ window.GrafikaTeacherPortal = (function () {
     if (jrnForm && state.editingCell) {
       jrnForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const dateEl = document.getElementById('jrn-edit-date');
+        const chosenDate = dateEl && dateEl.value ? dateEl.value : state.editingCell.date;
+        if (chosenDate < getTodayLocalIso()) {
+          if (window.GrafikaShowToast) window.GrafikaShowToast('Задним числом оценку ставить нельзя. Выберите сегодняшнюю или будущую дату.');
+          return;
+        }
         const gradeVal = document.getElementById('jrn-edit-grade').value;
         const topicVal = document.getElementById('jrn-edit-topic').value;
         const cmtVal = document.getElementById('jrn-edit-comment').value;
         const res = await window.GrafikaApi.saveTeacherJournalCell({
           student_id: state.editingCell.studentId,
           group_id: state.editingCell.groupId,
-          date: state.editingCell.date,
+          date: chosenDate,
           grade: Number(gradeVal),
           topic: topicVal,
           comment: cmtVal

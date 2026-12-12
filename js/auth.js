@@ -652,7 +652,15 @@ window.GrafikaAuth = (function () {
     user.lastActivity = nowStamp();
     saveCurrentUser(user);
     if (window.GrafikaApi && window.GrafikaApi.getToken() && window.GrafikaApi.submitStudentWork) {
-      window.GrafikaApi.submitStudentWork(payload).catch(() => {});
+      window.GrafikaApi.submitStudentWork(payload).then(() => {
+        try {
+          if (typeof BroadcastChannel !== 'undefined') {
+            const bc = new BroadcastChannel('grafix_progress_sync');
+            bc.postMessage({ type: 'submission_created', userId: user.id, ts: Date.now() });
+            bc.close();
+          }
+        } catch (e) {}
+      }).catch(() => {});
     }
     return sub;
   }

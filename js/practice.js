@@ -349,6 +349,19 @@ window.GrafikaPractice = (function () {
     user.lastActivity = record.updatedAt;
     window.GrafikaAuth.saveCurrentUser(user);
 
+    // Immediately send completed practice work to Teacher's «Проверка работ» (Supabase)
+    if (user.role === 'student' && window.GrafikaAuth.submitStudentWork) {
+      window.GrafikaAuth.submitStudentWork({
+        lessonId: task.topic_id,
+        topic: ch ? ch.title : task.topic_id,
+        taskTitle: task.title,
+        autoScore: scorePct,
+        workSummary: `Практическое задание «${task.title}» (${ch ? ch.title : task.topic_id}): результат ${scorePct}%, попытка #${attempts}.`,
+        errors: errorsList || [],
+        pointsAwarded: passed ? 20 : 0
+      });
+    }
+
     if (passed && window.GrafikaAuth.awardPoints) {
       window.GrafikaAuth.awardPoints(`practice_task:${task.task_id}`, 20, `Тест: ${task.title} (${scorePct}%)`);
       if (window.GrafikaShowToast) {
