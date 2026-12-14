@@ -121,8 +121,11 @@ window.GrafikaSupabase = (function () {
       groupId: row.group_id || null,
       teacher_id: row.teacher_id || null,
       taskTitle: row.task_title || extra.taskTitle || '',
-      status: row.status || 'pending_review',
+      section: extra.section || 'Практика',
+      groupName: extra.groupName || '',
+      status: row.status || 'sent',
       grade: row.grade !== undefined ? row.grade : null,
+      comment: row.teacher_comment || '',
       teacherComment: row.teacher_comment || '',
       submittedAt: row.submitted_at || '',
       gradedAt: row.graded_at || ''
@@ -410,21 +413,83 @@ window.GrafikaSupabase = (function () {
           resolvedGroupName = gRes.data[0].name || resolvedGroupName;
         }
       }
+      const taskTitle = String(b.taskTitle || b.title || 'Практическая работа').trim();
+      const enrichedPayload = Object.assign({}, b, {
+        groupName: b.groupName || resolvedGroupName,
+        section: b.section || 'Практика',
+        submittedTime: nowStr.slice(11, 16)
+      });
+
+      // Deduplication: if student already has an open ('sent'/'pending_review'/'reviewing') submission for the same task, update it instead of duplicating
+      const dupCheck = await sbFetch(
+        'grafix_submissions',
+        `student_id=eq.${encodeURIComponent(meRow.id)}&task_title=eq.${encodeURIComponent(taskTitle)}&order=submitted_at.desc&limit=1`,
+        'GET'
+      );
+      const existingSub = (dupCheck.ok && Array.isArray(dupCheck.data) && dupCheck.data[0]) || null;
+      if (existingSub && (existingSub.status === 'sent' || existingSub.status === 'pending_review' || existingSub.status === 'reviewing')) {
+        const mergedPayload = Object.assign({}, existingSub.payload_json || {}, enrichedPayload);
+        await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(existingSub.id)}`, 'PATCH', {
+          teacher_id: resolvedTeacherId,
+          group_id: meRow.group_id,
+          status: 'sent',
+          payload_json: mergedPayload,
+          submitted_at: nowStr
+        });
+        existingSub.payload_json = mergedPayload;
+        existingSub.status = 'sent';
+        existingSub.submitted_at = nowStr;
+        return { status: 200, ok: true, data: { ok: true, updated: true, submission: rowToSubmission(existingSub) } };
+      }
+
       const sid = 'sub_' + Date.now() + '_' + h.randomHex(3);
-      const enrichedPayload = Object.assign({}, b, { groupName: b.groupName || resolvedGroupName });
       const subRow = {
         id: sid,
         student_id: meRow.id,
         student_name: meRow.full_name,
         group_id: meRow.group_id,
         teacher_id: resolvedTeacherId,
-        task_title: b.taskTitle || b.title || 'Практическая работа',
-        status: 'pending_review',
+        task_title: taskTitle,
+        status: 'sent',
         payload_json: enrichedPayload,
         submitted_at: nowStr
       };
       await sbFetch('grafix_submissions', '', 'POST', subRow);
       return { status: 200, ok: true, data: { ok: true, submission: rowToSubmission(subRow) } };
+    }
+
+    const resubM = cleanPath.match(/^\/api\/student\/submissions\/([^/]+)\/resubmit$/);
+    if (method === 'POST' && resubM) {
+      const subId = decodeURIComponent(resubM[1]);
+      const curRes = await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&student_id=eq.${encodeURIComponent(meRow.id)}&limit=1`, 'GET');
+      const curSub = (curRes.ok && Array.isArray(curRes.data) && curRes.data[0]) || null;
+      if (!curSub) {
+        return { status: 404, ok: false, data: { ok: false, error: 'Работа не найдена.' } };
+      }
+      const prevPayload = Object.assign({}, curSub.payload_json || {});
+      const revHist = Array.isArray(prevPayload.revisionHistory) ? prevPayload.revisionHistory.slice() : [];
+      revHist.unshift({
+        submittedAt: curSub.submitted_at || '',
+        gradedAt: curSub.graded_at || '',
+        prevGrade: curSub.grade !== undefined ? curSub.grade : null,
+        prevComment: curSub.teacher_comment || '',
+        prevSummary: prevPayload.workSummary || ''
+      });
+      prevPayload.revisionHistory = revHist;
+      if (b.workSummary) prevPayload.workSummary = String(b.workSummary).trim();
+      if (b.imageUrl) prevPayload.imageUrl = b.imageUrl;
+      if (b.fileName) prevPayload.fileName = b.fileName;
+      prevPayload.resubmittedCount = (Number(prevPayload.resubmittedCount) || 0) + 1;
+
+      await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&student_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', {
+        status: 'sent',
+        payload_json: prevPayload,
+        submitted_at: nowStr
+      });
+      curSub.status = 'sent';
+      curSub.payload_json = prevPayload;
+      curSub.submitted_at = nowStr;
+      return { status: 200, ok: true, data: { ok: true, submission: rowToSubmission(curSub) } };
     }
 
     if (method === 'GET' && cleanPath === '/api/student/results') {
@@ -554,9 +619,37 @@ window.GrafikaSupabase = (function () {
         return { status: 200, ok: true, data: { ok: true } };
       }
       if (method === 'GET' && cleanPath === '/api/teacher/submissions') {
-        const res = await sbFetch('grafix_submissions', `teacher_id=eq.${encodeURIComponent(meRow.id)}&order=submitted_at.desc`, 'GET');
-        const list = (res.ok && Array.isArray(res.data)) ? res.data.map(rowToSubmission) : [];
+        const gRes = await sbFetch('grafix_groups', `teacher_id=eq.${encodeURIComponent(meRow.id)}&select=id,name`, 'GET');
+        const myGroupIds = (gRes.ok && Array.isArray(gRes.data)) ? gRes.data.map(g => g.id).filter(Boolean) : [];
+        let query = `teacher_id=eq.${encodeURIComponent(meRow.id)}&order=submitted_at.desc`;
+        if (myGroupIds.length) {
+          const inList = myGroupIds.map(id => `"${id}"`).join(',');
+          query = `or=(teacher_id.eq.${encodeURIComponent(meRow.id)},group_id.in.(${encodeURIComponent(inList)}))&order=submitted_at.desc`;
+        }
+        const res = await sbFetch('grafix_submissions', query, 'GET');
+        const seen = new Set();
+        const list = (res.ok && Array.isArray(res.data))
+          ? res.data.filter(r => { if (!r || !r.id || seen.has(r.id)) return false; seen.add(r.id); return true; }).map(rowToSubmission)
+          : [];
         return { status: 200, ok: true, data: { ok: true, submissions: list } };
+      }
+      const startRevM = cleanPath.match(/^\/api\/teacher\/submissions\/([^/]+)\/start-review$/);
+      if (method === 'POST' && startRevM) {
+        const subId = decodeURIComponent(startRevM[1]);
+        const sRes = await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&limit=1`, 'GET');
+        const subRec = (sRes.ok && Array.isArray(sRes.data) && sRes.data[0]) || null;
+        if (!subRec) return { status: 404, ok: false, data: { ok: false, error: 'Работа не найдена.' } };
+        const owned = await verifyTeacherOwnsStudent(subRec.student_id);
+        if (!owned && subRec.teacher_id !== meRow.id) {
+          return { status: 403, ok: false, data: { ok: false, error: 'Доступ запрещён.' } };
+        }
+        if (subRec.status === 'sent' || subRec.status === 'pending_review') {
+          await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}`, 'PATCH', {
+            status: 'reviewing',
+            teacher_id: meRow.id
+          });
+        }
+        return { status: 200, ok: true, data: { ok: true, status: 'reviewing' } };
       }
       const getLocalTodayIso = () => {
         const d = new Date();

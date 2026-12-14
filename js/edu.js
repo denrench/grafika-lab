@@ -1151,11 +1151,12 @@ window.GrafikaEdu = (function () {
           u = window.GrafikaAuth.getCurrentUser();
         }
         const createdSub = window.GrafikaAuth.submitStudentWork ? window.GrafikaAuth.submitStudentWork({
+          section: 'Уроки',
           lessonId: les.id,
           topic: les.topic,
           taskTitle: les.practice.title,
           autoScore: pct,
-          workSummary: `Практика урока ${les.num} (${les.title}): верно ${correctCount} из ${totalQ} (${pct}%).`,
+          workSummary: `Тест урока ${les.num} (${les.title}): верно ${correctCount} из ${totalQ} (${pct}%).`,
           errors: errorsList,
           pointsAwarded: awarded
         }) : null;
@@ -1500,22 +1501,28 @@ window.GrafikaEdu = (function () {
       seenSubIds.add(s.id);
       const isGraded = s.status === 'teacher_graded' || s.status === 'graded';
       const isRev = s.status === 'needs_revision';
+      const isReviewing = s.status === 'reviewing';
       const gradeVal = (s.grade !== null && s.grade !== undefined) ? `${s.grade}%` : (s.autoScore !== null && s.autoScore !== undefined ? `${s.autoScore}% (авто)` : '—');
-      const statusTxt = isGraded ? 'Проверена' : (isRev ? 'На доработке' : 'Ожидает проверки');
+      const statusTxt = isGraded ? 'Проверено' : (isRev ? 'Требует доработки' : (isReviewing ? 'На проверке' : 'Отправлено'));
       const statusCls = isGraded ? 'done' : (isRev ? 'warn' : 'pending');
       const dateStr = s.gradedAt || s.submittedAt || '—';
       const byTeacher = (s.gradedBy || (s.payload_json && s.payload_json.gradedBy) || user.teacherName || '');
       rows.push({
+        subId: s.id,
+        rawStatus: s.status,
         title: s.taskTitle || s.topic || 'Практическая работа',
-        subtitle: s.topic && s.topic !== s.taskTitle ? s.topic : '',
+        subtitle: [s.section, s.topic && s.topic !== s.taskTitle ? s.topic : ''].filter(Boolean).join(' • '),
+        workSummary: s.workSummary || '',
+        imageUrl: s.imageUrl || '',
         grade: gradeVal,
         numericGrade: (s.grade !== null && s.grade !== undefined) ? Number(s.grade) : null,
-        comment: String(s.comment || '').trim(),
+        comment: String(s.comment || s.teacherComment || '').trim(),
         date: dateStr,
         teacherName: isGraded || isRev ? byTeacher : '',
         statusTxt,
         statusCls,
-        history: Array.isArray(s.gradeHistory) ? s.gradeHistory : []
+        history: Array.isArray(s.gradeHistory) ? s.gradeHistory : [],
+        revisionHistory: Array.isArray(s.revisionHistory) ? s.revisionHistory : []
       });
     });
 
@@ -1593,14 +1600,67 @@ window.GrafikaEdu = (function () {
         if (detailBox && r) {
           detailBox.style.display = 'block';
           const histHtml = (r.history && r.history.length)
-            ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-tech);"><strong>История изменений оценки:</strong>${r.history.map(h => `<div class="mono-muted">${h.prevGrade !== null && h.prevGrade !== undefined ? `${h.prevGrade}% → ` : ''}${h.newGrade !== null && h.newGrade !== undefined ? `${h.newGrade}%` : '—'} • ${escHtml(h.date || '')} • ${escHtml(h.changedBy || '')}${h.comment || h.reason ? ` — ${escHtml(h.comment || h.reason)}` : ''}</div>`).join('')}</div>`
+            ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-tech);"><strong>История проверок и оценок:</strong>${r.history.map(h => `<div class="mono-muted">${h.prevGrade !== null && h.prevGrade !== undefined ? `${h.prevGrade}% → ` : ''}${h.newGrade !== null && h.newGrade !== undefined ? `${h.newGrade}%` : '—'} • ${escHtml(h.date || '')} • ${escHtml(h.changedBy || '')}${h.comment || h.reason ? ` — ${escHtml(h.comment || h.reason)}` : ''}</div>`).join('')}</div>`
+            : '';
+          const imgHtml = r.imageUrl
+            ? `<div style="margin:10px 0;"><img src="${escHtml(r.imageUrl)}" alt="Отправленная работа" style="max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--border);" /></div>`
+            : '';
+          const resubmitHtml = (r.subId && r.rawStatus === 'needs_revision')
+            ? `
+              <form id="acc-resubmit-form" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+                <strong>Исправить и отправить работу повторно</strong>
+                <textarea id="acc-resubmit-note" rows="2" class="tch-textarea" placeholder="Опишите внесённые исправления..." required>${escHtml(r.workSummary || '')}</textarea>
+                <input type="file" id="acc-resubmit-file" accept="image/png,image/jpeg,image/webp" />
+                <button type="submit" class="btn-primary small" style="align-self:flex-start;">📤 Отправить повторно на проверку</button>
+              </form>
+            `
             : '';
           detailBox.innerHTML = `
             <strong>${escHtml(r.title)}</strong> — Оценка: <strong class="accent-cyan">${escHtml(r.grade)}</strong> (${escHtml(r.statusTxt)})<br/>
+            ${r.workSummary ? `<div style="margin-top:4px;"><strong>Отправленная работа:</strong> ${escHtml(r.workSummary)}</div>` : ''}
+            ${imgHtml}
             ${r.comment ? `<span><strong>Комментарий преподавателя:</strong> ${escHtml(r.comment)}</span><br/>` : '<span class="mono-muted">Комментарий преподавателя пока не добавлен.</span><br/>'}
-            <span class="mono-muted">Дата проверки: ${escHtml(r.date)}${r.teacherName ? ` • Проверил(а): ${escHtml(r.teacherName)}` : ''}</span>
+            <span class="mono-muted">Дата: ${escHtml(r.date)}${r.teacherName ? ` • Проверил(а): ${escHtml(r.teacherName)}` : ''}</span>
             ${histHtml}
+            ${resubmitHtml}
           `;
+          const resubForm = document.getElementById('acc-resubmit-form');
+          if (resubForm) {
+            resubForm.addEventListener('submit', async (ev) => {
+              ev.preventDefault();
+              const noteVal = (document.getElementById('acc-resubmit-note') || {}).value || '';
+              const fileInp = document.getElementById('acc-resubmit-file');
+              const file = fileInp && fileInp.files && fileInp.files[0];
+              const sendPayload = async (imgDataUrl) => {
+                const res = await window.GrafikaApi.resubmitStudentWork(r.subId, {
+                  workSummary: noteVal.trim() || r.workSummary,
+                  imageUrl: imgDataUrl || r.imageUrl || '',
+                  fileName: file ? file.name : ''
+                });
+                if (!res.ok) {
+                  if (window.GrafikaShowToast) window.GrafikaShowToast((res.data && res.data.error) || 'Не удалось отправить повторно.');
+                  return;
+                }
+                if (window.GrafikaShowToast) window.GrafikaShowToast('Исправленная работа отправлена преподавателю повторно!');
+                try {
+                  if (typeof BroadcastChannel !== 'undefined') {
+                    const bc = new BroadcastChannel('grafix_progress_sync');
+                    bc.postMessage({ type: 'submission_created', ts: Date.now() });
+                    bc.close();
+                  }
+                } catch (e) {}
+                detailBox.style.display = 'none';
+                await refreshLiveStudentResults(false);
+              };
+              if (file) {
+                const reader = new FileReader();
+                reader.onload = () => sendPayload(reader.result);
+                reader.readAsDataURL(file);
+              } else {
+                await sendPayload('');
+              }
+            });
+          }
         }
       });
     });

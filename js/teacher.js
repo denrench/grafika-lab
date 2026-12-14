@@ -100,15 +100,15 @@ window.GrafikaTeacherPortal = (function () {
 
   function statusLabel(st) {
     const map = {
-      pending_review: 'Ожидает проверки',
-      sent: 'Ожидает проверки',
-      reviewing: 'Проверяется',
-      auto_graded: 'Проверено автоматически',
-      teacher_graded: 'Проверено преподавателем',
-      graded: 'Проверено преподавателем',
-      needs_revision: 'Требуется доработка'
+      pending_review: 'Отправлено',
+      sent: 'Отправлено',
+      reviewing: 'На проверке',
+      auto_graded: 'Проверено',
+      teacher_graded: 'Проверено',
+      graded: 'Проверено',
+      needs_revision: 'Требует доработки'
     };
-    return map[st] || st || 'Ожидает проверки';
+    return map[st] || st || 'Отправлено';
   }
 
   function statusClass(st) {
@@ -276,6 +276,8 @@ window.GrafikaTeacherPortal = (function () {
     if (topAccBtn) topAccBtn.classList.remove('active');
   }
 
+  let seenSubmissionIds = null;
+
   async function refreshServerTeacherData(teacher) {
     if (!teacher || teacher.role !== 'teacher' || !window.GrafikaApi || !(window.GrafikaAuth && window.GrafikaAuth.isServerVerified())) return;
     if (serverCache.loading && serverCache.teacherId === teacher.id) return;
@@ -293,7 +295,17 @@ window.GrafikaTeacherPortal = (function () {
       if (gRes.ok && sRes.ok) {
         serverCache.groups = (gRes.data && gRes.data.groups) || [];
         serverCache.students = (sRes.data && sRes.data.students) || [];
-        serverCache.submissions = (subRes.ok && subRes.data && subRes.data.submissions) || [];
+        const freshSubs = (subRes.ok && subRes.data && subRes.data.submissions) || [];
+        // Real notification when a new student work arrives
+        if (seenSubmissionIds !== null) {
+          const brandNew = freshSubs.filter(s => (s.status === 'sent' || s.status === 'pending_review') && !seenSubmissionIds.has(s.id));
+          if (brandNew.length > 0 && window.GrafikaShowToast) {
+            const first = brandNew[0];
+            window.GrafikaShowToast(`🔔 Новая работа на проверку от ${first.studentName}: «${first.taskTitle}»`);
+          }
+        }
+        seenSubmissionIds = new Set(freshSubs.map(s => s.id));
+        serverCache.submissions = freshSubs;
         serverCache.assignments = (asgRes.ok && asgRes.data && asgRes.data.assignments) || [];
         serverCache.journalEntries = (jRes.ok && jRes.data && jRes.data.entries) || [];
         serverCache.loaded = true;
@@ -614,11 +626,10 @@ window.GrafikaTeacherPortal = (function () {
             </select>
             <select id="rev-f-status" class="tch-filter-select">
               <option value="all" ${state.revStatus === 'all' ? 'selected' : ''}>Все статусы</option>
-              <option value="pending_review" ${state.revStatus === 'pending_review' ? 'selected' : ''}>Ожидает проверки</option>
-              <option value="reviewing" ${state.revStatus === 'reviewing' ? 'selected' : ''}>Проверяется</option>
-              <option value="auto_graded" ${state.revStatus === 'auto_graded' ? 'selected' : ''}>Проверено автоматически</option>
-              <option value="teacher_graded" ${state.revStatus === 'teacher_graded' ? 'selected' : ''}>Проверено преподавателем</option>
-              <option value="needs_revision" ${state.revStatus === 'needs_revision' ? 'selected' : ''}>Требуется доработка</option>
+              <option value="sent" ${state.revStatus === 'sent' ? 'selected' : ''}>Отправлено</option>
+              <option value="reviewing" ${state.revStatus === 'reviewing' ? 'selected' : ''}>На проверке</option>
+              <option value="teacher_graded" ${state.revStatus === 'teacher_graded' ? 'selected' : ''}>Проверено</option>
+              <option value="needs_revision" ${state.revStatus === 'needs_revision' ? 'selected' : ''}>Требует доработки</option>
             </select>
             <input type="date" id="rev-f-date" class="tch-filter-input" value="${esc(state.revDate)}" />
           </div>
@@ -626,23 +637,26 @@ window.GrafikaTeacherPortal = (function () {
 
         ${list.length === 0 ? `
           <div class="tch-empty-state"><p>По выбранным фильтрам работ на проверку не найдено.</p></div>
-        ` : list.map(sub => {
+        ` : list.map((sub, idx) => {
           const isOpen = state.openReviewSubId === sub.id;
           const initScore = sub.grade !== null && sub.grade !== undefined ? sub.grade : (sub.autoScore !== null && sub.autoScore !== undefined ? sub.autoScore : 80);
+          const secLabel = sub.section || 'Практика';
           return `
             <div class="tch-review-card ${isOpen ? 'is-open' : ''}">
               <div class="tch-review-top">
                 <div>
                   <div class="tch-grp-title-row">
+                    <span class="mono-muted" style="font-weight:800;">#${idx + 1}</span>
                     <strong>${esc(sub.studentName)}</strong>
-                    <span class="tch-pill-tag">${esc(sub.groupName)}</span>
+                    <span class="tch-pill-tag">${esc(sub.groupName || 'Группа')}</span>
+                    <span class="tch-pill-tag">${esc(secLabel)}</span>
                     <span class="status-chip ${statusClass(sub.status)}">${statusLabel(sub.status)}</span>
                   </div>
                   <div style="font-weight:600;margin-top:4px;">${esc(sub.taskTitle)}</div>
                   <div class="mono-muted" style="font-size:12px;">
-                    Тема: ${esc(sub.topic)} • Отправлено: ${esc(sub.submittedAt)}${sub.submittedTime ? ` в ${esc(sub.submittedTime)}` : ''}
+                    Раздел: <strong>${esc(secLabel)}</strong> • Тема: ${esc(sub.topic || 'Инженерная графика')} • Отправлено: ${esc(sub.submittedAt)}${sub.submittedTime && !String(sub.submittedAt || '').includes(':') ? ` в ${esc(sub.submittedTime)}` : ''}
                     ${sub.autoScore !== null && sub.autoScore !== undefined ? ` • Автооценка: <strong>${sub.autoScore}%</strong>` : ''}
-                    ${sub.grade !== null && sub.grade !== undefined ? ` • Итоговая: <strong class="accent-cyan">${sub.grade}%</strong>` : ''}
+                    ${sub.grade !== null && sub.grade !== undefined ? ` • Оценка: <strong class="accent-cyan">${sub.grade}%</strong>` : ''}
                   </div>
                 </div>
                 <button type="button" class="btn-secondary small" data-toggle-review="${esc(sub.id)}">${isOpen ? 'Свернуть' : 'Открыть работу'}</button>
@@ -684,16 +698,16 @@ window.GrafikaTeacherPortal = (function () {
                       <label for="rev-date-${esc(sub.id)}"><strong>Дата в журнале:</strong></label>
                       <input type="date" id="rev-date-${esc(sub.id)}" class="tch-filter-input" min="${getTodayLocalIso()}" value="${getTodayLocalIso()}" style="max-width:165px;" title="Оценка запишется в журнал на указанную дату (задним числом ставить нельзя)" />
                       <select id="rev-status-${esc(sub.id)}" class="tch-filter-select">
-                        <option value="teacher_graded" ${sub.status === 'teacher_graded' || sub.status === 'graded' ? 'selected' : ''}>Проверено преподавателем</option>
-                        <option value="needs_revision" ${sub.status === 'needs_revision' ? 'selected' : ''}>Требуется доработка</option>
-                        <option value="reviewing" ${sub.status === 'reviewing' ? 'selected' : ''}>Проверяется</option>
+                        <option value="teacher_graded" ${sub.status === 'teacher_graded' || sub.status === 'graded' || sub.status === 'sent' || sub.status === 'pending_review' ? 'selected' : ''}>Проверено</option>
+                        <option value="needs_revision" ${sub.status === 'needs_revision' ? 'selected' : ''}>Требует доработки</option>
+                        <option value="reviewing" ${sub.status === 'reviewing' ? 'selected' : ''}>На проверке</option>
                       </select>
                     </div>
                     <div class="mono-muted" style="font-size:11.5px;margin-bottom:8px;">Оценка автоматически попадёт в электронный журнал на указанную дату. Задним числом ставить оценку нельзя.</div>
                     <textarea id="rev-cmt-${esc(sub.id)}" rows="2" class="tch-textarea" placeholder="Комментарий преподавателя, замечания и рекомендации...">${esc(sub.comment || '')}</textarea>
                     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
-                      <button type="button" class="btn-primary small" data-submit-grade="${esc(sub.id)}">Сохранить оценку и комментарий</button>
-                      <button type="button" class="btn-secondary small" data-return-revision="${esc(sub.id)}">Вернуть на доработку</button>
+                      <button type="button" class="btn-primary small" data-submit-grade="${esc(sub.id)}">Сохранить проверку</button>
+                      <button type="button" class="btn-secondary small" data-return-revision="${esc(sub.id)}">Требует доработки</button>
                     </div>
 
                     ${asArr(sub.gradeHistory).length ? `
@@ -1282,9 +1296,19 @@ window.GrafikaTeacherPortal = (function () {
       else if (state.section === 'analytics') sectionHtml = renderAnalyticsSection(fStudents, fSubs, fJournal, expectedTasks);
     }
 
+    const newSentCount = fSubs.filter(s => s.status === 'sent' || s.status === 'pending_review').length;
+
     root.innerHTML = `
       <div class="tch-home-wrap">
         ${serverCache.accessDeniedMsg ? `<div class="auth-error-box" style="display:block;margin-bottom:14px;">${esc(serverCache.accessDeniedMsg)}</div>` : ''}
+        ${newSentCount > 0 && state.section !== 'reviews' ? `
+          <div class="acc-grade-notifications" style="margin-bottom:14px;">
+            <div class="acc-ntf-header" style="margin-bottom:0;">
+              <strong>🔔 Поступили новые работы от студентов на проверку (${newSentCount})</strong>
+              <button type="button" class="btn-primary small" data-home-sec="reviews">Открыть «Проверка работ» →</button>
+            </div>
+          </div>
+        ` : ''}
 
         <!-- TOP SUMMARY BANNER (INCLUDING SPECIALTY & PROFILE EDIT FROM FORMER TEACHER ACCOUNT) -->
         <div class="dash-card tch-hero-banner">
@@ -1460,9 +1484,17 @@ window.GrafikaTeacherPortal = (function () {
     if (revDate) revDate.addEventListener('change', () => { state.revDate = revDate.value; renderTeacherPortal(true); });
 
     root.querySelectorAll('[data-toggle-review]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const id = btn.dataset.toggleReview;
-        state.openReviewSubId = state.openReviewSubId === id ? null : id;
+        const opening = state.openReviewSubId !== id;
+        state.openReviewSubId = opening ? id : null;
+        if (opening) {
+          const targetSub = subs.find(s => s.id === id);
+          if (targetSub && (targetSub.status === 'sent' || targetSub.status === 'pending_review') && window.GrafikaApi && window.GrafikaApi.startTeacherReview) {
+            targetSub.status = 'reviewing';
+            window.GrafikaApi.startTeacherReview(id).catch(() => {});
+          }
+        }
         renderTeacherPortal(true);
       });
     });

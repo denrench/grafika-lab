@@ -1694,6 +1694,71 @@
       });
     });
 
+    // Student "Отправить на проверку" buttons in Drafting Editor & 3D Builder
+    const cadSubBtn = document.getElementById('cad-submit-review-btn');
+    if (cadSubBtn && !cadSubBtn.dataset.bound) {
+      cadSubBtn.dataset.bound = '1';
+      cadSubBtn.addEventListener('click', () => {
+        const u = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        if (!u || u.role !== 'student') {
+          showToast('Отправлять работы на проверку могут только студенты.');
+          return;
+        }
+        const objCount = parseInt((document.getElementById('cad-obj-count') || {}).textContent || '0', 10) || 0;
+        if (objCount <= 0) {
+          showToast('Сначала выполните чертёж на листе — пустой лист нельзя отправить на проверку.');
+          return;
+        }
+        const cv = document.getElementById('cad-draft-canvas');
+        let imgUrl = '';
+        try { if (cv) imgUrl = cv.toDataURL('image/png'); } catch (e) {}
+        const titleInp = (typeof window.prompt === 'function')
+          ? window.prompt('Введите название чертежа для отправки преподавателю:', `Чертёж (${objCount} элем.)`)
+          : `Чертёж (${objCount} элем.)`;
+        if (titleInp === null) return;
+        const cleanTitle = String(titleInp || '').trim() || `Чертёж (${objCount} элем.)`;
+        window.GrafikaAuth.submitStudentWork({
+          section: 'Чертёжный редактор',
+          topic: '2D-черчение по ГОСТ',
+          taskTitle: cleanTitle,
+          workSummary: `Выполнен технический чертёж «${cleanTitle}» в Чертёжном редакторе (элементов: ${objCount}).`,
+          imageUrl: imgUrl
+        });
+        showToast(`Чертёж «${cleanTitle}» отправлен преподавателю на проверку!`);
+      });
+    }
+
+    const wsSubBtn = document.getElementById('ws-submit-review-btn');
+    if (wsSubBtn && !wsSubBtn.dataset.bound) {
+      wsSubBtn.dataset.bound = '1';
+      wsSubBtn.addEventListener('click', () => {
+        const u = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        if (!u || u.role !== 'student') {
+          showToast('Отправлять 3D-модели на проверку могут только студенты.');
+          return;
+        }
+        const countEl = document.getElementById('builder-count');
+        const objCount = parseInt((countEl ? countEl.textContent : '0') || '0', 10) || 0;
+        if (objCount <= 0) {
+          showToast('Добавьте хотя бы одну 3D-фигуру на сцену перед отправкой на проверку.');
+          return;
+        }
+        const cv = document.getElementById('builder-canvas');
+        let imgUrl = '';
+        try { if (cv) imgUrl = cv.toDataURL('image/png'); } catch (e) {}
+        const nameInp = document.getElementById('ws-project-name');
+        const projName = (nameInp && nameInp.value.trim()) || `3D-модель (${objCount} объ.)`;
+        window.GrafikaAuth.submitStudentWork({
+          section: '3D-конструктор',
+          topic: '3D-моделирование',
+          taskTitle: projName,
+          workSummary: `Создана 3D-модель «${projName}» в 3D-конструкторе (объектов на сцене: ${objCount}).`,
+          imageUrl: imgUrl
+        });
+        showToast(`3D-модель «${projName}» отправлена преподавателю на проверку!`);
+      });
+    }
+
     // Student Join Group by Invite Code form inside Cabinet (server-enforced lock)
     const cabJoinForm = document.getElementById('cab-join-group-form');
     if (cabJoinForm) {

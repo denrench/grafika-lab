@@ -352,6 +352,7 @@ window.GrafikaPractice = (function () {
     // Immediately send completed practice work to Teacher's «Проверка работ» (Supabase)
     if (user.role === 'student' && window.GrafikaAuth.submitStudentWork) {
       window.GrafikaAuth.submitStudentWork({
+        section: 'Практика',
         lessonId: task.topic_id,
         topic: ch ? ch.title : task.topic_id,
         taskTitle: task.title,
