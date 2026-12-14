@@ -889,6 +889,7 @@ window.GrafikaEdu = (function () {
             </div>
           </div>
         </div>
+        <div id="edu-lesson-video-root" style="margin-top:16px;"></div>
       </div>
 
       <!-- POST-LESSON PRACTICE BLOCK -->
@@ -979,6 +980,16 @@ window.GrafikaEdu = (function () {
         <button type="button" class="btn-primary" id="edu-next-lesson-btn" ${activeLessonIdx >= locLessons.length - 1 ? 'disabled' : ''}>Следующий урок →</button>
       </div>
     `;
+
+    // Mount contextual lesson video slot
+    if (window.GrafikaVideo && document.getElementById('edu-lesson-video-root')) {
+      window.GrafikaVideo.mount('edu-lesson-video-root', `lesson-${les.id}`, {
+        kicker: `УРОК ${les.num} // ВИДЕОРАЗБОР ТЕМЫ`,
+        title: `Видеоурок: ${les.title}`,
+        desc: 'Обучающее видео к текущему уроку. Прикрепите MP4 или WebM для воспроизведения.',
+        compact: true
+      });
+    }
 
     // Render live 3D & Monge Epure example for this lesson
     const mesh = Models.PROJECTION_MODELS[les.modelIdx].build();

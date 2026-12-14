@@ -944,6 +944,9 @@ window.GrafikaTextbook = (function () {
               <div class="tb-callout remember"><strong>📌 Запомни:</strong> ${ch.remember}</div>
               <div class="tb-callout important"><strong>⚠ Важно:</strong> ${ch.important}</div>
             </section>
+            <section class="tb-sec">
+              <div id="tb-chapter-video-root"></div>
+            </section>
           ` : ''}
 
           ${activeSubTab === 'examples' ? `
@@ -1036,6 +1039,16 @@ window.GrafikaTextbook = (function () {
         </div>
       </div>
     `;
+
+    // Mount contextual chapter video slot
+    if (window.GrafikaVideo && document.getElementById('tb-chapter-video-root')) {
+      window.GrafikaVideo.mount('tb-chapter-video-root', `textbook-ch-${ch.id}`, {
+        kicker: `УЧЕБНИК // ГЛАВА ${ch.num} — ВИДЕОМАТЕРИАЛ`,
+        title: `Видеоразбор: ${ch.title}`,
+        desc: 'Обучающий видеоматериал по теме главы. Поддерживаются файлы MP4 и WebM.',
+        compact: true
+      });
+    }
 
     // Bind interactive controls
     readerEl.querySelectorAll('[data-tb-tab]').forEach(btn => {

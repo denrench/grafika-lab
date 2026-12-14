@@ -7804,3 +7804,333 @@ body {
     rgba(148, 163, 184, 0.08) 8px
   );
 }
+
+/* ==========================================================================
+   GRAFIX LAB — VIDEO PLAYER & MEDIA CARDS (.glv-*)
+   ========================================================================== */
+.home-promo-video-section {
+  margin-top: 24px;
+}
+
+.glv-card {
+  background: var(--surface, var(--bg-panel));
+  border: 1.5px solid var(--border, var(--border-line));
+  border-radius: 20px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow, var(--shadow-soft));
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.glv-card.is-compact {
+  padding: 16px 18px;
+  border-radius: 16px;
+}
+
+.glv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.glv-head-text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.glv-title {
+  margin: 4px 0 4px;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-primary, var(--text-main));
+  line-height: 1.25;
+}
+
+.glv-card.is-compact .glv-title {
+  font-size: 16px;
+}
+
+.glv-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-secondary, var(--text-sec));
+}
+
+.glv-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.glv-format-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--deep-accent, var(--accent-cyan));
+  background: var(--accent-cyan-dim, rgba(212, 175, 55, 0.14));
+  border: 1px solid var(--accent-cyan-border, rgba(212, 175, 55, 0.35));
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glv-attach-btn {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.glv-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  background: #0a0c10;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  user-select: none;
+}
+
+.glv-video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: #0a0c10;
+  cursor: pointer;
+}
+
+.glv-big-play {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: radial-gradient(circle at center, rgba(10, 12, 16, 0.18), rgba(10, 12, 16, 0.52));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 2;
+}
+
+.glv-stage.is-playing .glv-big-play {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.glv-big-play-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--deep-accent, #D4AF37), var(--primary, #A99AE8));
+  color: #0b0e14;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(255, 255, 255, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  padding-left: 4px;
+}
+
+.glv-big-play:hover .glv-big-play-ring {
+  transform: scale(1.08);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65), 0 0 0 10px rgba(212, 175, 55, 0.22);
+}
+
+.glv-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 24px 14px 10px;
+  background: linear-gradient(to top, rgba(6, 8, 12, 0.92) 0%, rgba(6, 8, 12, 0.6) 65%, transparent 100%);
+  z-index: 3;
+  transition: opacity 0.25s ease;
+}
+
+.glv-seek-row {
+  margin-bottom: 6px;
+}
+
+.glv-seek {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--deep-accent, #D4AF37) 0%,
+    var(--deep-accent, #D4AF37) var(--glv-pct, 0%),
+    rgba(255, 255, 255, 0.26) var(--glv-pct, 0%),
+    rgba(255, 255, 255, 0.26) 100%
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.glv-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--deep-accent, #D4AF37);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.glv-ctrl-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.glv-ctrl-left,
+.glv-ctrl-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.glv-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.glv-btn:hover {
+  background: rgba(212, 175, 55, 0.26);
+  border-color: rgba(212, 175, 55, 0.6);
+}
+
+.glv-time {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.glv-vol-slider {
+  width: 74px;
+  accent-color: var(--deep-accent, #D4AF37);
+  cursor: pointer;
+}
+
+.glv-placeholder {
+  width: 100%;
+  min-height: 185px;
+  border-radius: 14px;
+  background-size: cover;
+  background-position: center;
+  border: 1.5px dashed var(--accent-cyan-border, rgba(212, 175, 55, 0.4));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 16px;
+  box-sizing: border-box;
+}
+
+.glv-placeholder-inner {
+  text-align: center;
+  max-width: 460px;
+  background: rgba(11, 14, 20, 0.82);
+  backdrop-filter: blur(8px);
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.25);
+  color: #f8fafc;
+}
+
+.glv-ph-icon {
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+
+.glv-placeholder-inner p {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.glv-error-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 12, 16, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  z-index: 4;
+}
+
+.glv-error-box {
+  text-align: center;
+  max-width: 380px;
+  color: #f8fafc;
+}
+
+.glv-error-ico {
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+
+.glv-error-box p {
+  font-size: 12.5px;
+  color: #cbd5e1;
+  margin: 6px 0 12px;
+}
+
+@media (max-width: 768px) {
+  .glv-card,
+  .glv-card.is-compact {
+    padding: 14px 12px !important;
+    border-radius: 16px !important;
+  }
+  .glv-stage {
+    aspect-ratio: 16 / 10;
+    max-height: 62vh;
+  }
+  .glv-big-play-ring {
+    width: 58px;
+    height: 58px;
+  }
+  .glv-vol-slider {
+    display: none;
+  }
+  .glv-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .glv-head-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

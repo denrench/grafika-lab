@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/upgrade.css" />
   <link rel="stylesheet" href="css/identity.css" />
-  <link rel="stylesheet" href="css/redesign.css?v=20261212-nobackdate" />
+  <link rel="stylesheet" href="css/redesign.css?v=20261214-video1" />
   <link rel="stylesheet" href="css/album3d.css" />
   <link rel="stylesheet" href="css/themes.css?v=20261204-obsidian" />
 </head>
@@ -949,6 +949,9 @@
         </div>
       </div>
 
+      <!-- 1B. PLATFORM VIDEO PRESENTATION (BELOW HERO, ABOVE 7 LEARNING SECTIONS) -->
+      <div id="home-promo-video-root" class="home-promo-video-section"></div>
+
       <!-- 2. 7 APPROVED LEARNING SECTIONS (BELOW HERO/INFO, ABOVE CREDITS FOOTER) -->
       <div class="cabinet-hub-section" id="home-learning-sections" style="margin-top:28px;">
         <div class="cab-section-head">
@@ -1470,6 +1473,7 @@
           <span class="ws-sep"></span>
           <button type="button" class="ws-top-btn" id="ws-toggle-ortho-panel" title="3 ортогональные проекции">📐</button>
           <button type="button" class="ws-top-btn ws-c-violet" id="ws-open-models-gallery" title="Готовые 3D-модели">📚 Модели</button>
+          <button type="button" class="ws-top-btn ws-c-amber" id="ws-open-video-demo" title="Видеодемонстрация 3D-конструктора">🎬 Видео</button>
           <button type="button" id="ws-toggle-learning" style="display:none !important;" aria-hidden="true"></button>
           <button type="button" class="ws-top-btn ws-c-cyan" id="ws-fullscreen-btn" title="Полноэкранный режим браузера">⛶ На весь экран</button>
           <button type="button" id="b-clear" style="display:none;" aria-hidden="true"></button>
@@ -1810,6 +1814,22 @@
           </div>
         </div>
       </div>
+
+      <!-- MODAL 4: 3D BUILDER VIDEO DEMO -->
+      <div class="modal-backdrop" id="ws-video-demo-modal" style="display:none;" role="dialog" aria-modal="true" aria-label="Видеодемонстрация 3D-конструктора">
+        <div class="modal-card ws-gallery-modal-card" style="max-width:780px;width:94%;">
+          <div class="modal-header">
+            <div>
+              <span class="tech-kicker">3D-КОНСТРУКТОР // ВИДЕОДЕМОНСТРАЦИЯ</span>
+              <h3 style="margin:2px 0 0;">Работа с 3D-моделями в GRAFIX LAB</h3>
+            </div>
+            <button type="button" class="modal-close" id="ws-video-demo-close" aria-label="Закрыть">✕</button>
+          </div>
+          <div class="modal-body">
+            <div id="ws-video-demo-root"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ==========================================
@@ -2137,6 +2157,9 @@
           <button class="btn-secondary small" data-go="account">Мой прогресс →</button>
         </div>
       </div>
+
+      <!-- PRACTICE VIDEO INSTRUCTION SLOT -->
+      <div id="practice-guide-video-root" style="margin-bottom:20px;"></div>
 
       <!-- TOPIC-BASED CHAPTER TESTS (12 CHAPTERS LINKED TO TEXTBOOK VIA topic_id) -->
       <div id="practice-topics-root" style="margin-bottom:26px;"></div>
@@ -2553,11 +2576,12 @@
   <script src="js/drafting_tasks.js?v=20261208-unified"></script>
   <script src="js/album.js?v=20261209-mobacc3"></script>
   <script src="js/infographics.js?v=20261202"></script>
-  <script src="js/textbook.js"></script>
+  <script src="js/video.js?v=20261214-video1"></script>
+  <script src="js/textbook.js?v=20261214-video1"></script>
   <script src="js/practice.js?v=20261212-nobackdate"></script>
   <script src="js/teacher.js?v=20261212-creategrpbtn"></script>
-  <script src="js/edu.js?v=20261212-moblessons"></script>
-  <script src="js/app.js?v=20261212-noguest"></script>
+  <script src="js/edu.js?v=20261214-video1"></script>
+  <script src="js/app.js?v=20261214-video1"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>

@@ -1527,6 +1527,9 @@
   // 2. NAVIGATION BETWEEN VIEWS
   // ==========================================================================
   function switchView(viewName) {
+    if (window.GrafikaVideo && window.GrafikaVideo.pauseAll) {
+      window.GrafikaVideo.pauseAll();
+    }
     if (viewName === 'store') viewName = 'home';
 
     // Strict registration/login requirement: no guest mode allowed
