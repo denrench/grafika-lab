@@ -427,6 +427,39 @@ window.GrafikaSupabase = (function () {
       return { status: 200, ok: true, data: { ok: true, submission: rowToSubmission(subRow) } };
     }
 
+    if (method === 'GET' && cleanPath === '/api/student/results') {
+      const [subRes, jrnRes] = await Promise.all([
+        sbFetch('grafix_submissions', `student_id=eq.${encodeURIComponent(meRow.id)}&order=submitted_at.desc`, 'GET'),
+        sbFetch('grafix_journal', `student_id=eq.${encodeURIComponent(meRow.id)}&order=entry_date.desc`, 'GET')
+      ]);
+      const submissions = (subRes.ok && Array.isArray(subRes.data)) ? subRes.data.map(rowToSubmission) : [];
+      const journal = (jrnRes.ok && Array.isArray(jrnRes.data)) ? jrnRes.data.map(rowToJournal) : [];
+      const prog = meRow.progress_json || {};
+      const notifications = Array.isArray(prog.gradeNotifications) ? prog.gradeNotifications : [];
+      return {
+        status: 200,
+        ok: true,
+        data: {
+          ok: true,
+          submissions,
+          journal,
+          notifications,
+          teacherName: prog.teacherName || '',
+          user: rowToUser(meRow)
+        }
+      };
+    }
+
+    if (method === 'POST' && cleanPath === '/api/student/notifications/read') {
+      const prog = Object.assign({}, meRow.progress_json || {});
+      if (Array.isArray(prog.gradeNotifications)) {
+        prog.gradeNotifications = prog.gradeNotifications.map(n => Object.assign({}, n, { seen: true }));
+        await sbFetch('grafix_users', `id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', { progress_json: prog });
+        meRow.progress_json = prog;
+      }
+      return { status: 200, ok: true, data: { ok: true } };
+    }
+
     // 8. Teacher endpoints (strictly teacher role & own records)
     if (cleanPath.startsWith('/api/teacher/')) {
       if (meRow.role !== 'teacher') {
@@ -529,6 +562,89 @@ window.GrafikaSupabase = (function () {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       };
+
+      async function verifyTeacherOwnsStudent(studentId) {
+        if (!studentId) return null;
+        const sRes = await sbFetch('grafix_users', `id=eq.${encodeURIComponent(studentId)}&limit=1`, 'GET');
+        if (!sRes.ok || !Array.isArray(sRes.data) || !sRes.data[0]) return null;
+        const stRow = sRes.data[0];
+        if (stRow.teacher_id === meRow.id) return stRow;
+        if (stRow.group_id) {
+          const gRes = await sbFetch('grafix_groups', `id=eq.${encodeURIComponent(stRow.group_id)}&teacher_id=eq.${encodeURIComponent(meRow.id)}&limit=1`, 'GET');
+          if (gRes.ok && Array.isArray(gRes.data) && gRes.data[0]) return stRow;
+        }
+        return null;
+      }
+
+      async function syncGradeToStudentRecord(studentId, entry) {
+        const stRow = await verifyTeacherOwnsStudent(studentId);
+        if (!stRow) return false;
+        const prog = Object.assign({}, stRow.progress_json || {});
+        if (!Array.isArray(prog.gradesHistory)) prog.gradesHistory = [];
+        if (!Array.isArray(prog.gradeNotifications)) prog.gradeNotifications = [];
+
+        const matchIdx = prog.gradesHistory.findIndex(g =>
+          (entry.submissionId && g.submissionId === entry.submissionId) ||
+          (entry.journalKey && g.journalKey === entry.journalKey)
+        );
+        const isUpdate = matchIdx !== -1;
+        const prev = isUpdate ? prog.gradesHistory[matchIdx] : null;
+        const hist = prev && Array.isArray(prev.gradeHistory) ? prev.gradeHistory.slice() : [];
+        hist.unshift({
+          date: nowStr,
+          changedBy: meRow.full_name,
+          prevGrade: prev ? prev.resultPct : null,
+          newGrade: entry.grade,
+          reason: entry.comment || (isUpdate ? 'Обновление оценки преподавателем' : 'Проверка работы преподавателем')
+        });
+
+        const gradeLabel = entry.status === 'needs_revision'
+          ? 'Требуется доработка'
+          : (entry.grade >= 90 ? 'Отлично (5)' : entry.grade >= 75 ? 'Хорошо (4)' : entry.grade >= 60 ? 'Удовл. (3)' : 'Нужно доработать');
+
+        const syncedEntry = {
+          id: (prev && prev.id) || ('tgr_' + Date.now() + '_' + h.randomHex(2)),
+          submissionId: entry.submissionId || null,
+          journalKey: entry.journalKey || null,
+          lessonId: entry.lessonId || '',
+          lessonTitle: entry.topic || 'Проверка преподавателя',
+          taskTitle: entry.taskTitle || 'Задание',
+          date: entry.date,
+          gradedAt: nowStr,
+          gradedBy: meRow.full_name,
+          teacherId: meRow.id,
+          resultPct: entry.grade,
+          gradeLabel,
+          status: entry.status === 'needs_revision' ? 'needs_revision' : 'done',
+          teacherComment: entry.comment || '',
+          wasRevised: isUpdate,
+          updatedNotice: isUpdate ? `Преподаватель ${meRow.full_name} обновил(а) оценку или комментарий` : '',
+          gradeHistory: hist
+        };
+
+        if (isUpdate) prog.gradesHistory[matchIdx] = syncedEntry;
+        else prog.gradesHistory.unshift(syncedEntry);
+
+        prog.gradeNotifications.unshift({
+          id: 'ntf_' + Date.now() + '_' + h.randomHex(2),
+          type: isUpdate ? 'updated' : 'new',
+          taskTitle: entry.taskTitle || entry.topic || 'Задание',
+          grade: entry.grade,
+          comment: entry.comment || '',
+          teacherName: meRow.full_name,
+          date: entry.date,
+          gradedAt: nowStr,
+          status: entry.status || 'teacher_graded',
+          seen: false
+        });
+        if (prog.gradeNotifications.length > 25) {
+          prog.gradeNotifications = prog.gradeNotifications.slice(0, 25);
+        }
+
+        await sbFetch('grafix_users', `id=eq.${encodeURIComponent(stRow.id)}`, 'PATCH', { progress_json: prog });
+        return true;
+      }
+
       const subGrM = cleanPath.match(/^\/api\/teacher\/submissions\/([^/]+)\/grade$/);
       if (method === 'POST' && subGrM) {
         const subId = decodeURIComponent(subGrM[1]);
@@ -539,22 +655,42 @@ window.GrafikaSupabase = (function () {
         }
         const subLookup = await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&teacher_id=eq.${encodeURIComponent(meRow.id)}&limit=1`, 'GET');
         const subRec = (subLookup.ok && Array.isArray(subLookup.data) && subLookup.data[0]) || null;
+        if (!subRec) {
+          return { status: 403, ok: false, data: { ok: false, error: 'Работа не найдена или принадлежит другому преподавателю.' } };
+        }
         const numGrade = (b.grade !== '' && b.grade !== null && b.grade !== undefined) ? Number(b.grade) : null;
+        const commentText = String(b.comment || '').trim();
+        const prevPayload = Object.assign({}, subRec.payload_json || {});
+        const sHist = Array.isArray(prevPayload.gradeHistory) ? prevPayload.gradeHistory.slice() : [];
+        sHist.unshift({
+          date: nowStr,
+          changedBy: meRow.full_name,
+          prevGrade: subRec.grade !== undefined ? subRec.grade : null,
+          newGrade: numGrade,
+          autoScore: prevPayload.autoScore !== undefined ? prevPayload.autoScore : null,
+          comment: commentText
+        });
+        prevPayload.gradeHistory = sHist;
+        prevPayload.gradedBy = meRow.full_name;
+        prevPayload.journalDate = journalDate;
+
         await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', {
           grade: numGrade,
           status: b.status || 'teacher_graded',
-          teacher_comment: b.comment || '',
+          teacher_comment: commentText,
+          payload_json: prevPayload,
           graded_at: nowStr
         });
-        // Automatically write the grade into Electronic Journal under the teacher-specified date
-        if (subRec && b.status !== 'needs_revision' && numGrade !== null && !isNaN(numGrade)) {
+
+        // Automatically write the grade & comment into Electronic Journal under the teacher-specified date
+        if (b.status !== 'needs_revision' && numGrade !== null && !isNaN(numGrade)) {
           const curJ = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}&student_id=eq.${encodeURIComponent(subRec.student_id)}&entry_date=eq.${encodeURIComponent(journalDate)}&limit=1`, 'GET');
           const exJ = (curJ.ok && Array.isArray(curJ.data) && curJ.data[0]) || null;
           const jHist = exJ && Array.isArray(exJ.history_json) ? exJ.history_json.slice() : [];
-          jHist.unshift({ date: nowStr, changedBy: meRow.full_name, prevGrade: exJ ? exJ.grade : null, newGrade: numGrade, comment: b.comment || subRec.task_title || '' });
+          jHist.unshift({ date: nowStr, changedBy: meRow.full_name, prevGrade: exJ ? exJ.grade : null, newGrade: numGrade, comment: commentText || subRec.task_title || '' });
           if (exJ) {
             await sbFetch('grafix_journal', `id=eq.${encodeURIComponent(exJ.id)}`, 'PATCH', {
-              grade: numGrade, topic: subRec.task_title || exJ.topic || '', comment: b.comment || '', history_json: jHist
+              grade: numGrade, topic: subRec.task_title || exJ.topic || '', comment: commentText, history_json: jHist
             });
           } else {
             await sbFetch('grafix_journal', '', 'POST', {
@@ -565,11 +701,23 @@ window.GrafikaSupabase = (function () {
               entry_date: journalDate,
               grade: numGrade,
               topic: subRec.task_title || '',
-              comment: b.comment || '',
+              comment: commentText,
               history_json: jHist
             });
           }
         }
+
+        // Automatically sync grade, teacher comment & notification into the student's Supabase record
+        await syncGradeToStudentRecord(subRec.student_id, {
+          submissionId: subRec.id,
+          topic: prevPayload.topic || subRec.task_title || 'Практическая работа',
+          taskTitle: subRec.task_title || 'Практическая работа',
+          date: journalDate,
+          grade: numGrade,
+          status: b.status || 'teacher_graded',
+          comment: commentText
+        });
+
         return { status: 200, ok: true, data: { ok: true, journalDate } };
       }
       if (method === 'GET' && cleanPath === '/api/teacher/journal') {
@@ -584,16 +732,22 @@ window.GrafikaSupabase = (function () {
           return { status: 400, ok: false, data: { ok: false, error: 'Задним числом оценку ставить нельзя. Выберите сегодняшнюю или будущую дату.' } };
         }
         const stId = b.student_id || b.studentId;
-        const grpId = b.group_id || b.groupId || null;
+        const ownedStudent = await verifyTeacherOwnsStudent(stId);
+        if (!ownedStudent) {
+          return { status: 403, ok: false, data: { ok: false, error: 'Вы можете выставлять оценки только своим студентам.' } };
+        }
+        const grpId = b.group_id || b.groupId || ownedStudent.group_id || null;
+        const commentText = String(b.comment || '').trim();
+        const topicText = String(b.topic || '').trim() || `Оценка в журнале (${entryDate})`;
         const cur = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}&student_id=eq.${encodeURIComponent(stId)}&entry_date=eq.${encodeURIComponent(entryDate)}&limit=1`, 'GET');
         const existing = (cur.ok && cur.data && cur.data[0]) || null;
         const prevGrade = existing ? existing.grade : null;
         const newGrade = (b.grade !== '' && b.grade !== null && b.grade !== undefined) ? Number(b.grade) : null;
         const hist = existing && Array.isArray(existing.history_json) ? existing.history_json.slice() : [];
-        hist.unshift({ date: nowStr, changedBy: meRow.full_name, prevGrade, newGrade, comment: b.comment || '' });
+        hist.unshift({ date: nowStr, changedBy: meRow.full_name, prevGrade, newGrade, comment: commentText });
         if (existing) {
           await sbFetch('grafix_journal', `id=eq.${encodeURIComponent(existing.id)}`, 'PATCH', {
-            grade: newGrade, topic: b.topic || '', comment: b.comment || '', history_json: hist
+            grade: newGrade, topic: topicText, comment: commentText, history_json: hist
           });
         } else {
           await sbFetch('grafix_journal', '', 'POST', {
@@ -603,11 +757,25 @@ window.GrafikaSupabase = (function () {
             group_id: grpId,
             entry_date: entryDate,
             grade: newGrade,
-            topic: b.topic || '',
-            comment: b.comment || '',
+            topic: topicText,
+            comment: commentText,
             history_json: hist
           });
         }
+
+        // Automatically sync journal grade & teacher comment into the student's Supabase record
+        if (newGrade !== null && !isNaN(newGrade)) {
+          await syncGradeToStudentRecord(stId, {
+            journalKey: `jrn_${meRow.id}_${entryDate}`,
+            topic: topicText,
+            taskTitle: topicText,
+            date: entryDate,
+            grade: newGrade,
+            status: 'teacher_graded',
+            comment: commentText
+          });
+        }
+
         return { status: 200, ok: true, data: { ok: true } };
       }
       if (method === 'PUT' && cleanPath === '/api/teacher/profile') {

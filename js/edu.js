@@ -1339,41 +1339,11 @@ window.GrafikaEdu = (function () {
     set('acc-stat-best', best ? `${best}%` : '—');
     set('acc-stat-course', `${compPct}%`);
 
-    // Grades Table (6 columns matching index.html thead)
-    const tbody = document.getElementById('acc-grades-tbody');
-    if (tbody) {
-      tbody.innerHTML = grades.map((g, i) => `
-        <tr class="grade-row-click" data-grade-idx="${i}">
-          <td><strong>${g.lessonTitle || 'Практика'}</strong></td>
-          <td>${g.taskTitle || ''}${g.wasRevised ? ' <span class="help-tag" style="background:var(--surface-secondary);color:var(--deep-accent);">Обновлено</span>' : ''}</td>
-          <td class="mono-muted">${g.date || ''}</td>
-          <td><strong>${g.resultPct}%</strong></td>
-          <td>${g.gradeLabel || ''}</td>
-          <td><span class="status-chip ${g.status}">${g.status === 'done' ? 'Выполнено' : 'Повторить'}</span></td>
-        </tr>
-      `).join('') || '<tr><td colspan="6" class="mono-muted">Пока нет оценённых работ. Пройдите тесты в разделах «Уроки» или «Практика».</td></tr>';
-
-      tbody.querySelectorAll('[data-grade-idx]').forEach(tr => {
-        tr.addEventListener('click', () => {
-          const g = grades[parseInt(tr.dataset.gradeIdx, 10)];
-          const detailBox = document.getElementById('acc-grade-detail');
-          if (detailBox && g) {
-            detailBox.style.display = 'block';
-            const histHtml = (g.gradeHistory && g.gradeHistory.length)
-              ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-tech);"><strong>История изменения оценки:</strong>${g.gradeHistory.map(h => `<div class="mono-muted">${h.prevGrade !== null ? `${h.prevGrade}% → ` : ''}${h.newGrade}% • ${h.date} • ${h.changedBy} — ${h.reason}</div>`).join('')}</div>`
-              : '';
-            detailBox.innerHTML = `
-              ${g.updatedNotice ? `<div style="color:var(--deep-accent);font-weight:700;margin-bottom:4px;">🔔 ${g.updatedNotice}</div>` : ''}
-              <strong>Разбор работы: ${g.taskTitle} (${g.resultPct}%)</strong><br/>
-              <span>Сильные стороны: ${g.strengths}</span><br/>
-              <span>Ошибки: ${g.errors}</span><br/>
-              ${g.teacherComment ? `<span><strong>Комментарий преподавателя:</strong> ${g.teacherComment}</span><br/>` : ''}
-              <span class="accent-cyan">Рекомендация: ${g.recommendation}</span>
-              ${histHtml}
-            `;
-          }
-        });
-      });
+    // Grades Table (5 columns: Урок / Задание | Оценка | Комментарий преподавателя | Дата проверки | Статус)
+    renderUnifiedStudentResultsTable(user, liveStudentCache);
+    ensureStudentLiveSync();
+    if (user.role === 'student' && !liveStudentCache.fetching) {
+      refreshLiveStudentResults(false);
     }
 
     // Individual Teacher Comments
@@ -1453,6 +1423,245 @@ window.GrafikaEdu = (function () {
         ctx.fillText(`#${idx + 1}`, x + barW / 2, h - 14);
       });
     }
+  }
+
+  // ---- LIVE STUDENT RESULTS, TEACHER COMMENTS & NOTIFICATIONS SYNC ----
+  const liveStudentCache = {
+    userId: null,
+    submissions: [],
+    journal: [],
+    notifications: [],
+    toastedIds: new Set(),
+    fetching: false,
+    syncStarted: false
+  };
+
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  function renderUnifiedStudentResultsTable(user, cache) {
+    const tbody = document.getElementById('acc-grades-tbody');
+    const ntfBox = document.getElementById('acc-grade-notifications');
+    if (!tbody) return;
+
+    const subs = (cache && cache.userId === user.id && Array.isArray(cache.submissions)) ? cache.submissions : [];
+    const jrn = (cache && cache.userId === user.id && Array.isArray(cache.journal)) ? cache.journal : [];
+    const ntfs = (cache && cache.userId === user.id && Array.isArray(cache.notifications))
+      ? cache.notifications
+      : (Array.isArray(user.gradeNotifications) ? user.gradeNotifications : []);
+
+    // Render live notification banner for unseen teacher grades/comments
+    if (ntfBox) {
+      const unseen = ntfs.filter(n => n && !n.seen);
+      if (unseen.length > 0 && user.role === 'student') {
+        ntfBox.style.display = 'block';
+        ntfBox.innerHTML = `
+          <div class="acc-ntf-header">
+            <strong>🔔 Новые результаты от преподавателя (${unseen.length})</strong>
+            <button type="button" class="mini-btn" id="acc-ntf-mark-read">Прочитано ✓</button>
+          </div>
+          <div class="acc-ntf-list">
+            ${unseen.slice(0, 5).map(n => `
+              <div class="acc-ntf-item">
+                <div>
+                  <span class="tech-badge cyan" style="font-size:10px;">${n.type === 'updated' ? 'ОБНОВЛЕНО' : 'НОВАЯ ОЦЕНКА'}</span>
+                  <strong>${escHtml(n.taskTitle)}</strong> — <strong class="accent-cyan">${n.grade !== null && n.grade !== undefined ? escHtml(n.grade) + '%' : 'Проверено'}</strong>
+                  ${n.comment ? `<div class="acc-ntf-comment">Комментарий преподавателя (${escHtml(n.teacherName || 'Преподаватель')}): «${escHtml(n.comment)}»</div>` : ''}
+                  <div class="mono-muted" style="font-size:11px;">Дата: ${escHtml(n.date || n.gradedAt || '')}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        const readBtn = document.getElementById('acc-ntf-mark-read');
+        if (readBtn) {
+          readBtn.addEventListener('click', async () => {
+            ntfBox.style.display = 'none';
+            liveStudentCache.notifications = ntfs.map(n => Object.assign({}, n, { seen: true }));
+            if (window.GrafikaApi && window.GrafikaApi.markStudentNotificationsRead) {
+              await window.GrafikaApi.markStudentNotificationsRead();
+            }
+          });
+        }
+      } else {
+        ntfBox.style.display = 'none';
+        ntfBox.innerHTML = '';
+      }
+    }
+
+    // Build unified deduplicated rows (real DB submissions + journal entries + gradesHistory)
+    const rows = [];
+    const seenSubIds = new Set();
+
+    subs.forEach(s => {
+      seenSubIds.add(s.id);
+      const isGraded = s.status === 'teacher_graded' || s.status === 'graded';
+      const isRev = s.status === 'needs_revision';
+      const gradeVal = (s.grade !== null && s.grade !== undefined) ? `${s.grade}%` : (s.autoScore !== null && s.autoScore !== undefined ? `${s.autoScore}% (авто)` : '—');
+      const statusTxt = isGraded ? 'Проверена' : (isRev ? 'На доработке' : 'Ожидает проверки');
+      const statusCls = isGraded ? 'done' : (isRev ? 'warn' : 'pending');
+      const dateStr = s.gradedAt || s.submittedAt || '—';
+      const byTeacher = (s.gradedBy || (s.payload_json && s.payload_json.gradedBy) || user.teacherName || '');
+      rows.push({
+        title: s.taskTitle || s.topic || 'Практическая работа',
+        subtitle: s.topic && s.topic !== s.taskTitle ? s.topic : '',
+        grade: gradeVal,
+        numericGrade: (s.grade !== null && s.grade !== undefined) ? Number(s.grade) : null,
+        comment: String(s.comment || '').trim(),
+        date: dateStr,
+        teacherName: isGraded || isRev ? byTeacher : '',
+        statusTxt,
+        statusCls,
+        history: Array.isArray(s.gradeHistory) ? s.gradeHistory : []
+      });
+    });
+
+    jrn.forEach(j => {
+      const dupSub = rows.find(r => r.date && String(r.date).startsWith(j.date) && r.title === j.topic);
+      if (dupSub) {
+        if (!dupSub.comment && j.comment) dupSub.comment = String(j.comment).trim();
+        return;
+      }
+      rows.push({
+        title: j.topic || 'Оценка в журнале',
+        subtitle: 'Электронный журнал',
+        grade: (j.grade !== null && j.grade !== undefined) ? `${j.grade}%` : '—',
+        numericGrade: (j.grade !== null && j.grade !== undefined) ? Number(j.grade) : null,
+        comment: String(j.comment || '').trim(),
+        date: j.date || '—',
+        teacherName: (j.history && j.history[0] && j.history[0].changedBy) || user.teacherName || '',
+        statusTxt: 'Проверена',
+        statusCls: 'done',
+        history: Array.isArray(j.history) ? j.history : []
+      });
+    });
+
+    (user.gradesHistory || []).forEach(g => {
+      if (g.submissionId && seenSubIds.has(g.submissionId)) return;
+      if (g.journalKey && jrn.some(j => g.journalKey.endsWith(j.date))) return;
+      rows.push({
+        title: g.taskTitle || g.lessonTitle || 'Задание',
+        subtitle: g.lessonTitle && g.lessonTitle !== g.taskTitle ? g.lessonTitle : '',
+        grade: (g.resultPct !== null && g.resultPct !== undefined) ? `${g.resultPct}%` : '—',
+        numericGrade: (g.resultPct !== null && g.resultPct !== undefined) ? Number(g.resultPct) : null,
+        comment: String(g.teacherComment || '').trim(),
+        date: g.gradedAt || g.date || '—',
+        teacherName: g.gradedBy || '',
+        statusTxt: g.status === 'needs_revision' ? 'На доработке' : 'Проверена',
+        statusCls: g.status === 'needs_revision' ? 'warn' : 'done',
+        history: Array.isArray(g.gradeHistory) ? g.gradeHistory : []
+      });
+    });
+
+    const nums = rows.map(r => r.numericGrade).filter(v => v !== null && !isNaN(v));
+    if (nums.length) {
+      const avgEl = document.getElementById('acc-stat-avg');
+      const bestEl = document.getElementById('acc-stat-best');
+      const avgVal = Math.round(nums.reduce((a, b) => a + b, 0) / nums.length);
+      const bestVal = Math.max(...nums);
+      if (avgEl) avgEl.textContent = `${avgVal}%`;
+      if (bestEl) bestEl.textContent = `${bestVal}%`;
+    }
+
+    tbody.innerHTML = rows.map((r, i) => `
+      <tr class="grade-row-click" data-grade-idx="${i}">
+        <td>
+          <strong>${escHtml(r.title)}</strong>
+          ${r.subtitle ? `<div class="mono-muted" style="font-size:11.5px;">${escHtml(r.subtitle)}</div>` : ''}
+        </td>
+        <td><strong class="accent-cyan">${escHtml(r.grade)}</strong></td>
+        <td>
+          ${r.comment
+            ? `<div class="acc-teacher-comment-cell">${escHtml(r.comment)}</div>`
+            : '<span class="mono-muted">—</span>'}
+        </td>
+        <td>
+          <div class="mono-muted">${escHtml(r.date)}</div>
+          ${r.teacherName ? `<div class="mono-muted" style="font-size:11px;">${escHtml(r.teacherName)}</div>` : ''}
+        </td>
+        <td><span class="status-chip ${r.statusCls}">${escHtml(r.statusTxt)}</span></td>
+      </tr>
+    `).join('') || '<tr><td colspan="5" class="mono-muted">Пока нет оценённых работ. Выполните задания в разделах «Уроки» или «Практика» — после проверки преподавателем оценки и комментарии появятся здесь.</td></tr>';
+
+    tbody.querySelectorAll('[data-grade-idx]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const r = rows[parseInt(tr.dataset.gradeIdx, 10)];
+        const detailBox = document.getElementById('acc-grade-detail');
+        if (detailBox && r) {
+          detailBox.style.display = 'block';
+          const histHtml = (r.history && r.history.length)
+            ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-tech);"><strong>История изменений оценки:</strong>${r.history.map(h => `<div class="mono-muted">${h.prevGrade !== null && h.prevGrade !== undefined ? `${h.prevGrade}% → ` : ''}${h.newGrade !== null && h.newGrade !== undefined ? `${h.newGrade}%` : '—'} • ${escHtml(h.date || '')} • ${escHtml(h.changedBy || '')}${h.comment || h.reason ? ` — ${escHtml(h.comment || h.reason)}` : ''}</div>`).join('')}</div>`
+            : '';
+          detailBox.innerHTML = `
+            <strong>${escHtml(r.title)}</strong> — Оценка: <strong class="accent-cyan">${escHtml(r.grade)}</strong> (${escHtml(r.statusTxt)})<br/>
+            ${r.comment ? `<span><strong>Комментарий преподавателя:</strong> ${escHtml(r.comment)}</span><br/>` : '<span class="mono-muted">Комментарий преподавателя пока не добавлен.</span><br/>'}
+            <span class="mono-muted">Дата проверки: ${escHtml(r.date)}${r.teacherName ? ` • Проверил(а): ${escHtml(r.teacherName)}` : ''}</span>
+            ${histHtml}
+          `;
+        }
+      });
+    });
+  }
+
+  async function refreshLiveStudentResults(showToasts) {
+    const user = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+    if (!user || user.role !== 'student' || !window.GrafikaApi || !window.GrafikaApi.getStudentResults || !window.GrafikaApi.getToken()) return;
+    if (liveStudentCache.fetching) return;
+    liveStudentCache.fetching = true;
+    try {
+      const res = await window.GrafikaApi.getStudentResults();
+      if (res && res.ok && res.data) {
+        liveStudentCache.userId = user.id;
+        liveStudentCache.submissions = res.data.submissions || [];
+        liveStudentCache.journal = res.data.journal || [];
+        liveStudentCache.notifications = res.data.notifications || [];
+        if (res.data.user && window.GrafikaAuth.upsertLocalAccount) {
+          window.GrafikaAuth.upsertLocalAccount(res.data.user);
+        }
+        const freshUser = window.GrafikaAuth.getCurrentUser() || user;
+        renderUnifiedStudentResultsTable(freshUser, liveStudentCache);
+
+        const unseen = liveStudentCache.notifications.filter(n => n && !n.seen && !liveStudentCache.toastedIds.has(n.id));
+        if (unseen.length > 0 && showToasts && window.GrafikaShowToast) {
+          const latest = unseen[0];
+          unseen.forEach(n => liveStudentCache.toastedIds.add(n.id));
+          const prefix = latest.type === 'updated' ? 'Преподаватель обновил оценку' : 'Преподаватель проверил работу';
+          window.GrafikaShowToast(`🔔 ${prefix} «${latest.taskTitle}»: ${latest.grade}%${latest.comment ? ` — ${latest.comment}` : ''}`);
+        } else {
+          unseen.forEach(n => liveStudentCache.toastedIds.add(n.id));
+        }
+      }
+    } catch (e) {}
+    liveStudentCache.fetching = false;
+  }
+
+  function ensureStudentLiveSync() {
+    if (liveStudentCache.syncStarted) return;
+    liveStudentCache.syncStarted = true;
+    setInterval(() => {
+      const u = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+      if (u && u.role === 'student') refreshLiveStudentResults(true);
+    }, 8000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        const u = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+        if (u && u.role === 'student') refreshLiveStudentResults(true);
+      }
+    });
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('grafix_progress_sync');
+        bc.onmessage = (ev) => {
+          if (ev && ev.data && ev.data.type === 'grade_updated') {
+            const u = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+            if (u && u.role === 'student') refreshLiveStudentResults(true);
+          }
+        };
+      }
+    } catch (e) {}
   }
 
   // ==========================================================================
@@ -1799,6 +2008,7 @@ window.GrafikaEdu = (function () {
     if (xpBadge) xpBadge.style.display = isTeacher ? 'none' : '';
     const topAccBtn = document.getElementById('topbar-account-btn');
     if (topAccBtn) topAccBtn.dataset.nav = 'account';
+    if (!isTeacher) ensureStudentLiveSync();
 
     // Update Home Welcome Strip & Home Statistics Card from real user account (localized)
     const curLang = (window.GrafikaI18n && window.GrafikaI18n.getLang) ? window.GrafikaI18n.getLang() : 'ru';

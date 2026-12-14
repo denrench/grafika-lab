@@ -692,7 +692,7 @@ window.GrafikaTeacherPortal = (function () {
                     <div class="mono-muted" style="font-size:11.5px;margin-bottom:8px;">Оценка автоматически попадёт в электронный журнал на указанную дату. Задним числом ставить оценку нельзя.</div>
                     <textarea id="rev-cmt-${esc(sub.id)}" rows="2" class="tch-textarea" placeholder="Комментарий преподавателя, замечания и рекомендации...">${esc(sub.comment || '')}</textarea>
                     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
-                      <button type="button" class="btn-primary small" data-submit-grade="${esc(sub.id)}">Подтвердить оценку</button>
+                      <button type="button" class="btn-primary small" data-submit-grade="${esc(sub.id)}">Сохранить оценку и комментарий</button>
                       <button type="button" class="btn-secondary small" data-return-revision="${esc(sub.id)}">Вернуть на доработку</button>
                     </div>
 
@@ -1508,7 +1508,14 @@ window.GrafikaTeacherPortal = (function () {
         if (window.GrafikaShowToast) window.GrafikaShowToast((res.data && res.data.error) || 'Ошибка сохранения оценки.');
         return;
       }
-      if (window.GrafikaShowToast) window.GrafikaShowToast(`Оценка сохранена и записана в журнал на ${chosenDate}!`);
+      if (window.GrafikaShowToast) window.GrafikaShowToast(`Оценка и комментарий сохранены и отправлены студенту (журнал: ${chosenDate})!`);
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const bc = new BroadcastChannel('grafix_progress_sync');
+          bc.postMessage({ type: 'grade_updated', subId, ts: Date.now() });
+          bc.close();
+        }
+      } catch (e) {}
       serverCache.loaded = false;
       await refreshServerTeacherData(teacher);
     }
@@ -1574,7 +1581,14 @@ window.GrafikaTeacherPortal = (function () {
           return;
         }
         state.editingCell = null;
-        if (window.GrafikaShowToast) window.GrafikaShowToast('Оценка в журнале сохранена!');
+        if (window.GrafikaShowToast) window.GrafikaShowToast('Оценка и комментарий сохранены в журнале и синхронизированы со студентом!');
+        try {
+          if (typeof BroadcastChannel !== 'undefined') {
+            const bc = new BroadcastChannel('grafix_progress_sync');
+            bc.postMessage({ type: 'grade_updated', ts: Date.now() });
+            bc.close();
+          }
+        } catch (e) {}
         serverCache.loaded = false;
         await refreshServerTeacherData(teacher);
       });

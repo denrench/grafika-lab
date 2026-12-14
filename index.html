@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/upgrade.css" />
   <link rel="stylesheet" href="css/identity.css" />
-  <link rel="stylesheet" href="css/redesign.css?v=20261214-video1" />
+  <link rel="stylesheet" href="css/redesign.css?v=20261214-gradesync" />
   <link rel="stylesheet" href="css/album3d.css" />
   <link rel="stylesheet" href="css/themes.css?v=20261204-obsidian" />
 </head>
@@ -2368,12 +2368,14 @@
           <div class="stat-box"><span class="stat-val" id="acc-stat-best">—</span><span class="stat-lbl">Лучший результат</span></div>
         </div>
 
+        <div id="acc-grade-notifications" class="acc-grade-notifications" style="display:none;margin-top:14px;" aria-live="polite"></div>
+
         <div class="dash-card" style="margin-top:16px;">
-          <div class="panel-title" data-i18n="acc_grades">РЕЗУЛЬТАТЫ ОБУЧЕНИЯ И ТЕСТОВ</div>
+          <div class="panel-title" data-i18n="acc_grades">РЕЗУЛЬТАТЫ ОБУЧЕНИЯ, ОЦЕНКИ И КОММЕНТАРИИ ПРЕПОДАВАТЕЛЯ</div>
           <div class="grades-table-wrap">
             <table class="grades-table">
               <thead>
-                <tr><th>Урок</th><th>Тест / Задание</th><th>Дата</th><th>Результат</th><th>Оценка</th><th>Статус</th></tr>
+                <tr><th>Урок / Задание</th><th>Оценка</th><th>Комментарий преподавателя</th><th>Дата проверки</th><th>Статус</th></tr>
               </thead>
               <tbody id="acc-grades-tbody"></tbody>
             </table>
@@ -2563,8 +2565,8 @@
   <script src="js/i18n.js?v=20261208-credits"></script>
   <script src="js/locales-edu.js?v=20261201-i18n"></script>
   <script src="js/locales-full.js?v=20261201-i18n"></script>
-  <script src="js/supabase_backend.js?v=20261212-multiteacher"></script>
-  <script src="js/api.js?v=20261212-multiteacher"></script>
+  <script src="js/supabase_backend.js?v=20261214-gradesync"></script>
+  <script src="js/api.js?v=20261214-gradesync"></script>
   <script src="js/auth.js?v=20261212-mobprogress"></script>
   <script src="js/models.js?v=20261202"></script>
   <script src="js/models3d_studio.js?v=20261203-studio"></script>
@@ -2579,8 +2581,8 @@
   <script src="js/video.js?v=20261214-video1"></script>
   <script src="js/textbook.js?v=20261214-video1"></script>
   <script src="js/practice.js?v=20261212-nobackdate"></script>
-  <script src="js/teacher.js?v=20261212-creategrpbtn"></script>
-  <script src="js/edu.js?v=20261214-video1"></script>
+  <script src="js/teacher.js?v=20261214-gradesync"></script>
+  <script src="js/edu.js?v=20261214-gradesync"></script>
   <script src="js/app.js?v=20261214-video1"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
