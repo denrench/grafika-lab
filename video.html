@@ -422,8 +422,8 @@
       <span class="vp-brand-title">GRAFIX <span>LAB</span></span>
       <span class="vp-badge">ПРЕЗЕНТАЦИЯ</span>
     </a>
-    <a href="./" class="vp-go-btn" id="vp-skip-btn">
-      <span>Перейти на сайт</span>
+    <a href="./?from=video" class="vp-go-btn" id="vp-skip-btn">
+      <span>Пропустить видео</span>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
     </a>
   </header>
@@ -451,7 +451,7 @@
             <p id="vp-redirect-msg">Автоматический переход на главную страницу через 2 сек...</p>
             <div class="vp-redirect-track"><div class="vp-redirect-fill" id="vp-redirect-fill"></div></div>
             <div class="vp-overlay-actions">
-              <a href="./" class="vp-go-btn" id="vp-ended-go-btn">Перейти на сайт →</a>
+              <a href="./?from=video" class="vp-go-btn" id="vp-ended-go-btn">Перейти к регистрации →</a>
             </div>
           </div>
         </div>
@@ -464,7 +464,7 @@
             <p>Проверьте подключение к интернету или перейдите сразу на главную страницу платформы GRAFIX LAB.</p>
             <div class="vp-overlay-actions">
               <button type="button" class="vp-go-btn secondary" id="vp-retry-btn">Повторить</button>
-              <a href="./" class="vp-go-btn" id="vp-err-go-btn">Перейти на сайт →</a>
+              <a href="./?from=video" class="vp-go-btn" id="vp-err-go-btn">Перейти на сайт →</a>
             </div>
           </div>
         </div>
@@ -558,9 +558,32 @@
         seek.style.setProperty('--pct', (pct / 10) + '%');
       }
 
+      function markIntroSeen() {
+        try { localStorage.setItem('grafix_intro_video_seen', '1'); } catch (e) {}
+        try { document.cookie = 'grafix_intro_seen=1; max-age=315360000; path=/; SameSite=Lax'; } catch (e) {}
+      }
+
       function goToMainSite() {
         if (redirectTimer) clearTimeout(redirectTimer);
-        window.location.replace('./');
+        markIntroSeen();
+        window.location.replace('./?from=video');
+      }
+
+      ['vp-skip-btn', 'vp-ended-go-btn', 'vp-err-go-btn'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('click', (e) => {
+            e.preventDefault();
+            goToMainSite();
+          });
+        }
+      });
+      const brandLink = document.querySelector('.vp-brand');
+      if (brandLink) {
+        brandLink.addEventListener('click', (e) => {
+          e.preventDefault();
+          goToMainSite();
+        });
       }
 
       function togglePlay() {

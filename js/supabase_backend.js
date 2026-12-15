@@ -224,6 +224,7 @@ window.GrafikaSupabase = (function () {
         join_code: joinCode,
         language: b.language || (window.GrafikaI18n ? window.GrafikaI18n.getLang() : 'ru'),
         progress_json: {
+          introVideoSeen: true,
           teacherName: grpRow.teacher_name || '',
           groupCourse: grpRow.course || 'Инженерная графика'
         },
@@ -274,7 +275,7 @@ window.GrafikaSupabase = (function () {
         position: b.position || 'Преподаватель',
         subject: b.subject || 'Инженерная графика',
         language: b.language || (window.GrafikaI18n ? window.GrafikaI18n.getLang() : 'ru'),
-        progress_json: { contactEmail: emailVal },
+        progress_json: { contactEmail: emailVal, introVideoSeen: true },
         created_at: today,
         last_activity: nowStr
       };
@@ -322,8 +323,10 @@ window.GrafikaSupabase = (function () {
       }
       const tok = 'sb_' + Date.now() + '_' + h.randomHex(10);
       await sbFetch('grafix_sessions', '', 'POST', { token: tok, user_id: matched.id });
-      await sbFetch('grafix_users', `id=eq.${encodeURIComponent(matched.id)}`, 'PATCH', { last_activity: nowStr });
+      const nextProg = Object.assign({}, matched.progress_json || {}, { introVideoSeen: true });
+      await sbFetch('grafix_users', `id=eq.${encodeURIComponent(matched.id)}`, 'PATCH', { last_activity: nowStr, progress_json: nextProg });
       matched.last_activity = nowStr;
+      matched.progress_json = nextProg;
       return { status: 200, ok: true, data: { ok: true, token: tok, user: await enrichStudentGroupMeta(matched) } };
     }
 
@@ -370,7 +373,7 @@ window.GrafikaSupabase = (function () {
 
     // 7. Student endpoints
     if (method === 'PUT' && cleanPath === '/api/student/progress') {
-      const safe = ['level','points','bonusPoints','currentChapter','readChapters','textbookBookmarks','lastAlbumPage','completedLessons','inProgressLessons','lessonScores','gradesHistory','practiceResults','completedPracticeTasks','completedTests','draftingWorks','dailyQuests','dailyRewardDates','pointsLedger','rewardedKeys','ownedStoreItems','achievements','hintsInventory','topicStats','savedConstructions','language','theme','selectedColorTheme','colorMode'];
+      const safe = ['introVideoSeen','level','points','bonusPoints','currentChapter','readChapters','textbookBookmarks','lastAlbumPage','completedLessons','inProgressLessons','lessonScores','gradesHistory','practiceResults','completedPracticeTasks','completedTests','draftingWorks','dailyQuests','dailyRewardDates','pointsLedger','rewardedKeys','ownedStoreItems','achievements','hintsInventory','topicStats','savedConstructions','language','theme','selectedColorTheme','colorMode'];
       const prog = Object.assign({}, meRow.progress_json || {});
       safe.forEach(k => { if (b[k] !== undefined) prog[k] = b[k]; });
       const patch = { progress_json: prog, last_activity: nowStr };

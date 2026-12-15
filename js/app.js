@@ -328,9 +328,16 @@
 
     function enterPlatformWithUser(user) {
       if (!user || !window.GrafikaAuth || !window.GrafikaAuth.isServerVerified()) {
-        lockProtectedViews('auth-panel-roles');
+        const hasReg = localStorage.getItem('grafix_has_registered') === '1';
+        lockProtectedViews(hasReg ? 'auth-panel-login' : 'auth-panel-roles');
         return;
       }
+      // Permanently disable auto-intro video for registered/authenticated users
+      try {
+        localStorage.setItem('grafix_intro_video_seen', '1');
+        localStorage.setItem('grafix_has_registered', '1');
+        document.cookie = 'grafix_intro_seen=1; max-age=315360000; path=/; SameSite=Lax';
+      } catch (e) {}
       isGuestMode = false;
       try { sessionStorage.removeItem('grafika_guest_mode'); } catch (e) {}
       applyGuestUI(false);
@@ -379,7 +386,10 @@
     if (initialRoute.target || initialRoute.directStudentId) {
       pendingAuthRedirect = initialRoute;
     }
-    lockProtectedViews('auth-panel-roles');
+    const defaultAuthPanel = (function () {
+      try { return localStorage.getItem('grafix_has_registered') === '1' ? 'auth-panel-login' : 'auth-panel-roles'; } catch (e) { return 'auth-panel-roles'; }
+    })();
+    lockProtectedViews(defaultAuthPanel);
 
     if (window.GrafikaAuth.hydrateFromServer) {
       window.GrafikaAuth.hydrateFromServer().then((srvUser) => {
@@ -388,13 +398,13 @@
           enforceRoleUrlGuard();
         } else {
           try { sessionStorage.removeItem('grafika_guest_mode'); } catch (e) {}
-          lockProtectedViews('auth-panel-roles');
+          lockProtectedViews(defaultAuthPanel);
           if (initialRoute.target) {
             window.history.replaceState(null, '', window.location.pathname + window.location.search + '#auth');
           }
         }
       }).catch(() => {
-        lockProtectedViews('auth-panel-roles');
+        lockProtectedViews(defaultAuthPanel);
       });
     }
 

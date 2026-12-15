@@ -29,6 +29,28 @@
         if (!valid[t]) t = 'obsidian-gold';
         document.documentElement.setAttribute('data-theme', t);
         document.documentElement.setAttribute('data-mode', m === 'light' ? 'light' : 'dark');
+
+        // One-time pre-registration presentation video gate (never shown after watch/skip/registration/login)
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('from') === 'video' || params.get('skip_intro') === '1') {
+          localStorage.setItem('grafix_intro_video_seen', '1');
+          document.cookie = 'grafix_intro_seen=1; max-age=315360000; path=/; SameSite=Lax';
+          params.delete('from');
+          params.delete('skip_intro');
+          var cleanSearch = params.toString();
+          var cleanUrl = window.location.pathname + (cleanSearch ? '?' + cleanSearch : '') + (window.location.hash || '');
+          try { window.history.replaceState(null, '', cleanUrl); } catch (e2) {}
+        } else {
+          var seenIntro = localStorage.getItem('grafix_intro_video_seen') === '1' ||
+            document.cookie.indexOf('grafix_intro_seen=1') !== -1 ||
+            localStorage.getItem('grafix_has_registered') === '1' ||
+            Boolean(localStorage.getItem('grafika_api_token')) ||
+            Boolean(localStorage.getItem('grafika_auth_session_v1')) ||
+            Boolean(sessionStorage.getItem('grafika_auth_session_v1'));
+          if (!seenIntro) {
+            window.location.replace('video.html');
+          }
+        }
       } catch(e){}
     })();
   </script>
@@ -2544,7 +2566,7 @@
   <script src="js/i18n.js?v=20261208-credits"></script>
   <script src="js/locales-edu.js?v=20261201-i18n"></script>
   <script src="js/locales-full.js?v=20261201-i18n"></script>
-  <script src="js/supabase_backend.js?v=20261214-reviews2"></script>
+  <script src="js/supabase_backend.js?v=20261215-introonce"></script>
   <script src="js/api.js?v=20261214-reviews2"></script>
   <script src="js/auth.js?v=20261212-mobprogress"></script>
   <script src="js/models.js?v=20261202"></script>
@@ -2561,7 +2583,7 @@
   <script src="js/practice.js?v=20261214-reviews2"></script>
   <script src="js/teacher.js?v=20261214-reviews2"></script>
   <script src="js/edu.js?v=20261215-novid"></script>
-  <script src="js/app.js?v=20261214-reviews2"></script>
+  <script src="js/app.js?v=20261215-introonce"></script>
   <script src="js/identity.js"></script>
   <script src="js/hero3d.js?v=20261202"></script>
 </body>
