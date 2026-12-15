@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GRAFIX LAB — Презентационное видео</title>
+  <meta name="description" content="Презентационное видео образовательной 3D-платформы инженерной графики GRAFIX LAB." />
+  <meta property="og:title" content="GRAFIX LAB — Презентация платформы" />
+  <meta property="og:description" content="Посмотрите презентационное видео GRAFIX LAB — после завершения вы автоматически перейдёте на платформу." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080a0f;
+      --surface: #11151e;
+      --border: rgba(212, 175, 55, 0.24);
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.14);
+      --gold-bright: #f0cf65;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: clip;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(212, 175, 55, 0.08), transparent 42%),
+        radial-gradient(circle at 82% 90%, rgba(212, 175, 55, 0.06), transparent 45%),
+        linear-gradient(rgba(212, 175, 55, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212, 175, 55, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    }
+
+    .vp-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(8, 10, 15, 0.82);
+      backdrop-filter: blur(12px);
+    }
+
+    .vp-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .vp-brand-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .vp-brand-title span {
+      color: var(--gold);
+    }
+
+    .vp-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 9px;
+      border-radius: 999px;
+      color: var(--gold-bright);
+      background: var(--gold-soft);
+      border: 1px solid var(--border);
+    }
+
+    .vp-go-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 11px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, var(--gold), #b89124);
+      color: #090b10;
+      font-weight: 700;
+      font-size: 13.5px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .vp-go-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.32);
+      filter: brightness(1.06);
+    }
+
+    .vp-go-btn.secondary {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .vp-go-btn.secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: none;
+    }
+
+    .vp-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 20px 28px;
+    }
+
+    .vp-shell {
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .vp-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100dvh - 155px);
+      background: #05070b;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      user-select: none;
+      outline: none;
+    }
+
+    .vp-video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      background: #05070b;
+      cursor: pointer;
+    }
+
+    .vp-big-play {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: radial-gradient(circle at center, rgba(8, 10, 15, 0.16), rgba(8, 10, 15, 0.56));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      cursor: pointer;
+      z-index: 2;
+      transition: opacity 0.25s ease;
+    }
+
+    .vp-stage.is-playing .vp-big-play {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .vp-play-circle {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-left: 5px;
+      background: linear-gradient(135deg, var(--gold-bright), var(--gold));
+      color: #080a0f;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.6), 0 0 0 8px rgba(212, 175, 55, 0.22);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .vp-big-play:hover .vp-play-circle {
+      transform: scale(1.07);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 0 12px rgba(212, 175, 55, 0.28);
+    }
+
+    .vp-play-caption {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #e2e8f0;
+      background: rgba(8, 10, 15, 0.7);
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+    }
+
+    .vp-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 28px 16px 12px;
+      background: linear-gradient(to top, rgba(5, 7, 11, 0.94) 0%, rgba(5, 7, 11, 0.64) 65%, transparent 100%);
+      z-index: 3;
+    }
+
+    .vp-seek {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      background: linear-gradient(
+        to right,
+        var(--gold) 0%,
+        var(--gold) var(--pct, 0%),
+        rgba(255, 255, 255, 0.24) var(--pct, 0%),
+        rgba(255, 255, 255, 0.24) 100%
+      );
+      outline: none;
+      cursor: pointer;
+    }
+
+    .vp-seek::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--gold);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    .vp-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .vp-ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vp-icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.09);
+      color: #f8fafc;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .vp-icon-btn:hover {
+      background: rgba(212, 175, 55, 0.24);
+      border-color: rgba(212, 175, 55, 0.6);
+    }
+
+    .vp-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .vp-vol {
+      width: 82px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .vp-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 10, 15, 0.9);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 5;
+      text-align: center;
+    }
+
+    .vp-overlay.is-visible {
+      display: flex;
+    }
+
+    .vp-overlay-card {
+      max-width: 440px;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    .vp-overlay-card h2 {
+      margin: 6px 0 8px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .vp-overlay-card p {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .vp-redirect-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .vp-redirect-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+      transition: width 2s linear;
+    }
+
+    .vp-overlay-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .vp-footer-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    @media (max-width: 768px) {
+      .vp-topbar {
+        padding: 12px 14px;
+      }
+      .vp-badge {
+        display: none;
+      }
+      .vp-brand-title {
+        font-size: 17px;
+      }
+      .vp-go-btn {
+        padding: 8px 13px;
+        font-size: 12.5px;
+      }
+      .vp-main {
+        padding: 12px 10px 20px;
+      }
+      .vp-stage {
+        border-radius: 14px;
+        aspect-ratio: 16 / 10;
+        max-height: calc(100dvh - 150px);
+      }
+      .vp-play-circle {
+        width: 64px;
+        height: 64px;
+      }
+      .vp-vol {
+        display: none;
+      }
+      .vp-icon-btn {
+        width: 40px;
+        height: 40px;
+      }
+      .vp-footer-hint {
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="vp-topbar">
+    <a href="./" class="vp-brand" aria-label="GRAFIX LAB — на главную">
+      <span class="vp-brand-title">GRAFIX <span>LAB</span></span>
+      <span class="vp-badge">ПРЕЗЕНТАЦИЯ</span>
+    </a>
+    <a href="./" class="vp-go-btn" id="vp-skip-btn">
+      <span>Перейти на сайт</span>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+    </a>
+  </header>
+
+  <main class="vp-main">
+    <div class="vp-shell">
+      <div class="vp-stage" id="vp-stage" tabindex="0" aria-label="Презентационное видео GRAFIX LAB">
+        <video class="vp-video" id="vp-video" playsinline preload="metadata">
+          <source src="assets/videos/grafix-lab-promo.mp4" type="video/mp4" />
+          Ваш браузер не поддерживает воспроизведение HTML5-видео.
+        </video>
+
+        <button type="button" class="vp-big-play" id="vp-big-play" aria-label="Смотреть презентацию">
+          <span class="vp-play-circle">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+          </span>
+          <span class="vp-play-caption">СМОТРЕТЬ ПРЕЗЕНТАЦИЮ GRAFIX LAB</span>
+        </button>
+
+        <!-- END-OF-VIDEO AUTO-REDIRECT OVERLAY -->
+        <div class="vp-overlay" id="vp-ended-overlay" role="status" aria-live="polite">
+          <div class="vp-overlay-card">
+            <span class="vp-badge">ПРЕЗЕНТАЦИЯ ЗАВЕРШЕНА</span>
+            <h2>Добро пожаловать в GRAFIX LAB</h2>
+            <p id="vp-redirect-msg">Автоматический переход на главную страницу через 2 сек...</p>
+            <div class="vp-redirect-track"><div class="vp-redirect-fill" id="vp-redirect-fill"></div></div>
+            <div class="vp-overlay-actions">
+              <a href="./" class="vp-go-btn" id="vp-ended-go-btn">Перейти на сайт →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ERROR FALLBACK OVERLAY -->
+        <div class="vp-overlay" id="vp-error-overlay" role="alert">
+          <div class="vp-overlay-card">
+            <span class="vp-badge">ВИДЕО НЕДОСТУПНО</span>
+            <h2>Не удалось загрузить видео</h2>
+            <p>Проверьте подключение к интернету или перейдите сразу на главную страницу платформы GRAFIX LAB.</p>
+            <div class="vp-overlay-actions">
+              <button type="button" class="vp-go-btn secondary" id="vp-retry-btn">Повторить</button>
+              <a href="./" class="vp-go-btn" id="vp-err-go-btn">Перейти на сайт →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- MINIMAL PLAYER CONTROLS -->
+        <div class="vp-controls" aria-label="Управление видео">
+          <input type="range" class="vp-seek" id="vp-seek" min="0" max="1000" value="0" step="1" aria-label="Перемотка видео" />
+          <div class="vp-ctrl-row">
+            <div class="vp-ctrl-group">
+              <button type="button" class="vp-icon-btn" id="vp-play-btn" aria-label="Воспроизвести / Пауза" title="Воспроизвести / Пауза">
+                <svg id="vp-ico-play" width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+                <svg id="vp-ico-pause" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              </button>
+              <span class="vp-time"><span id="vp-cur">00:00</span> / <span id="vp-dur">00:00</span></span>
+            </div>
+            <div class="vp-ctrl-group">
+              <button type="button" class="vp-icon-btn" id="vp-mute-btn" aria-label="Звук" title="Включить / выключить звук">
+                <svg id="vp-ico-vol" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <svg id="vp-ico-muted" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+              </button>
+              <input type="range" class="vp-vol" id="vp-vol" min="0" max="1" step="0.05" value="1" aria-label="Громкость" />
+              <button type="button" class="vp-icon-btn" id="vp-fs-btn" aria-label="Полноэкранный режим" title="На весь экран">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vp-footer-hint">
+        <span>После завершения презентации вы автоматически перейдёте на главную страницу GRAFIX LAB.</span>
+        <span>Space — пауза • F — весь экран • M — звук</span>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const stage = document.getElementById('vp-stage');
+      const video = document.getElementById('vp-video');
+      const bigPlay = document.getElementById('vp-big-play');
+      const playBtn = document.getElementById('vp-play-btn');
+      const icoPlay = document.getElementById('vp-ico-play');
+      const icoPause = document.getElementById('vp-ico-pause');
+      const seek = document.getElementById('vp-seek');
+      const curEl = document.getElementById('vp-cur');
+      const durEl = document.getElementById('vp-dur');
+      const muteBtn = document.getElementById('vp-mute-btn');
+      const icoVol = document.getElementById('vp-ico-vol');
+      const icoMuted = document.getElementById('vp-ico-muted');
+      const volSlider = document.getElementById('vp-vol');
+      const fsBtn = document.getElementById('vp-fs-btn');
+      const endedOverlay = document.getElementById('vp-ended-overlay');
+      const redirectFill = document.getElementById('vp-redirect-fill');
+      const errorOverlay = document.getElementById('vp-error-overlay');
+      const retryBtn = document.getElementById('vp-retry-btn');
+
+      let redirectTimer = null;
+
+      function fmt(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        const t = Math.floor(sec);
+        const m = Math.floor(t / 60);
+        const s = t % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function syncPlay() {
+        const playing = !video.paused && !video.ended;
+        stage.classList.toggle('is-playing', playing);
+        icoPlay.style.display = playing ? 'none' : '';
+        icoPause.style.display = playing ? '' : 'none';
+      }
+
+      function syncVol() {
+        const muted = video.muted || video.volume === 0;
+        icoVol.style.display = muted ? 'none' : '';
+        icoMuted.style.display = muted ? '' : 'none';
+        volSlider.value = muted ? '0' : String(video.volume);
+      }
+
+      function syncTime() {
+        const d = video.duration || 0;
+        const c = video.currentTime || 0;
+        curEl.textContent = fmt(c);
+        durEl.textContent = fmt(d);
+        const pct = d > 0 ? Math.min(1000, Math.round((c / d) * 1000)) : 0;
+        seek.value = String(pct);
+        seek.style.setProperty('--pct', (pct / 10) + '%');
+      }
+
+      function goToMainSite() {
+        if (redirectTimer) clearTimeout(redirectTimer);
+        window.location.replace('./');
+      }
+
+      function togglePlay() {
+        if (errorOverlay.classList.contains('is-visible')) return;
+        if (endedOverlay.classList.contains('is-visible')) {
+          if (redirectTimer) clearTimeout(redirectTimer);
+          endedOverlay.classList.remove('is-visible');
+        }
+        if (video.paused || video.ended) {
+          const p = video.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              errorOverlay.classList.add('is-visible');
+            });
+          }
+        } else {
+          video.pause();
+        }
+      }
+
+      bigPlay.addEventListener('click', togglePlay);
+      playBtn.addEventListener('click', togglePlay);
+      video.addEventListener('click', togglePlay);
+
+      video.addEventListener('play', () => {
+        errorOverlay.classList.remove('is-visible');
+        syncPlay();
+      });
+      video.addEventListener('pause', syncPlay);
+      video.addEventListener('loadedmetadata', syncTime);
+      video.addEventListener('timeupdate', syncTime);
+      video.addEventListener('volumechange', syncVol);
+
+      // Auto-redirect to GRAFIX LAB main page after a short 2-second finish pause
+      video.addEventListener('ended', () => {
+        syncPlay();
+        if (document.fullscreenElement && document.exitFullscreen) {
+          try { document.exitFullscreen(); } catch (e) {}
+        }
+        endedOverlay.classList.add('is-visible');
+        requestAnimationFrame(() => {
+          redirectFill.style.width = '100%';
+        });
+        redirectTimer = setTimeout(goToMainSite, 2000);
+      });
+
+      const showErr = () => {
+        errorOverlay.classList.add('is-visible');
+        syncPlay();
+      };
+      video.addEventListener('error', showErr);
+      const srcEl = video.querySelector('source');
+      if (srcEl) srcEl.addEventListener('error', showErr);
+
+      retryBtn.addEventListener('click', () => {
+        errorOverlay.classList.remove('is-visible');
+        video.load();
+        togglePlay();
+      });
+
+      seek.addEventListener('input', () => {
+        const d = video.duration || 0;
+        if (d > 0) video.currentTime = (Number(seek.value) / 1000) * d;
+        seek.style.setProperty('--pct', (Number(seek.value) / 10) + '%');
+      });
+
+      muteBtn.addEventListener('click', () => {
+        video.muted = !video.muted;
+        if (!video.muted && video.volume === 0) video.volume = 0.85;
+        syncVol();
+      });
+
+      volSlider.addEventListener('input', () => {
+        const v = Number(volSlider.value);
+        video.volume = v;
+        video.muted = v === 0;
+        syncVol();
+      });
+
+      fsBtn.addEventListener('click', () => {
+        try {
+          if (document.fullscreenElement) document.exitFullscreen();
+          else if (stage.requestFullscreen) stage.requestFullscreen();
+          else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        } catch (e) {}
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.key === 'k' || e.key === 'K') {
+          e.preventDefault();
+          togglePlay();
+        } else if (e.key === 'm' || e.key === 'M') {
+          muteBtn.click();
+        } else if (e.key === 'f' || e.key === 'F') {
+          fsBtn.click();
+        } else if (e.key === 'ArrowRight') {
+          video.currentTime = Math.min(video.duration || 0, video.currentTime + 5);
+        } else if (e.key === 'ArrowLeft') {
+          video.currentTime = Math.max(0, video.currentTime - 5);
+        }
+      });
+
+      syncPlay();
+      syncVol();
+      syncTime();
+    })();
+  </script>
+</body>
+</html>
