@@ -52,12 +52,19 @@ window.GrafikaTeacherPortal = (function () {
     searchQuery: '',
     sortBy: 'lname_asc',
     selectedStudentId: null,
-    // Reviews
+    // Reviews (3-level drill-down: Groups -> Group Students -> Student Detailed Review)
+    revGroupId: null,
+    revStudentId: null,
+    revGroupFilter: 'all', // 'all' | 'has_pending' | 'in_progress' | 'needs_revision' | 'all_checked'
     revStudent: 'all',
     revStatus: 'all',
     revDate: '',
     openReviewSubId: null,
+    annotMode: 'error', // 'error' | 'good'
+    draftAnnotations: {}, // { [subId]: [{ x, y, type, note }] }
     lightboxImageUrl: null,
+    // Analytics (2-level: Group Comparison -> Group Deep-Dive)
+    analyticsGroupId: null,
     // Electronic Journal (Sep 1 – Jun 30)
     journalYearStart: getDefaultAcademicYearStart(),
     journalMonthKey: getDefaultAcademicMonthKey(),
@@ -605,118 +612,360 @@ window.GrafikaTeacherPortal = (function () {
     `;
   }
 
-  // ---- SECTION 3: WORK REVIEWS (WITH FULL VIEWER, IMAGE LIGHTBOX, MANUAL OVERRIDE & AUDIT HISTORY) ----
-  function renderReviewsSection(students, subs) {
-    let list = subs.slice();
-    if (state.revStudent !== 'all') list = list.filter(s => (s.student_id === state.revStudent || s.studentId === state.revStudent));
-    if (state.revStatus !== 'all') list = list.filter(s => s.status === state.revStatus);
-    if (state.revDate) list = list.filter(s => s.submittedAt === state.revDate);
+  const LESSON_CATALOG = [
+    { id: 'les-01', num: '01', title: 'Основы инженерной графики и ЕСКД' },
+    { id: 'les-02', num: '02', title: 'Чертёжные линии ГОСТ, форматы и масштабы' },
+    { id: 'les-03', num: '03', title: 'Деление отрезков, перпендикуляры и сопряжения' },
+    { id: 'les-04', num: '04', title: 'Плоские фигуры: окружности, дуги и многоугольники' },
+    { id: 'les-05', num: '05', title: 'Многогранники и тела вращения в 3D' },
+    { id: 'les-06', num: '06', title: 'Три основных вида предмета (V, H, W)' },
+    { id: 'les-07', num: '07', title: 'Эпюр Монжа и построение третьего вида через 45°' },
+    { id: 'les-08', num: '08', title: 'Изометрические оси 120° и построение овала' },
+    { id: 'les-09', num: '09', title: 'Разрезы и сечения деталей по ГОСТ 2.305' },
+    { id: 'les-10', num: '10', title: 'Нанесение размеров и предельных отклонений' },
+    { id: 'les-11', num: '11', title: 'Резьбовые и разъёмные соединения' },
+    { id: 'les-12', num: '12', title: 'Чтение и деталирование сборочных чертежей' }
+  ];
+
+  function getStudentStartedCount(st) {
+    const startedObj = (st && st.startedLessons && typeof st.startedLessons === 'object') ? st.startedLessons : {};
+    const compArr = Array.isArray(st && st.completedLessons) ? st.completedLessons : [];
+    return new Set([...Object.keys(startedObj), ...compArr]).size;
+  }
+
+  function getStudentInProgressCount(st) {
+    const startedObj = (st && st.startedLessons && typeof st.startedLessons === 'object') ? st.startedLessons : {};
+    const compSet = new Set(Array.isArray(st && st.completedLessons) ? st.completedLessons : []);
+    return Object.keys(startedObj).filter(id => !compSet.has(id)).length;
+  }
+
+  // ---- SECTION 3: 3-LEVEL WORK REVIEWS (GROUPS -> GROUP STUDENTS -> STUDENT DETAILED REVIEW & DRAWING ANNOTATIONS) ----
+  function renderReviewsSection(allGroups, allStudents, allSubs, allJournal, expectedTasks) {
+    const activeGroups = allGroups.filter(g => !g.archived);
+
+    // LEVEL 1: LIST OF TEACHER'S GROUPS
+    if (!state.revGroupId) {
+      return `
+        <div class="dash-card tch-section-card">
+          <div class="tch-section-head">
+            <div>
+              <h3 class="tch-section-title">Проверка работ — выберите группу (${activeGroups.length})</h3>
+              <p class="mono-muted">Нажмите на группу, чтобы увидеть студентов, начатые ими уроки и работы на проверку.</p>
+            </div>
+          </div>
+          ${activeGroups.length === 0 ? `
+            <div class="tch-empty-state">
+              <p>У вас пока нет учебных групп. Создайте группу в разделе <strong>«Аккаунт → Мои группы»</strong>.</p>
+            </div>
+          ` : `
+            <div class="tch-rev-groups-grid">
+              ${activeGroups.map(g => {
+                const gid = g.group_id || g.id;
+                const grpStudents = allStudents.filter(s => s.group_id === gid || s.groupId === gid);
+                const stIds = new Set(grpStudents.map(s => s.id));
+                const grpSubs = allSubs.filter(s => s.group_id === gid || s.groupId === gid || stIds.has(s.student_id) || stIds.has(s.studentId));
+                const startedSum = grpStudents.reduce((sum, st) => sum + getStudentStartedCount(st), 0);
+                const pendingCnt = grpSubs.filter(s => s.status === 'sent' || s.status === 'pending_review' || s.status === 'reviewing').length;
+                const avgProg = grpStudents.length
+                  ? Math.round(grpStudents.reduce((sum, st) => sum + analyzeStudent(st, grpSubs, allJournal, expectedTasks).progress, 0) / grpStudents.length)
+                  : 0;
+                return `
+                  <button type="button" class="tch-rev-group-card" data-rev-open-group="${esc(gid)}">
+                    <div class="tch-rev-grp-top">
+                      <strong class="tch-rev-grp-name">${esc(g.name)}</strong>
+                      ${pendingCnt > 0 ? `<span class="status-chip pending">${pendingCnt} ждут проверки</span>` : `<span class="status-chip done">Всё проверено</span>`}
+                    </div>
+                    <div class="tch-rev-grp-metrics">
+                      <div><span>Студентов</span><strong>${grpStudents.length}</strong></div>
+                      <div><span>Начато уроков</span><strong>${startedSum}</strong></div>
+                      <div><span>Ожидают проверки</span><strong class="accent-cyan">${pendingCnt}</strong></div>
+                      <div><span>Прогресс группы</span><strong>${avgProg}%</strong></div>
+                    </div>
+                    <div class="tch-mini-progress" style="margin-top:10px;">
+                      <div class="tch-mini-progress-bar"><div style="width:${avgProg}%"></div></div>
+                      <span>${avgProg}%</span>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    const activeGrp = allGroups.find(g => (g.group_id || g.id) === state.revGroupId);
+    const grpStudents = allStudents
+      .filter(s => s.group_id === state.revGroupId || s.groupId === state.revGroupId)
+      .slice()
+      .sort((a, b) => getFullName(a).localeCompare(getFullName(b), 'ru'));
+    const grpStIds = new Set(grpStudents.map(s => s.id));
+    const grpSubs = allSubs.filter(s => s.group_id === state.revGroupId || s.groupId === state.revGroupId || grpStIds.has(s.student_id) || grpStIds.has(s.studentId));
+
+    // LEVEL 2: STUDENTS INSIDE SELECTED GROUP + 5 FILTERS
+    if (!state.revStudentId) {
+      const enriched = grpStudents.map(st => {
+        const stSubs = grpSubs.filter(s => s.student_id === st.id || s.studentId === st.id);
+        const stats = analyzeStudent(st, stSubs, allJournal, expectedTasks);
+        const startedCnt = getStudentStartedCount(st);
+        const inProgCnt = getStudentInProgressCount(st);
+        const completedCnt = Array.isArray(st.completedLessons) ? st.completedLessons.length : 0;
+        const pendingCnt = stSubs.filter(s => s.status === 'sent' || s.status === 'pending_review' || s.status === 'reviewing').length;
+        const checkedCnt = stSubs.filter(s => s.status === 'teacher_graded' || s.status === 'graded').length;
+        const revisionCnt = stSubs.filter(s => s.status === 'needs_revision').length;
+        return { st, fullName: getFullName(st), stats, startedCnt, inProgCnt, completedCnt, pendingCnt, checkedCnt, revisionCnt, totalSubs: stSubs.length };
+      });
+
+      const filtered = enriched.filter(row => {
+        if (state.revGroupFilter === 'has_pending') return row.pendingCnt > 0;
+        if (state.revGroupFilter === 'in_progress') return row.inProgCnt > 0;
+        if (state.revGroupFilter === 'needs_revision') return row.revisionCnt > 0;
+        if (state.revGroupFilter === 'all_checked') return row.totalSubs > 0 && row.pendingCnt === 0 && row.revisionCnt === 0;
+        return true;
+      });
+
+      return `
+        <div class="dash-card tch-section-card">
+          <div class="tch-section-head">
+            <div>
+              <button type="button" class="auth-back-btn" id="tch-rev-back-groups" style="margin-bottom:8px;">← Назад к группам</button>
+              <h3 class="tch-section-title">Группа «${esc(activeGrp ? activeGrp.name : 'Группа')}» — проверка работ (${filtered.length})</h3>
+              <p class="mono-muted">Нажмите на студента, чтобы открыть его уроки, начатые задания, чертежи и подробную проверку.</p>
+            </div>
+          </div>
+
+          <div class="tch-rev-filter-pills" role="group" aria-label="Фильтр студентов">
+            <button type="button" class="tch-grp-pill ${state.revGroupFilter === 'all' ? 'active' : ''}" data-rev-filter="all">Все студенты (${enriched.length})</button>
+            <button type="button" class="tch-grp-pill ${state.revGroupFilter === 'has_pending' ? 'active' : ''}" data-rev-filter="has_pending">Есть работы на проверку (${enriched.filter(r => r.pendingCnt > 0).length})</button>
+            <button type="button" class="tch-grp-pill ${state.revGroupFilter === 'in_progress' ? 'active' : ''}" data-rev-filter="in_progress">Начатые незавершённые (${enriched.filter(r => r.inProgCnt > 0).length})</button>
+            <button type="button" class="tch-grp-pill ${state.revGroupFilter === 'needs_revision' ? 'active' : ''}" data-rev-filter="needs_revision">Требуют доработки (${enriched.filter(r => r.revisionCnt > 0).length})</button>
+            <button type="button" class="tch-grp-pill ${state.revGroupFilter === 'all_checked' ? 'active' : ''}" data-rev-filter="all_checked">Все работы проверены (${enriched.filter(r => r.totalSubs > 0 && r.pendingCnt === 0 && r.revisionCnt === 0).length})</button>
+          </div>
+
+          ${filtered.length === 0 ? `
+            <div class="tch-empty-state"><p>По выбранному фильтру студентов в группе нет.</p></div>
+          ` : `
+            <div class="tch-students-table-wrap">
+              <table class="tch-data-table">
+                <thead>
+                  <tr>
+                    <th style="width:42px;">№</th>
+                    <th>Фамилия и имя</th>
+                    <th>Прогресс</th>
+                    <th>Начато</th>
+                    <th>Завершено</th>
+                    <th>На проверке</th>
+                    <th>Проверено</th>
+                    <th>Успеваемость</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filtered.map((r, i) => `
+                    <tr class="tch-st-table-row" data-rev-open-student="${esc(r.st.id)}" style="cursor:pointer;">
+                      <td><strong class="mono-muted">${i + 1}</strong></td>
+                      <td><strong>${esc(r.fullName)}</strong></td>
+                      <td>
+                        <div class="tch-mini-progress">
+                          <div class="tch-mini-progress-bar"><div style="width:${r.stats.progress}%"></div></div>
+                          <span>${r.stats.progress}%</span>
+                        </div>
+                      </td>
+                      <td><strong>${r.startedCnt}</strong></td>
+                      <td><strong>${r.completedCnt}</strong></td>
+                      <td>${r.pendingCnt > 0 ? `<span class="status-chip pending">${r.pendingCnt}</span>` : '<span class="mono-muted">0</span>'}</td>
+                      <td><strong>${r.checkedCnt}</strong></td>
+                      <td><strong class="accent-cyan">${r.stats.avg ? r.stats.avg + '%' : '—'}</strong></td>
+                      <td><button type="button" class="btn-secondary small" data-rev-open-student="${esc(r.st.id)}">Проверить →</button></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // LEVEL 3: SELECTED STUDENT'S LESSONS (5 STATUSES) + DETAILED RUBRIC & DRAWING ANNOTATIONS
+    const st = grpStudents.find(s => s.id === state.revStudentId);
+    if (!st) {
+      state.revStudentId = null;
+      return renderReviewsSection(allGroups, allStudents, allSubs, allJournal, expectedTasks);
+    }
+    const stFullName = getFullName(st);
+    const stSubs = grpSubs.filter(s => s.student_id === st.id || s.studentId === st.id);
+    const startedMap = (st.startedLessons && typeof st.startedLessons === 'object') ? st.startedLessons : {};
+    const compSet = new Set(Array.isArray(st.completedLessons) ? st.completedLessons : []);
+    const stStats = analyzeStudent(st, stSubs, allJournal, expectedTasks);
 
     return `
       <div class="dash-card tch-section-card">
         <div class="tch-section-head">
           <div>
-            <h3 class="tch-section-title">Проверка работ (${list.length})</h3>
-            <p class="mono-muted">Просматривайте работы студентов, проверяйте и корректируйте автоматические оценки с сохранением истории изменений.</p>
-          </div>
-          <div class="tch-filters-row">
-            <select id="rev-f-student" class="tch-filter-select">
-              <option value="all">Все студенты</option>
-              ${students.map(st => `<option value="${esc(st.id)}" ${state.revStudent === st.id ? 'selected' : ''}>${esc(getFullName(st))}</option>`).join('')}
-            </select>
-            <select id="rev-f-status" class="tch-filter-select">
-              <option value="all" ${state.revStatus === 'all' ? 'selected' : ''}>Все статусы</option>
-              <option value="sent" ${state.revStatus === 'sent' ? 'selected' : ''}>Отправлено</option>
-              <option value="reviewing" ${state.revStatus === 'reviewing' ? 'selected' : ''}>На проверке</option>
-              <option value="teacher_graded" ${state.revStatus === 'teacher_graded' ? 'selected' : ''}>Проверено</option>
-              <option value="needs_revision" ${state.revStatus === 'needs_revision' ? 'selected' : ''}>Требует доработки</option>
-            </select>
-            <input type="date" id="rev-f-date" class="tch-filter-input" value="${esc(state.revDate)}" />
+            <button type="button" class="auth-back-btn" id="tch-rev-back-students" style="margin-bottom:8px;">← Назад к студентам группы «${esc(activeGrp ? activeGrp.name : '')}»</button>
+            <h3 class="tch-section-title">${esc(stFullName)} — проверка уроков и работ</h3>
+            <p class="mono-muted">Группа: <strong>${esc(st.group || '')}</strong> • Прогресс: <strong>${stStats.progress}%</strong> • Успеваемость: <strong>${stStats.avg ? stStats.avg + '%' : '—'}</strong></p>
           </div>
         </div>
 
-        ${list.length === 0 ? `
-          <div class="tch-empty-state"><p>По выбранным фильтрам работ на проверку не найдено.</p></div>
-        ` : list.map((sub, idx) => {
+        <div class="edu-box" style="margin-bottom:18px;">
+          <h4>Уроки студента (Не начат / В процессе / Ожидает проверки / Проверено / Требует доработки)</h4>
+          <div class="tch-lesson-status-grid">
+            ${LESSON_CATALOG.map(les => {
+              const stInfo = startedMap[les.id] || null;
+              const isComp = compSet.has(les.id);
+              const lesSub = stSubs.find(s => s.lessonId === les.id || (s.taskTitle && s.taskTitle.includes(les.title.slice(0, 14))));
+              let stLabel = 'Не начат';
+              let stCls = 'neutral';
+              if (lesSub) {
+                if (lesSub.status === 'teacher_graded' || lesSub.status === 'graded') { stLabel = `Проверено (${lesSub.grade}%)`; stCls = 'done'; }
+                else if (lesSub.status === 'needs_revision') { stLabel = 'Требует доработки'; stCls = 'warn'; }
+                else { stLabel = 'Ожидает проверки'; stCls = 'pending'; }
+              } else if (isComp) {
+                stLabel = 'Проверено'; stCls = 'done';
+              } else if (stInfo) {
+                stLabel = 'В процессе'; stCls = 'pending';
+              }
+              const progPct = isComp ? 100 : (stInfo ? (stInfo.progressPct || 25) : 0);
+              const stages = stInfo && Array.isArray(stInfo.stagesCompleted) ? stInfo.stagesCompleted : [];
+              return `
+                <div class="tch-les-stat-card">
+                  <div class="tch-les-stat-top">
+                    <span class="mono-muted" style="font-size:11px;font-weight:700;">УРОК ${les.num}</span>
+                    <span class="status-chip ${stCls}">${esc(stLabel)}</span>
+                  </div>
+                  <div class="tch-les-stat-title">${esc(les.title)}</div>
+                  ${stInfo ? `<div class="mono-muted" style="font-size:11px;margin-top:4px;">Начат: ${esc(stInfo.startedAt)} • Прогресс: ${progPct}%</div>` : ''}
+                  ${stages.length ? `<div class="mono-muted" style="font-size:11px;margin-top:3px;">Этапы: ${esc(stages.join(' → '))}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <h4 style="margin:0 0 12px;">Отправленные работы студента (${stSubs.length})</h4>
+        ${stSubs.length === 0 ? `
+          <div class="tch-empty-state"><p>Студент ещё не отправлял работы на проверку. Оценку можно выставить только после начала или отправки задания.</p></div>
+        ` : stSubs.map((sub, idx) => {
           const isOpen = state.openReviewSubId === sub.id;
           const initScore = sub.grade !== null && sub.grade !== undefined ? sub.grade : (sub.autoScore !== null && sub.autoScore !== undefined ? sub.autoScore : 80);
           const secLabel = sub.section || 'Практика';
+          const dr = sub.detailedReview || {};
+          const pins = state.draftAnnotations[sub.id] !== undefined
+            ? state.draftAnnotations[sub.id]
+            : (Array.isArray(sub.annotations) ? sub.annotations : []);
+
           return `
             <div class="tch-review-card ${isOpen ? 'is-open' : ''}">
               <div class="tch-review-top">
                 <div>
                   <div class="tch-grp-title-row">
                     <span class="mono-muted" style="font-weight:800;">#${idx + 1}</span>
-                    <strong>${esc(sub.studentName)}</strong>
-                    <span class="tch-pill-tag">${esc(sub.groupName || 'Группа')}</span>
+                    <strong>${esc(sub.taskTitle)}</strong>
                     <span class="tch-pill-tag">${esc(secLabel)}</span>
                     <span class="status-chip ${statusClass(sub.status)}">${statusLabel(sub.status)}</span>
                   </div>
-                  <div style="font-weight:600;margin-top:4px;">${esc(sub.taskTitle)}</div>
-                  <div class="mono-muted" style="font-size:12px;">
-                    Раздел: <strong>${esc(secLabel)}</strong> • Тема: ${esc(sub.topic || 'Инженерная графика')} • Отправлено: ${esc(sub.submittedAt)}${sub.submittedTime && !String(sub.submittedAt || '').includes(':') ? ` в ${esc(sub.submittedTime)}` : ''}
-                    ${sub.autoScore !== null && sub.autoScore !== undefined ? ` • Автооценка: <strong>${sub.autoScore}%</strong>` : ''}
-                    ${sub.grade !== null && sub.grade !== undefined ? ` • Оценка: <strong class="accent-cyan">${sub.grade}%</strong>` : ''}
+                  <div class="mono-muted" style="font-size:12px;margin-top:4px;">
+                    Отправлено: ${esc(sub.submittedAt)}
+                    ${sub.gradedAt ? ` • Проверено: ${esc(sub.gradedAt)}` : ''}
+                    ${sub.grade !== null && sub.grade !== undefined ? ` • Итоговая оценка: <strong class="accent-cyan">${sub.grade}%</strong>` : ''}
                   </div>
                 </div>
-                <button type="button" class="btn-secondary small" data-toggle-review="${esc(sub.id)}">${isOpen ? 'Свернуть' : 'Открыть работу'}</button>
+                <button type="button" class="btn-secondary small" data-toggle-review="${esc(sub.id)}">${isOpen ? 'Свернуть' : 'Открыть проверку'}</button>
               </div>
 
               ${isOpen ? `
                 <div class="tch-review-drawer">
                   <div class="tch-two-col-grid">
                     <div class="edu-box">
-                      <h4>Работа студента (оригинал сохраняется)</h4>
-                      <p style="font-size:13.5px;margin-bottom:8px;">${esc(sub.workSummary)}</p>
+                      <h4>Работа студента и визуальные отметки</h4>
+                      <p style="font-size:13.5px;margin-bottom:8px;">${esc(sub.workSummary || 'Работа отправлена студентом.')}</p>
                       ${sub.imageUrl ? `
-                        <div class="tch-work-img-wrap">
-                          <img src="${esc(sub.imageUrl)}" alt="Чертёж студента" class="tch-work-thumb" data-zoom-work-img="${esc(sub.imageUrl)}" />
-                          <button type="button" class="mini-btn" data-zoom-work-img="${esc(sub.imageUrl)}">Увеличить изображение</button>
+                        <div class="tch-annot-toolbar">
+                          <button type="button" class="mini-btn ${state.annotMode === 'error' ? 'active' : ''}" data-annot-mode="error">✕ Отметить ошибку</button>
+                          <button type="button" class="mini-btn ${state.annotMode === 'good' ? 'active' : ''}" data-annot-mode="good">✓ Удачный элемент</button>
+                          <button type="button" class="mini-btn" data-zoom-work-img="${esc(sub.imageUrl)}">🔍 Увеличить</button>
                         </div>
+                        <div class="tch-annot-stage is-editable" data-annot-stage="${esc(sub.id)}" title="Нажмите на чертёж, чтобы поставить отметку">
+                          <img src="${esc(sub.imageUrl)}" alt="Работа студента" class="tch-annot-img" />
+                          ${pins.map((p, pi) => `
+                            <span class="tch-annot-pin ${p.type === 'good' ? 'is-good' : 'is-err'}" style="left:${Number(p.x)}%;top:${Number(p.y)}%;" title="${esc(p.note || '')}">${pi + 1}</span>
+                          `).join('')}
+                        </div>
+                        ${pins.length ? `
+                          <div class="tch-annot-legend">
+                            ${pins.map((p, pi) => `
+                              <div class="tch-annot-legend-row">
+                                <span class="tch-annot-dot ${p.type === 'good' ? 'is-good' : 'is-err'}">${pi + 1}</span>
+                                <span><strong>${p.type === 'good' ? 'Удачный элемент' : 'Ошибка'}:</strong> ${esc(p.note || 'Отметка на чертеже')}</span>
+                                <button type="button" class="mini-btn" data-annot-del="${esc(sub.id)}" data-annot-idx="${pi}">✕</button>
+                              </div>
+                            `).join('')}
+                          </div>
+                        ` : '<p class="mono-muted" style="font-size:11.5px;margin-top:6px;">Нажмите на любое место чертежа, чтобы отметить ошибку или удачный элемент.</p>'}
                       ` : ''}
-                      <div class="mono-muted" style="font-size:12px;margin-top:8px;">
-                        Условие: ${esc(sub.taskCondition || 'Практическое задание по теме урока')}<br>
-                        Критерии: ${esc(sub.expectedAnswer || 'Соответствие ГОСТ 2.305-2008')}<br>
-                        Время выполнения: ${sub.durationMinutes || 12} мин.
-                      </div>
                     </div>
 
                     <div class="edu-box">
-                      <h4>Автоматическая проверка и ошибки</h4>
-                      <p style="font-size:13px;">Автооценка: <strong>${sub.autoScore !== null && sub.autoScore !== undefined ? sub.autoScore + '%' : 'Не рассчитывалась'}</strong></p>
-                      <p class="mono-muted" style="font-size:12.5px;margin:4px 0 8px;">${esc(sub.autoComment || '')}</p>
-                      ${asArr(sub.errors).length ? asArr(sub.errors).map(e => `<div class="tch-err-line">• ${esc(e)}</div>`).join('') : '<p class="mono-muted">Система не зафиксировала автоматических ошибок.</p>'}
+                      <h4>Критерии выполнения и автоматический разбор</h4>
+                      <div class="mono-muted" style="font-size:12.5px;margin-bottom:8px;">
+                        Раздел: <strong>${esc(secLabel)}</strong><br/>
+                        Критерии: ${esc(sub.expectedAnswer || 'Точность линий ГОСТ 2.303, проекционные связи, габаритные размеры')}<br/>
+                        ${sub.autoScore !== null && sub.autoScore !== undefined ? `Автооценка теста: <strong>${sub.autoScore}%</strong>` : ''}
+                      </div>
+                      ${asArr(sub.errors).length ? `
+                        <strong style="font-size:12.5px;">Зафиксированные ошибки:</strong>
+                        ${asArr(sub.errors).map(e => `<div class="tch-err-line">• ${esc(e)}</div>`).join('')}
+                      ` : '<p class="mono-muted">Автоматических ошибок не зафиксировано.</p>'}
                     </div>
                   </div>
 
                   <div class="tch-manual-grade-box">
-                    <h4>Ручная проверка и итоговая оценка преподавателя</h4>
-                    <div class="tch-grade-controls">
-                      <label><strong>Оценка (0–100):</strong></label>
+                    <h4>Подробная проверка по критериям</h4>
+                    <div class="tch-rubric-form-grid">
+                      <div class="form-field">
+                        <label for="rev-good-${esc(sub.id)}">✓ Что выполнено хорошо</label>
+                        <textarea id="rev-good-${esc(sub.id)}" rows="2" class="tch-textarea" placeholder="Удачно выполненные элементы...">${esc(dr.goodPoints || '')}</textarea>
+                      </div>
+                      <div class="form-field">
+                        <label for="rev-err-${esc(sub.id)}">✕ Обнаруженные ошибки</label>
+                        <textarea id="rev-err-${esc(sub.id)}" rows="2" class="tch-textarea" placeholder="Ошибки в чертеже или расчётах...">${esc(dr.foundErrors || '')}</textarea>
+                      </div>
+                      <div class="form-field">
+                        <label for="rev-fix-${esc(sub.id)}">🔧 Что необходимо исправить</label>
+                        <textarea id="rev-fix-${esc(sub.id)}" rows="2" class="tch-textarea" placeholder="Что нужно доработать...">${esc(dr.toFix || '')}</textarea>
+                      </div>
+                      <div class="form-field">
+                        <label for="rev-cmt-${esc(sub.id)}">💬 Комментарий преподавателя</label>
+                        <textarea id="rev-cmt-${esc(sub.id)}" rows="2" class="tch-textarea" placeholder="Индивидуальный комментарий студенту...">${esc(sub.comment || '')}</textarea>
+                      </div>
+                    </div>
+
+                    <div class="tch-grade-controls" style="margin-top:12px;">
+                      <label><strong>Итоговая оценка (0–100):</strong></label>
                       <input type="range" min="0" max="100" value="${initScore}" id="rev-slider-${esc(sub.id)}" class="tch-grade-slider" />
                       <input type="number" min="0" max="100" value="${initScore}" id="rev-num-${esc(sub.id)}" class="tch-score-num" />
-                      <label for="rev-date-${esc(sub.id)}"><strong>Дата в журнале:</strong></label>
-                      <input type="date" id="rev-date-${esc(sub.id)}" class="tch-filter-input" min="${getTodayLocalIso()}" value="${getTodayLocalIso()}" style="max-width:165px;" title="Оценка запишется в журнал на указанную дату (задним числом ставить нельзя)" />
                       <select id="rev-status-${esc(sub.id)}" class="tch-filter-select">
                         <option value="teacher_graded" ${sub.status === 'teacher_graded' || sub.status === 'graded' || sub.status === 'sent' || sub.status === 'pending_review' ? 'selected' : ''}>Проверено</option>
                         <option value="needs_revision" ${sub.status === 'needs_revision' ? 'selected' : ''}>Требует доработки</option>
                         <option value="reviewing" ${sub.status === 'reviewing' ? 'selected' : ''}>На проверке</option>
                       </select>
                     </div>
-                    <div class="mono-muted" style="font-size:11.5px;margin-bottom:8px;">Оценка автоматически попадёт в электронный журнал на указанную дату. Задним числом ставить оценку нельзя.</div>
-                    <textarea id="rev-cmt-${esc(sub.id)}" rows="2" class="tch-textarea" placeholder="Комментарий преподавателя, замечания и рекомендации...">${esc(sub.comment || '')}</textarea>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">
+                    <div class="mono-muted" style="font-size:11.5px;margin-bottom:10px;">Дата и время проверки фиксируются сервером автоматически (${getTodayLocalIso()}) — ручная подмена даты невозможна.</div>
+
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
                       <button type="button" class="btn-primary small" data-submit-grade="${esc(sub.id)}">Сохранить проверку</button>
                       <button type="button" class="btn-secondary small" data-return-revision="${esc(sub.id)}">Требует доработки</button>
                     </div>
 
                     ${asArr(sub.gradeHistory).length ? `
                       <div class="tch-audit-box">
-                        <strong>История изменений оценки (${asArr(sub.gradeHistory).length})</strong>
+                        <strong>История выставления и изменения оценок (${asArr(sub.gradeHistory).length})</strong>
                         ${asArr(sub.gradeHistory).map(h => `
                           <div class="tch-audit-row">
                             <span>${esc(h.date)} • <strong>${esc(h.changedBy)}</strong></span>
-                            <span>${h.prevGrade !== null && h.prevGrade !== undefined ? `${h.prevGrade}% → ` : ''}<strong class="accent-cyan">${h.newGrade !== null && h.newGrade !== undefined ? h.newGrade + '%' : '—'}</strong>${h.autoScore !== null && h.autoScore !== undefined ? ` (авто: ${h.autoScore}%)` : ''}</span>
+                            <span>${h.prevGrade !== null && h.prevGrade !== undefined ? `${h.prevGrade}% → ` : ''}<strong class="accent-cyan">${h.newGrade !== null && h.newGrade !== undefined ? h.newGrade + '%' : '—'}</strong></span>
                             <span class="mono-muted">${esc(h.comment || '')}</span>
                           </div>
                         `).join('')}
@@ -802,17 +1051,25 @@ window.GrafikaTeacherPortal = (function () {
                       ${dates.map(d => {
                         const cell = entryMap[`${st.id}::${d.iso}`];
                         const hasVal = cell && cell.grade !== null && cell.grade !== undefined;
-                        const isPast = d.iso < getTodayLocalIso();
+                        const todayIso = getTodayLocalIso();
+                        const isPast = d.iso < todayIso;
+                        const isFuture = d.iso > todayIso;
+                        const isLocked = isPast || isFuture;
                         const cellCls = hasVal ? (cell.grade >= 85 ? 'val-high' : (cell.grade >= 60 ? 'val-mid' : 'val-low')) : 'val-empty';
+                        const titleTxt = isFuture
+                          ? `${d.iso} — Оценку можно выставить только после начала выполнения соответствующего задания`
+                          : (isPast
+                            ? (hasVal ? `${cell.grade}% — прошедшая дата` : `${d.iso} — нельзя ставить оценку задним числом`)
+                            : (hasVal ? `${cell.grade}% — нажмите для редактирования` : `Выставить оценку за сегодня (${d.iso})`));
                         return `
-                          <td class="jrn-cell ${d.isWeekend ? 'is-weekend' : ''} ${isPast ? 'is-past-locked' : ''} ${cellCls}"
+                          <td class="jrn-cell ${d.isWeekend ? 'is-weekend' : ''} ${isLocked ? 'is-past-locked' : ''} ${cellCls}"
                               data-jrn-cell="1"
-                              data-past-locked="${isPast ? '1' : '0'}"
+                              data-date-state="${isFuture ? 'future' : (isPast ? 'past' : 'today')}"
                               data-st-id="${esc(st.id)}"
                               data-grp-id="${esc(stGroupId)}"
                               data-date="${d.iso}"
                               data-st-name="${esc(fullName)}"
-                              title="${isPast ? (hasVal ? `${cell.grade}% — прошедшая дата (редактирование задним числом запрещено)` : `${d.iso} — задним числом оценку ставить нельзя`) : (hasVal ? `${cell.grade}% (${cell.source === 'auto' ? 'Авто' : 'Преподаватель'})${cell.comment ? ' — ' + cell.comment : ''}` : `Выставить оценку за ${d.iso}`)}">
+                              title="${titleTxt}">
                             ${hasVal ? `<span class="jrn-grade-badge">${cell.grade}</span>${cell.source === 'auto' ? '<i class="jrn-auto-dot" title="Автооценка"></i>' : ''}` : '<span class="jrn-empty-dot">·</span>'}
                           </td>
                         `;
@@ -939,53 +1196,210 @@ window.GrafikaTeacherPortal = (function () {
     };
   }
 
-  // ---- SECTION 5: GROUP ANALYTICS (5 REAL-DATA CHARTS) ----
-  function renderAnalyticsSection(students, subs, journalEntries, expectedTasks) {
-    const a = buildGroupAnalyticsData(students, subs, journalEntries, expectedTasks);
-    const {
-      grpAvg, avgCompletion, pendingCount, totalUndone, highProgCount, needHelpCount,
-      perfLinePoints, completionItems, distItems, studentCompareItems, activityItems
-    } = a;
+  // ---- SECTION 5: 2-LEVEL ANALYTICS (GROUP COMPARISON FIRST -> GROUP DEEP-DIVE) ----
+  function renderAnalyticsSection(allGroups, allStudents, allSubs, allJournal, expectedTasks) {
+    const activeGroups = allGroups.filter(g => !g.archived);
+
+    // Build real per-group comparison stats
+    const groupRows = activeGroups.map(g => {
+      const gid = g.group_id || g.id;
+      const gStudents = allStudents.filter(s => s.group_id === gid || s.groupId === gid);
+      const stIds = new Set(gStudents.map(s => s.id));
+      const gSubs = allSubs.filter(s => s.group_id === gid || s.groupId === gid || stIds.has(s.student_id) || stIds.has(s.studentId));
+      const gJrn = allJournal.filter(j => j.group_id === gid || stIds.has(j.student_id));
+      const data = buildGroupAnalyticsData(gStudents, gSubs, gJrn, expectedTasks);
+      const avgLessonPct = gStudents.length
+        ? Math.round(gStudents.reduce((s, st) => s + Math.min(100, Math.round(((Array.isArray(st.completedLessons) ? st.completedLessons.length : 0) / 12) * 100)), 0) / gStudents.length)
+        : 0;
+      const unfinishedLessons = gStudents.reduce((s, st) => s + getStudentInProgressCount(st), 0);
+      const pts = data.perfLinePoints;
+      const delta = pts.length >= 2 ? (pts[pts.length - 1].val - pts[0].val) : 0;
+      return {
+        gid,
+        name: g.name,
+        studentsCount: gStudents.length,
+        gStudents,
+        gSubs,
+        gJrn,
+        data,
+        avgGrade: data.grpAvg,
+        avgProgress: data.avgCompletion,
+        avgLessonPct,
+        completedTasks: data.completedTasksTotal,
+        unfinishedLessons,
+        pendingCount: data.pendingCount,
+        delta
+      };
+    });
+
+    // LEVEL 1: GROUP COMPARISON DASHBOARD
+    if (!state.analyticsGroupId) {
+      const topProg = groupRows.slice().sort((a, b) => b.avgProgress - a.avgProgress)[0] || null;
+      const topGrade = groupRows.slice().sort((a, b) => b.avgGrade - a.avgGrade)[0] || null;
+      const lagging = groupRows.filter(r => r.studentsCount > 0).slice().sort((a, b) => a.avgProgress - b.avgProgress)[0] || null;
+      const compareProgressBars = groupRows.map(r => ({ label: r.name, val: r.avgProgress }));
+      const compareGradeBars = groupRows.map(r => ({ label: r.name, val: r.avgGrade }));
+      const overallTimeline = buildGroupAnalyticsData(allStudents, allSubs, allJournal, expectedTasks).perfLinePoints;
+
+      return `
+        <div class="dash-card tch-section-card">
+          <div class="tch-section-head">
+            <div>
+              <h3 class="tch-section-title">Аналитика и сравнение групп (${groupRows.length})</h3>
+              <p class="mono-muted">Реальные показатели успеваемости и прогресса всех ваших групп. Нажмите на группу для подробной аналитики.</p>
+            </div>
+          </div>
+
+          ${groupRows.length === 0 ? `
+            <div class="tch-empty-state"><p>Создайте хотя бы одну группу в разделе «Аккаунт → Мои группы», чтобы увидеть аналитику.</p></div>
+          ` : `
+            <!-- LEADER / LAGGING REAL-DATA SUMMARY -->
+            <div class="tch-anl-insights-grid" style="margin-bottom:18px;">
+              <div class="edu-box">
+                <span class="mono-muted" style="font-size:11px;">НАИБОЛЬШИЙ ПРОГРЕСС</span>
+                <div style="font-size:16px;font-weight:800;margin-top:4px;">${topProg ? esc(topProg.name) : '—'}</div>
+                <div class="accent-cyan" style="font-weight:700;">${topProg ? topProg.avgProgress + '% общего прогресса' : 'Нет данных'}</div>
+              </div>
+              <div class="edu-box">
+                <span class="mono-muted" style="font-size:11px;">ВЫСШАЯ УСПЕВАЕМОСТЬ</span>
+                <div style="font-size:16px;font-weight:800;margin-top:4px;">${topGrade && topGrade.avgGrade ? esc(topGrade.name) : '—'}</div>
+                <div class="accent-cyan" style="font-weight:700;">${topGrade && topGrade.avgGrade ? topGrade.avgGrade + '% средний балл' : 'Оценок пока нет'}</div>
+              </div>
+              <div class="edu-box">
+                <span class="mono-muted" style="font-size:11px;">ТРЕБУЕТ ВНИМАНИЯ (ОТСТАЁТ)</span>
+                <div style="font-size:16px;font-weight:800;margin-top:4px;">${lagging ? esc(lagging.name) : '—'}</div>
+                <div class="mono-muted">${lagging ? `${lagging.avgProgress}% прогресс • ${lagging.pendingCount} ждут проверки` : 'Нет данных'}</div>
+              </div>
+            </div>
+
+            <!-- LEFT: GROUP NAME | RIGHT: COMPARATIVE PERFORMANCE & PROGRESS -->
+            <div class="tch-anl-group-list">
+              ${groupRows.map(r => `
+                <button type="button" class="tch-anl-group-row" data-anl-open-group="${esc(r.gid)}">
+                  <div class="tch-anl-grp-left">
+                    <strong class="tch-anl-grp-title">${esc(r.name)}</strong>
+                    <span class="mono-muted">${r.studentsCount} студ. • Динамика: ${r.delta > 0 ? `+${r.delta}% ↑` : (r.delta < 0 ? `${r.delta}% ↓` : 'стабильно')}</span>
+                  </div>
+                  <div class="tch-anl-grp-right">
+                    <div class="tch-anl-metric-strip">
+                      <div><span>Успеваемость</span><strong class="accent-cyan">${r.avgGrade ? r.avgGrade + '%' : '—'}</strong></div>
+                      <div><span>Уроки</span><strong>${r.avgLessonPct}%</strong></div>
+                      <div><span>Выполнено</span><strong>${r.completedTasks}</strong></div>
+                      <div><span>В процессе</span><strong>${r.unfinishedLessons}</strong></div>
+                      <div><span>На проверке</span><strong>${r.pendingCount}</strong></div>
+                    </div>
+                    <div class="tch-mini-progress" style="margin-top:8px;">
+                      <div class="tch-mini-progress-bar"><div style="width:${r.avgProgress}%"></div></div>
+                      <span>${r.avgProgress}%</span>
+                    </div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="tch-analytics-grid" style="margin-top:18px;">
+              <div class="edu-box">
+                <h4>Сравнение прогресса групп (%)</h4>
+                ${renderBarChartSVG(compareProgressBars, 'Нет данных по группам', '%')}
+              </div>
+              <div class="edu-box">
+                <h4>Сравнение успеваемости групп (%)</h4>
+                ${renderBarChartSVG(compareGradeBars, 'Оценок по группам пока нет', '%')}
+              </div>
+              <div class="edu-box tch-analytics-wide">
+                <h4>Динамика результатов по времени</h4>
+                ${renderLineChartSVG(overallTimeline, 'Появится после первых проверенных работ или оценок в журнале')}
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // LEVEL 2: DEEP-DIVE ANALYTICS FOR SELECTED GROUP
+    const gRow = groupRows.find(r => r.gid === state.analyticsGroupId);
+    if (!gRow) {
+      state.analyticsGroupId = null;
+      return renderAnalyticsSection(allGroups, allStudents, allSubs, allJournal, expectedTasks);
+    }
+    const a = gRow.data;
+    const freqErrors = {};
+    gRow.gSubs.forEach(s => {
+      asArr(s.errors).forEach(err => {
+        const k = String(err).slice(0, 70);
+        freqErrors[k] = (freqErrors[k] || 0) + 1;
+      });
+      if (s.detailedReview && s.detailedReview.foundErrors) {
+        const k = String(s.detailedReview.foundErrors).slice(0, 70);
+        freqErrors[k] = (freqErrors[k] || 0) + 1;
+      }
+    });
+    const topErrors = Object.entries(freqErrors).sort((x, y) => y[1] - x[1]).slice(0, 5);
+
+    const topicScores = {};
+    a.analyzed.forEach(stObj => {
+      stObj.stats.masteredTopics.concat(stObj.stats.difficultTopics).forEach(t => {
+        if (!topicScores[t.topic]) topicScores[t.topic] = [];
+        topicScores[t.topic].push(t.avg);
+      });
+    });
+    const topicSummary = Object.entries(topicScores).map(([topic, vals]) => ({
+      topic,
+      avg: Math.round(vals.reduce((x, y) => x + y, 0) / vals.length)
+    }));
+    const strongTopics = topicSummary.filter(t => t.avg >= 75);
+    const weakTopics = topicSummary.filter(t => t.avg < 75);
 
     return `
       <div class="dash-card tch-section-card">
         <div class="tch-section-head">
           <div>
-            <h3 class="tch-section-title">Аналитика успеваемости группы</h3>
-            <p class="mono-muted">Все показатели и 5 графиков рассчитываются автоматически на основе реальных данных базы.</p>
+            <button type="button" class="auth-back-btn" id="tch-anl-back-groups" style="margin-bottom:8px;">← Назад к сравнению групп</button>
+            <h3 class="tch-section-title">Подробная аналитика группы «${esc(gRow.name)}»</h3>
+            <p class="mono-muted">Студентов: <strong>${gRow.studentsCount}</strong> • Средняя успеваемость: <strong>${gRow.avgGrade ? gRow.avgGrade + '%' : '—'}</strong> • Общий прогресс: <strong>${gRow.avgProgress}%</strong></p>
           </div>
         </div>
 
-        <div class="tch-kpi-grid" style="margin-bottom:20px;">
-          <div class="tch-kpi-box"><span class="tch-kpi-val accent-cyan">${grpAvg ? grpAvg + '%' : '—'}</span><span class="tch-kpi-lbl">Средняя оценка</span></div>
-          <div class="tch-kpi-box"><span class="tch-kpi-val">${avgCompletion}%</span><span class="tch-kpi-lbl">Выполнение заданий</span></div>
-          <div class="tch-kpi-box"><span class="tch-kpi-val">${subs.length}</span><span class="tch-kpi-lbl">Сдано работ</span></div>
-          <div class="tch-kpi-box"><span class="tch-kpi-val">${pendingCount}</span><span class="tch-kpi-lbl">На проверке</span></div>
-          <div class="tch-kpi-box"><span class="tch-kpi-val">${totalUndone}</span><span class="tch-kpi-lbl">Не выполнено</span></div>
-          <div class="tch-kpi-box"><span class="tch-kpi-val accent-cyan">${highProgCount}</span><span class="tch-kpi-lbl">Высокий прогресс</span></div>
-          <div class="tch-kpi-box"><span class="tch-kpi-val">${needHelpCount}</span><span class="tch-kpi-lbl">Нужна помощь</span></div>
+        <div class="tch-kpi-grid" style="margin-bottom:18px;">
+          <div class="tch-kpi-box"><span class="tch-kpi-val accent-cyan">${gRow.avgGrade ? gRow.avgGrade + '%' : '—'}</span><span class="tch-kpi-lbl">Средняя оценка</span></div>
+          <div class="tch-kpi-box"><span class="tch-kpi-val">${gRow.avgProgress}%</span><span class="tch-kpi-lbl">Общий прогресс</span></div>
+          <div class="tch-kpi-box"><span class="tch-kpi-val">${gRow.avgLessonPct}%</span><span class="tch-kpi-lbl">Прохождение уроков</span></div>
+          <div class="tch-kpi-box"><span class="tch-kpi-val">${gRow.completedTasks}</span><span class="tch-kpi-lbl">Выполнено заданий</span></div>
+          <div class="tch-kpi-box"><span class="tch-kpi-val">${gRow.unfinishedLessons}</span><span class="tch-kpi-lbl">Уроков в процессе</span></div>
+          <div class="tch-kpi-box"><span class="tch-kpi-val accent-cyan">${gRow.pendingCount}</span><span class="tch-kpi-lbl">Ждут проверки</span></div>
         </div>
 
         <div class="tch-analytics-grid">
           <div class="edu-box">
-            <h4>1. Изменение средней успеваемости</h4>
-            ${renderLineChartSVG(perfLinePoints, 'Появится после первых оценок в журнале или проверке работ')}
+            <h4>Успеваемость и прогресс студентов</h4>
+            ${renderBarChartSVG(a.studentCompareItems, 'В группе пока нет студентов', '%')}
           </div>
           <div class="edu-box">
-            <h4>2. Прогресс выполнения заданий по темам</h4>
-            ${renderBarChartSVG(completionItems, 'Сданных заданий по темам пока нет', ' раб.')}
+            <h4>Динамика обучения группы</h4>
+            ${renderLineChartSVG(a.perfLinePoints, 'Появится после первых оценок')}
           </div>
           <div class="edu-box">
-            <h4>3. Распределение оценок</h4>
-            ${renderBarChartSVG(distItems, 'Оценок пока нет', '')}
+            <h4>Результаты по урокам и темам</h4>
+            ${renderBarChartSVG(a.completionItems, 'Сданных заданий по темам пока нет', ' раб.')}
           </div>
           <div class="edu-box">
-            <h4>4. Сравнение прогресса студентов</h4>
-            ${renderBarChartSVG(studentCompareItems, 'В группе пока нет студентов', '%')}
-          </div>
-          <div class="edu-box tch-analytics-wide">
-            <h4>5. Активность студентов по датам</h4>
-            ${renderBarChartSVG(activityItems, 'Активность по датам появится после первых сдач работ', ' соб.')}
+            <h4>Сильные / слабые темы и частые ошибки</h4>
+            <div style="margin-bottom:10px;">
+              <strong style="font-size:12px;">Сильные темы (≥ 75%):</strong>
+              <div class="tch-badges-wrap" style="margin-top:4px;">
+                ${strongTopics.length ? strongTopics.map(t => `<span class="tch-status-pill good">${esc(t.topic)} (${t.avg}%)</span>`).join('') : '<span class="mono-muted">Пока нет</span>'}
+              </div>
+            </div>
+            <div style="margin-bottom:10px;">
+              <strong style="font-size:12px;">Слабые темы (&lt; 75%):</strong>
+              <div class="tch-badges-wrap" style="margin-top:4px;">
+                ${weakTopics.length ? weakTopics.map(t => `<span class="tch-status-pill alert">${esc(t.topic)} (${t.avg}%)</span>`).join('') : '<span class="mono-muted">Слабых тем не выявлено</span>'}
+              </div>
+            </div>
+            <div>
+              <strong style="font-size:12px;">Частые ошибки:</strong>
+              ${topErrors.length ? topErrors.map(([err, cnt]) => `<div class="tch-err-line">• ${esc(err)} (${cnt}×)</div>`).join('') : '<div class="mono-muted" style="margin-top:4px;">Ошибок не зафиксировано</div>'}
+            </div>
           </div>
         </div>
       </div>
@@ -1174,8 +1588,8 @@ window.GrafikaTeacherPortal = (function () {
             <div class="modal-body">
               <form id="jrn-cell-form" class="auth-clean-form">
                 <div class="form-field">
-                  <label for="jrn-edit-date">Дата оценки (задним числом ставить нельзя) *</label>
-                  <input type="date" id="jrn-edit-date" min="${getTodayLocalIso()}" value="${esc(c.date)}" required />
+                  <label>Дата оценки (фиксируется сервером)</label>
+                  <input type="text" value="${esc(c.date)}" readonly disabled class="tch-readonly-input" />
                 </div>
                 <div class="form-field">
                   <label for="jrn-edit-grade">Оценка (0–100)</label>
@@ -1279,7 +1693,7 @@ window.GrafikaTeacherPortal = (function () {
       if (topAccBtn) topAccBtn.classList.remove('active');
     }
 
-    if (!['students', 'groups', 'journal', 'reviews', 'analytics'].includes(state.section)) {
+    if (!['students', 'journal', 'reviews', 'analytics'].includes(state.section)) {
       state.section = 'students';
     }
 
@@ -1290,10 +1704,9 @@ window.GrafikaTeacherPortal = (function () {
       sectionHtml = `<div class="dash-card"><p style="color:var(--accent-red);">${esc(serverCache.loadError)}</p><button type="button" class="btn-secondary small" id="tch-retry-load">Повторить загрузку</button></div>`;
     } else {
       if (state.section === 'students') sectionHtml = renderStudentsSection(allGroups, fStudents, fSubs, fJournal, expectedTasks);
-      else if (state.section === 'groups') sectionHtml = renderGroupsSection(allGroups, allStudents, teacher);
       else if (state.section === 'journal') sectionHtml = renderJournalSection(allGroups, fStudents, fJournal);
-      else if (state.section === 'reviews') sectionHtml = renderReviewsSection(fStudents, fSubs);
-      else if (state.section === 'analytics') sectionHtml = renderAnalyticsSection(fStudents, fSubs, fJournal, expectedTasks);
+      else if (state.section === 'reviews') sectionHtml = renderReviewsSection(allGroups, allStudents, allSubs, allJournal, expectedTasks);
+      else if (state.section === 'analytics') sectionHtml = renderAnalyticsSection(allGroups, allStudents, allSubs, allJournal, expectedTasks);
     }
 
     const newSentCount = fSubs.filter(s => s.status === 'sent' || s.status === 'pending_review').length;
@@ -1368,15 +1781,11 @@ window.GrafikaTeacherPortal = (function () {
           ` : ''}
         </div>
 
-        <!-- ALL 5 WORKSPACE SECTIONS ON TEACHER HOME -->
-        <div class="tch-hub-cards" role="tablist" aria-label="Разделы преподавателя">
+        <!-- 4 WORKSPACE SECTIONS ON TEACHER HOME («Мои группы» lives in Teacher Account) -->
+        <div class="tch-hub-cards tch-hub-4col" role="tablist" aria-label="Разделы преподавателя">
           <button type="button" class="tch-hub-card ${state.section === 'students' ? 'active' : ''}" data-home-sec="students">
             <span class="tch-hub-title">Мои студенты</span>
             <span class="tch-hub-meta">${fStudents.length} участн.</span>
-          </button>
-          <button type="button" class="tch-hub-card ${state.section === 'groups' ? 'active' : ''}" data-home-sec="groups">
-            <span class="tch-hub-title">Мои группы</span>
-            <span class="tch-hub-meta">${allGroups.length} групп</span>
           </button>
           <button type="button" class="tch-hub-card ${state.section === 'journal' ? 'active' : ''}" data-home-sec="journal">
             <span class="tch-hub-title">Журнал</span>
@@ -1388,7 +1797,7 @@ window.GrafikaTeacherPortal = (function () {
           </button>
           <button type="button" class="tch-hub-card ${state.section === 'analytics' ? 'active' : ''}" data-home-sec="analytics">
             <span class="tch-hub-title">Аналитика</span>
-            <span class="tch-hub-meta">Успеваемость</span>
+            <span class="tch-hub-meta">Сравнение групп</span>
           </button>
         </div>
 
@@ -1475,13 +1884,105 @@ window.GrafikaTeacherPortal = (function () {
       });
     }
 
-    // Reviews filters & grading
-    const revSt = document.getElementById('rev-f-student');
-    if (revSt) revSt.addEventListener('change', () => { state.revStudent = revSt.value; renderTeacherPortal(true); });
-    const revStatus = document.getElementById('rev-f-status');
-    if (revStatus) revStatus.addEventListener('change', () => { state.revStatus = revStatus.value; renderTeacherPortal(true); });
-    const revDate = document.getElementById('rev-f-date');
-    if (revDate) revDate.addEventListener('change', () => { state.revDate = revDate.value; renderTeacherPortal(true); });
+    // 3-Level Reviews navigation (Groups -> Students -> Student Detail)
+    root.querySelectorAll('[data-rev-open-group]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.revGroupId = btn.dataset.revOpenGroup;
+        state.revStudentId = null;
+        state.openReviewSubId = null;
+        renderTeacherPortal(true);
+      });
+    });
+    const revBackGroups = document.getElementById('tch-rev-back-groups');
+    if (revBackGroups) {
+      revBackGroups.addEventListener('click', () => {
+        state.revGroupId = null;
+        state.revStudentId = null;
+        state.openReviewSubId = null;
+        renderTeacherPortal(true);
+      });
+    }
+    root.querySelectorAll('[data-rev-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.revGroupFilter = btn.dataset.revFilter;
+        renderTeacherPortal(true);
+      });
+    });
+    root.querySelectorAll('[data-rev-open-student]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.revStudentId = el.dataset.revOpenStudent;
+        state.openReviewSubId = null;
+        renderTeacherPortal(true);
+      });
+    });
+    const revBackSt = document.getElementById('tch-rev-back-students');
+    if (revBackSt) {
+      revBackSt.addEventListener('click', () => {
+        state.revStudentId = null;
+        state.openReviewSubId = null;
+        renderTeacherPortal(true);
+      });
+    }
+
+    // 2-Level Analytics navigation (Group Comparison -> Group Deep-Dive)
+    root.querySelectorAll('[data-anl-open-group]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.analyticsGroupId = btn.dataset.anlOpenGroup;
+        renderTeacherPortal(true);
+      });
+    });
+    const anlBackGroups = document.getElementById('tch-anl-back-groups');
+    if (anlBackGroups) {
+      anlBackGroups.addEventListener('click', () => {
+        state.analyticsGroupId = null;
+        renderTeacherPortal(true);
+      });
+    }
+
+    // Visual drawing annotation markers (good / error pins on student drawing/image)
+    root.querySelectorAll('[data-annot-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.annotMode = btn.dataset.annotMode;
+        renderTeacherPortal(true);
+      });
+    });
+    root.querySelectorAll('[data-annot-stage]').forEach(stageEl => {
+      stageEl.addEventListener('click', (e) => {
+        if (e.target && e.target.classList.contains('tch-annot-pin')) return;
+        const subId = stageEl.dataset.annotStage;
+        const rect = stageEl.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const x = Math.max(2, Math.min(98, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+        const y = Math.max(2, Math.min(98, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+        const promptTitle = state.annotMode === 'good'
+          ? 'Комментарий к удачному элементу на чертеже:'
+          : 'Опишите ошибку в этом месте чертежа:';
+        const note = (typeof window.prompt === 'function') ? window.prompt(promptTitle, '') : '';
+        if (note === null) return;
+        const targetSub = subs.find(s => s.id === subId);
+        const cur = state.draftAnnotations[subId] !== undefined
+          ? state.draftAnnotations[subId].slice()
+          : (targetSub && Array.isArray(targetSub.annotations) ? targetSub.annotations.slice() : []);
+        cur.push({ x, y, type: state.annotMode, note: String(note || '').trim() });
+        state.draftAnnotations[subId] = cur;
+        renderTeacherPortal(true);
+      });
+    });
+    root.querySelectorAll('[data-annot-del]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const subId = btn.dataset.annotDel;
+        const idx = parseInt(btn.dataset.annotIdx, 10);
+        const targetSub = subs.find(s => s.id === subId);
+        const cur = state.draftAnnotations[subId] !== undefined
+          ? state.draftAnnotations[subId].slice()
+          : (targetSub && Array.isArray(targetSub.annotations) ? targetSub.annotations.slice() : []);
+        cur.splice(idx, 1);
+        state.draftAnnotations[subId] = cur;
+        renderTeacherPortal(true);
+      });
+    });
 
     root.querySelectorAll('[data-toggle-review]').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -1519,28 +2020,33 @@ window.GrafikaTeacherPortal = (function () {
 
     async function submitGrade(subId, overrideStatus) {
       const nm = document.getElementById(`rev-num-${subId}`);
-      const dtEl = document.getElementById(`rev-date-${subId}`);
       const stSel = document.getElementById(`rev-status-${subId}`);
       const cmt = document.getElementById(`rev-cmt-${subId}`);
-      const todayIso = getTodayLocalIso();
-      const chosenDate = dtEl && dtEl.value ? dtEl.value : todayIso;
+      const goodEl = document.getElementById(`rev-good-${subId}`);
+      const errEl = document.getElementById(`rev-err-${subId}`);
+      const fixEl = document.getElementById(`rev-fix-${subId}`);
       const finalStatus = overrideStatus || (stSel ? stSel.value : 'teacher_graded');
-      if (finalStatus !== 'needs_revision' && chosenDate < todayIso) {
-        if (window.GrafikaShowToast) window.GrafikaShowToast('Задним числом оценку ставить нельзя. Укажите сегодняшнюю или будущую дату.');
-        return;
-      }
+      const targetSub = subs.find(s => s.id === subId);
+      const annotations = state.draftAnnotations[subId] !== undefined
+        ? state.draftAnnotations[subId]
+        : (targetSub && Array.isArray(targetSub.annotations) ? targetSub.annotations : []);
+
       const payload = {
         grade: nm ? Number(nm.value) : null,
-        journalDate: chosenDate,
         status: finalStatus,
-        comment: cmt ? cmt.value.trim() : ''
+        comment: cmt ? cmt.value.trim() : '',
+        goodPoints: goodEl ? goodEl.value.trim() : '',
+        foundErrors: errEl ? errEl.value.trim() : '',
+        toFix: fixEl ? fixEl.value.trim() : '',
+        annotations
       };
       const res = await window.GrafikaApi.gradeTeacherSubmission(subId, payload);
       if (!res.ok) {
-        if (window.GrafikaShowToast) window.GrafikaShowToast((res.data && res.data.error) || 'Ошибка сохранения оценки.');
+        if (window.GrafikaShowToast) window.GrafikaShowToast((res.data && res.data.error) || 'Ошибка сохранения проверки.');
         return;
       }
-      if (window.GrafikaShowToast) window.GrafikaShowToast(`Оценка и комментарий сохранены и отправлены студенту (журнал: ${chosenDate})!`);
+      delete state.draftAnnotations[subId];
+      if (window.GrafikaShowToast) window.GrafikaShowToast('Проверка, отметки и оценка сохранены и отправлены студенту!');
       try {
         if (typeof BroadcastChannel !== 'undefined') {
           const bc = new BroadcastChannel('grafix_progress_sync');
@@ -1559,7 +2065,7 @@ window.GrafikaTeacherPortal = (function () {
       btn.addEventListener('click', () => submitGrade(btn.dataset.returnRevision, 'needs_revision'));
     });
 
-    // Electronic Journal controls & cell modal
+    // Electronic Journal controls & cell modal (server-enforced date rules: no future, no backdating without work)
     const jrnYear = document.getElementById('jrn-year-select');
     if (jrnYear) jrnYear.addEventListener('change', () => { state.journalYearStart = Number(jrnYear.value); renderTeacherPortal(true); });
     root.querySelectorAll('[data-jrn-month]').forEach(btn => {
@@ -1567,8 +2073,9 @@ window.GrafikaTeacherPortal = (function () {
     });
     root.querySelectorAll('[data-jrn-cell]').forEach(td => {
       td.addEventListener('click', () => {
-        if (td.dataset.pastLocked === '1' || td.dataset.date < getTodayLocalIso()) {
-          if (window.GrafikaShowToast) window.GrafikaShowToast('Задним числом оценку ставить нельзя. Выберите сегодняшнюю или будущую дату.');
+        const dState = td.dataset.dateState;
+        if (dState === 'future' || td.dataset.date > getTodayLocalIso()) {
+          if (window.GrafikaShowToast) window.GrafikaShowToast('Оценку можно выставить только после начала выполнения соответствующего задания');
           return;
         }
         state.editingCell = {
@@ -1591,19 +2098,13 @@ window.GrafikaTeacherPortal = (function () {
     if (jrnForm && state.editingCell) {
       jrnForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const dateEl = document.getElementById('jrn-edit-date');
-        const chosenDate = dateEl && dateEl.value ? dateEl.value : state.editingCell.date;
-        if (chosenDate < getTodayLocalIso()) {
-          if (window.GrafikaShowToast) window.GrafikaShowToast('Задним числом оценку ставить нельзя. Выберите сегодняшнюю или будущую дату.');
-          return;
-        }
         const gradeVal = document.getElementById('jrn-edit-grade').value;
         const topicVal = document.getElementById('jrn-edit-topic').value;
         const cmtVal = document.getElementById('jrn-edit-comment').value;
         const res = await window.GrafikaApi.saveTeacherJournalCell({
           student_id: state.editingCell.studentId,
           group_id: state.editingCell.groupId,
-          date: chosenDate,
+          date: state.editingCell.date,
           grade: Number(gradeVal),
           topic: topicVal,
           comment: cmtVal
@@ -1822,8 +2323,20 @@ window.GrafikaTeacherPortal = (function () {
     } catch (e) {}
   }
 
+  async function renderGroupsIntoAccount(containerId) {
+    const slot = document.getElementById(containerId);
+    const teacher = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+    if (!slot || !teacher || teacher.role !== 'teacher') return;
+    if (!serverCache.loaded && !serverCache.loading) {
+      await refreshServerTeacherData(teacher);
+    }
+    slot.innerHTML = renderGroupsSection(serverCache.groups, serverCache.students, teacher) + renderModals(serverCache.journalEntries, teacher);
+    bindPortalEvents(slot, teacher, serverCache.groups, serverCache.students, serverCache.submissions, serverCache.journalEntries);
+  }
+
   return {
     renderTeacherPortal: function (skip) { ensureTeacherLiveSync(); return renderTeacherPortal(skip); },
+    renderGroupsIntoAccount,
     setTab,
     openStudentByDirectUrl,
     refreshServerTeacherData

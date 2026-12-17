@@ -8174,3 +8174,264 @@ body {
   font-size: 13px;
   color: var(--text-primary);
 }
+
+/* ==========================================================================
+   TEACHER 3-LEVEL REVIEWS, DRAWING ANNOTATIONS, RUBRIC & GROUP ANALYTICS
+   ========================================================================== */
+.tch-rev-groups-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 14px;
+}
+.tch-rev-group-card {
+  text-align: left;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--surface, var(--bg-panel));
+  border: 1.5px solid var(--border, var(--border-line));
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  color: var(--text-primary);
+}
+.tch-rev-group-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--deep-accent, var(--accent-cyan));
+  box-shadow: var(--shadow);
+}
+.tch-rev-grp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.tch-rev-grp-name {
+  font-size: 16px;
+  font-weight: 800;
+}
+.tch-rev-grp-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tch-rev-grp-metrics > div {
+  background: var(--bg-main, rgba(148, 163, 184, 0.08));
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tch-rev-grp-metrics span {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.tch-rev-grp-metrics strong {
+  font-size: 15px;
+}
+
+.tch-rev-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tch-lesson-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.tch-les-stat-card {
+  background: var(--surface, var(--bg-panel));
+  border: 1px solid var(--border, var(--border-line));
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.tch-les-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.tch-les-stat-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* Interactive Drawing Pin Annotations */
+.tch-annot-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.tch-annot-toolbar .mini-btn.active {
+  background: var(--deep-accent, var(--accent-cyan));
+  color: #090b10;
+  border-color: var(--deep-accent, var(--accent-cyan));
+  font-weight: 700;
+}
+.tch-annot-stage {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--border, var(--border-line));
+  background: #0a0c10;
+}
+.tch-annot-stage.is-editable {
+  cursor: crosshair;
+}
+.tch-annot-img {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+}
+.tch-annot-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+}
+.tch-annot-pin.is-err,
+.tch-annot-dot.is-err {
+  background: #ef4444;
+}
+.tch-annot-pin.is-good,
+.tch-annot-dot.is-good {
+  background: #10b981;
+}
+.tch-annot-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tch-annot-legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  background: var(--surface, var(--bg-panel));
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+.tch-annot-legend-row > span:nth-child(2) {
+  flex: 1;
+}
+.tch-annot-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tch-rubric-form-grid,
+.acc-rubric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.acc-rubric-box {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  border: 1px solid var(--border);
+  background: var(--surface, var(--bg-panel));
+}
+.acc-rubric-box.is-good { border-left: 3px solid #10b981; }
+.acc-rubric-box.is-err  { border-left: 3px solid #ef4444; }
+.acc-rubric-box.is-fix  { border-left: 3px solid #f59e0b; }
+
+/* 2-Level Group Analytics Comparison */
+.tch-anl-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.tch-anl-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tch-anl-group-row {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--surface, var(--bg-panel));
+  border: 1.5px solid var(--border, var(--border-line));
+  cursor: pointer;
+  color: var(--text-primary);
+  transition: border-color 0.2s ease, transform 0.16s ease;
+}
+.tch-anl-group-row:hover {
+  border-color: var(--deep-accent, var(--accent-cyan));
+  transform: translateY(-1px);
+}
+.tch-anl-grp-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tch-anl-grp-title {
+  font-size: 16px;
+  font-weight: 800;
+}
+.tch-anl-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.tch-anl-metric-strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tch-anl-metric-strip span {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.tch-anl-metric-strip strong {
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  .tch-rubric-form-grid,
+  .acc-rubric-grid,
+  .tch-anl-insights-grid,
+  .tch-anl-group-row {
+    grid-template-columns: 1fr !important;
+  }
+  .tch-anl-metric-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}

@@ -54,6 +54,7 @@ window.GrafikaSupabase = (function () {
       textbookBookmarks: [],
       completedLessons: [],
       inProgressLessons: [],
+      startedLessons: {},
       lessonScores: {},
       gradesHistory: [],
       practiceResults: {},
@@ -127,6 +128,8 @@ window.GrafikaSupabase = (function () {
       grade: row.grade !== undefined ? row.grade : null,
       comment: row.teacher_comment || '',
       teacherComment: row.teacher_comment || '',
+      detailedReview: extra.detailedReview || null,
+      annotations: Array.isArray(extra.annotations) ? extra.annotations : [],
       submittedAt: row.submitted_at || '',
       gradedAt: row.graded_at || ''
     });
@@ -373,7 +376,7 @@ window.GrafikaSupabase = (function () {
 
     // 7. Student endpoints
     if (method === 'PUT' && cleanPath === '/api/student/progress') {
-      const safe = ['introVideoSeen','level','points','bonusPoints','currentChapter','readChapters','textbookBookmarks','lastAlbumPage','completedLessons','inProgressLessons','lessonScores','gradesHistory','practiceResults','completedPracticeTasks','completedTests','draftingWorks','dailyQuests','dailyRewardDates','pointsLedger','rewardedKeys','ownedStoreItems','achievements','hintsInventory','topicStats','savedConstructions','language','theme','selectedColorTheme','colorMode'];
+      const safe = ['introVideoSeen','level','points','bonusPoints','currentChapter','readChapters','textbookBookmarks','lastAlbumPage','completedLessons','inProgressLessons','startedLessons','lessonScores','gradesHistory','practiceResults','completedPracticeTasks','completedTests','draftingWorks','dailyQuests','dailyRewardDates','pointsLedger','rewardedKeys','ownedStoreItems','achievements','hintsInventory','topicStats','savedConstructions','language','theme','selectedColorTheme','colorMode'];
       const prog = Object.assign({}, meRow.progress_json || {});
       safe.forEach(k => { if (b[k] !== undefined) prog[k] = b[k]; });
       const patch = { progress_json: prog, last_activity: nowStr };
@@ -713,6 +716,8 @@ window.GrafikaSupabase = (function () {
           gradeLabel,
           status: entry.status === 'needs_revision' ? 'needs_revision' : 'done',
           teacherComment: entry.comment || '',
+          detailedReview: entry.detailedReview || null,
+          annotations: Array.isArray(entry.annotations) ? entry.annotations : [],
           wasRevised: isUpdate,
           updatedNotice: isUpdate ? `Преподаватель ${meRow.full_name} обновил(а) оценку или комментарий` : '',
           gradeHistory: hist
@@ -744,19 +749,28 @@ window.GrafikaSupabase = (function () {
       const subGrM = cleanPath.match(/^\/api\/teacher\/submissions\/([^/]+)\/grade$/);
       if (method === 'POST' && subGrM) {
         const subId = decodeURIComponent(subGrM[1]);
+        // Server strictly fixes grading date/time — client cannot spoof future or past dates
         const todayLocal = getLocalTodayIso();
-        const journalDate = String(b.journalDate || b.date || todayLocal).slice(0, 10);
-        if (b.status !== 'needs_revision' && journalDate < todayLocal) {
-          return { status: 400, ok: false, data: { ok: false, error: 'Задним числом оценку ставить нельзя. Укажите сегодняшнюю или будущую дату.' } };
-        }
-        const subLookup = await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&teacher_id=eq.${encodeURIComponent(meRow.id)}&limit=1`, 'GET');
+        const journalDate = todayLocal;
+        const subLookup = await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&limit=1`, 'GET');
         const subRec = (subLookup.ok && Array.isArray(subLookup.data) && subLookup.data[0]) || null;
         if (!subRec) {
-          return { status: 403, ok: false, data: { ok: false, error: 'Работа не найдена или принадлежит другому преподавателю.' } };
+          return { status: 404, ok: false, data: { ok: false, error: 'Работа не найдена.' } };
+        }
+        const ownedSt = await verifyTeacherOwnsStudent(subRec.student_id);
+        if (!ownedSt && subRec.teacher_id !== meRow.id) {
+          return { status: 403, ok: false, data: { ok: false, error: 'Работа принадлежит другому преподавателю.' } };
         }
         const numGrade = (b.grade !== '' && b.grade !== null && b.grade !== undefined) ? Number(b.grade) : null;
         const commentText = String(b.comment || '').trim();
+        const detailedReview = {
+          goodPoints: String(b.goodPoints || (b.detailedReview && b.detailedReview.goodPoints) || '').trim(),
+          foundErrors: String(b.foundErrors || (b.detailedReview && b.detailedReview.foundErrors) || '').trim(),
+          toFix: String(b.toFix || (b.detailedReview && b.detailedReview.toFix) || '').trim(),
+          comment: commentText
+        };
         const prevPayload = Object.assign({}, subRec.payload_json || {});
+        const annotations = Array.isArray(b.annotations) ? b.annotations : (Array.isArray(prevPayload.annotations) ? prevPayload.annotations : []);
         const sHist = Array.isArray(prevPayload.gradeHistory) ? prevPayload.gradeHistory.slice() : [];
         sHist.unshift({
           date: nowStr,
@@ -769,8 +783,11 @@ window.GrafikaSupabase = (function () {
         prevPayload.gradeHistory = sHist;
         prevPayload.gradedBy = meRow.full_name;
         prevPayload.journalDate = journalDate;
+        prevPayload.detailedReview = detailedReview;
+        prevPayload.annotations = annotations;
 
-        await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}&teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'PATCH', {
+        await sbFetch('grafix_submissions', `id=eq.${encodeURIComponent(subId)}`, 'PATCH', {
+          teacher_id: meRow.id,
           grade: numGrade,
           status: b.status || 'teacher_graded',
           teacher_comment: commentText,
@@ -778,7 +795,7 @@ window.GrafikaSupabase = (function () {
           graded_at: nowStr
         });
 
-        // Automatically write the grade & comment into Electronic Journal under the teacher-specified date
+        // Automatically write the grade & comment into Electronic Journal under server-fixed todayLocal
         if (b.status !== 'needs_revision' && numGrade !== null && !isNaN(numGrade)) {
           const curJ = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}&student_id=eq.${encodeURIComponent(subRec.student_id)}&entry_date=eq.${encodeURIComponent(journalDate)}&limit=1`, 'GET');
           const exJ = (curJ.ok && Array.isArray(curJ.data) && curJ.data[0]) || null;
@@ -803,7 +820,7 @@ window.GrafikaSupabase = (function () {
           }
         }
 
-        // Automatically sync grade, teacher comment & notification into the student's Supabase record
+        // Automatically sync grade, detailed review, drawing annotations & notification into student's Supabase record
         await syncGradeToStudentRecord(subRec.student_id, {
           submissionId: subRec.id,
           topic: prevPayload.topic || subRec.task_title || 'Практическая работа',
@@ -811,10 +828,12 @@ window.GrafikaSupabase = (function () {
           date: journalDate,
           grade: numGrade,
           status: b.status || 'teacher_graded',
-          comment: commentText
+          comment: commentText,
+          detailedReview,
+          annotations
         });
 
-        return { status: 200, ok: true, data: { ok: true, journalDate } };
+        return { status: 200, ok: true, data: { ok: true, journalDate, gradedAt: nowStr } };
       }
       if (method === 'GET' && cleanPath === '/api/teacher/journal') {
         const res = await sbFetch('grafix_journal', `teacher_id=eq.${encodeURIComponent(meRow.id)}`, 'GET');
@@ -823,15 +842,38 @@ window.GrafikaSupabase = (function () {
       }
       if ((method === 'PUT' || method === 'POST') && cleanPath === '/api/teacher/journal/cell') {
         const todayLocal = getLocalTodayIso();
-        const entryDate = String(b.date || '').slice(0, 10);
-        if (!entryDate || entryDate < todayLocal) {
-          return { status: 400, ok: false, data: { ok: false, error: 'Задним числом оценку ставить нельзя. Выберите сегодняшнюю или будущую дату.' } };
+        const requestedDate = String(b.date || todayLocal).slice(0, 10);
+        // 1. Strictly block future dates (grading before task starts)
+        if (requestedDate > todayLocal) {
+          return { status: 400, ok: false, data: { ok: false, error: 'Оценку можно выставить только после начала выполнения соответствующего задания' } };
         }
         const stId = b.student_id || b.studentId;
         const ownedStudent = await verifyTeacherOwnsStudent(stId);
         if (!ownedStudent) {
           return { status: 403, ok: false, data: { ok: false, error: 'Вы можете выставлять оценки только своим студентам.' } };
         }
+        // 2. Verify student actually started or submitted a task (and for past dates, verify work happened on that exact date!)
+        const stProg = (ownedStudent.progress_json && typeof ownedStudent.progress_json === 'object') ? ownedStudent.progress_json : {};
+        const startedMap = (stProg.startedLessons && typeof stProg.startedLessons === 'object') ? stProg.startedLessons : {};
+        const completedArr = Array.isArray(stProg.completedLessons) ? stProg.completedLessons : [];
+        const pracMap = (stProg.practiceResults && typeof stProg.practiceResults === 'object') ? stProg.practiceResults : {};
+        const stSubsRes = await sbFetch('grafix_submissions', `student_id=eq.${encodeURIComponent(stId)}`, 'GET');
+        const stSubs = (stSubsRes.ok && Array.isArray(stSubsRes.data)) ? stSubsRes.data : [];
+
+        const hasAnyStartedOrDone = Object.keys(startedMap).length > 0 || completedArr.length > 0 || Object.keys(pracMap).length > 0 || stSubs.length > 0;
+        if (!hasAnyStartedOrDone) {
+          return { status: 400, ok: false, data: { ok: false, error: 'Оценку можно выставить только после начала выполнения соответствующего задания' } };
+        }
+        if (requestedDate < todayLocal) {
+          const hadSubOnDate = stSubs.some(s => String(s.submitted_at || '').startsWith(requestedDate));
+          const hadLessonOnDate = Object.values(startedMap).some(l => l && (String(l.startedAt || '').startsWith(requestedDate) || String(l.lastInteractionAt || '').startsWith(requestedDate)));
+          const hadPracOnDate = Object.values(pracMap).some(r => r && String(r.updatedAt || '').startsWith(requestedDate));
+          if (!hadSubOnDate && !hadLessonOnDate && !hadPracOnDate) {
+            return { status: 400, ok: false, data: { ok: false, error: 'Нельзя выставлять оценку задним числом: за эту дату студент не выполнял и не отправлял работу.' } };
+          }
+        }
+
+        const entryDate = requestedDate;
         const grpId = b.group_id || b.groupId || ownedStudent.group_id || null;
         const commentText = String(b.comment || '').trim();
         const topicText = String(b.topic || '').trim() || `Оценка в журнале (${entryDate})`;
@@ -859,7 +901,6 @@ window.GrafikaSupabase = (function () {
           });
         }
 
-        // Automatically sync journal grade & teacher comment into the student's Supabase record
         if (newGrade !== null && !isNaN(newGrade)) {
           await syncGradeToStudentRecord(stId, {
             journalKey: `jrn_${meRow.id}_${entryDate}`,
@@ -872,7 +913,7 @@ window.GrafikaSupabase = (function () {
           });
         }
 
-        return { status: 200, ok: true, data: { ok: true } };
+        return { status: 200, ok: true, data: { ok: true, entryDate, gradedAt: nowStr } };
       }
       if (method === 'PUT' && cleanPath === '/api/teacher/profile') {
         const patch = {};

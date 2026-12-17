@@ -994,14 +994,43 @@ window.GrafikaEdu = (function () {
     }
 
     const openChBtn = document.getElementById('edu-open-chapter-btn');
+    function recordLessonInteraction(stageLabel, pctHint) {
+      const u = window.GrafikaAuth ? window.GrafikaAuth.getCurrentUser() : null;
+      if (!u || u.role !== 'student') return;
+      if (!u.startedLessons || typeof u.startedLessons !== 'object') u.startedLessons = {};
+      const nowIso = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      const prev = u.startedLessons[les.id] || {
+        lessonId: les.id,
+        num: les.num,
+        title: les.title,
+        topic: les.topic,
+        startedAt: nowIso,
+        stagesCompleted: [],
+        progressPct: 15
+      };
+      if (stageLabel && !prev.stagesCompleted.includes(stageLabel)) {
+        prev.stagesCompleted.push(stageLabel);
+      }
+      prev.lastInteractionAt = nowIso;
+      prev.progressPct = Math.max(prev.progressPct || 0, pctHint || 25);
+      u.startedLessons[les.id] = prev;
+      if (!Array.isArray(u.inProgressLessons)) u.inProgressLessons = [];
+      if (!u.inProgressLessons.includes(les.id) && !(u.completedLessons || []).includes(les.id)) {
+        u.inProgressLessons.push(les.id);
+      }
+      window.GrafikaAuth.saveCurrentUser(u);
+    }
+
     if (openChBtn && les.chapterId) {
       openChBtn.addEventListener('click', () => {
+        recordLessonInteraction(`Изучение главы ${les.chapterId} учебника`, 30);
         if (window.GrafikaTextbook) window.GrafikaTextbook.openChapter(les.chapterId, 'theory');
         if (window.GrafikaSwitchView) window.GrafikaSwitchView('textbook');
       });
     }
 
     document.getElementById('edu-open-guided-btn').addEventListener('click', () => {
+      recordLessonInteraction('Пошаговое построение (Guided Build)', 45);
       const gIdx = GUIDED_TUTORIALS.findIndex(g => g.id === les.guidedId);
       startGuidedTutorial(gIdx !== -1 ? gIdx : 0);
       if (window.GrafikaSwitchView) window.GrafikaSwitchView('guided');
@@ -1010,6 +1039,7 @@ window.GrafikaEdu = (function () {
     document.getElementById('edu-mark-lesson-done').addEventListener('click', () => {
       const u = window.GrafikaAuth.getCurrentUser();
       if (u && u.role === 'student') {
+        recordLessonInteraction('Урок полностью изучен', 100);
         if (!u.completedLessons.includes(les.id)) {
           u.completedLessons.push(les.id);
           window.GrafikaAuth.saveCurrentUser(u);
@@ -1072,7 +1102,15 @@ window.GrafikaEdu = (function () {
             : `Завершить тест (${answered} / ${totalQ})`;
         }
       };
-      pracForm.addEventListener('change', updateLessonBtn);
+      pracForm.addEventListener('change', () => {
+        updateLessonBtn();
+        let ans = 0;
+        les.practice.questions.forEach((_, qi) => {
+          if (pracForm.querySelector(`input[name="q_${qi}"]:checked`)) ans++;
+        });
+        const totalQ = les.practice.questions.length || 1;
+        recordLessonInteraction(`Выполнение теста (${ans}/${totalQ})`, Math.min(90, Math.round(35 + (ans / totalQ) * 55)));
+      });
       updateLessonBtn();
     }
 
@@ -1299,12 +1337,23 @@ window.GrafikaEdu = (function () {
     set('acc-role-badge', user.role === 'teacher' ? 'ПРЕПОДАВАТЕЛЬ' : 'СТУДЕНТ');
     const accGroupRow = document.getElementById('acc-group-row');
     const accMyGroupCard = document.getElementById('acc-my-group-card');
+    const accTeacherGroupsSlot = document.getElementById('acc-teacher-groups-slot');
+    const accBlockProgress = document.getElementById('acc-block-progress');
     if (user.role === 'teacher') {
       if (accGroupRow) accGroupRow.innerHTML = `Специальность: <strong>${user.subject || user.specialty || 'Инженерная графика'}</strong>`;
       if (accMyGroupCard) accMyGroupCard.style.display = 'none';
+      if (accBlockProgress) accBlockProgress.style.display = 'none';
+      if (accTeacherGroupsSlot) {
+        accTeacherGroupsSlot.style.display = 'block';
+        if (window.GrafikaTeacherPortal && window.GrafikaTeacherPortal.renderGroupsIntoAccount) {
+          window.GrafikaTeacherPortal.renderGroupsIntoAccount('acc-teacher-groups-slot');
+        }
+      }
     } else {
       if (accGroupRow) accGroupRow.innerHTML = `Группа: <strong id="acc-group">${user.group || 'Без группы'}</strong>`;
       if (accMyGroupCard) accMyGroupCard.style.display = '';
+      if (accBlockProgress) accBlockProgress.style.display = '';
+      if (accTeacherGroupsSlot) { accTeacherGroupsSlot.style.display = 'none'; accTeacherGroupsSlot.innerHTML = ''; }
     }
 
     const avatarEl = document.getElementById('acc-avatar-circle');
@@ -1506,6 +1555,8 @@ window.GrafikaEdu = (function () {
         grade: gradeVal,
         numericGrade: (s.grade !== null && s.grade !== undefined) ? Number(s.grade) : null,
         comment: String(s.comment || s.teacherComment || '').trim(),
+        detailedReview: s.detailedReview || (s.payload_json && s.payload_json.detailedReview) || null,
+        annotations: Array.isArray(s.annotations) ? s.annotations : (s.payload_json && Array.isArray(s.payload_json.annotations) ? s.payload_json.annotations : []),
         date: dateStr,
         teacherName: isGraded || isRev ? byTeacher : '',
         statusTxt,
@@ -1591,9 +1642,30 @@ window.GrafikaEdu = (function () {
           const histHtml = (r.history && r.history.length)
             ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-tech);"><strong>История проверок и оценок:</strong>${r.history.map(h => `<div class="mono-muted">${h.prevGrade !== null && h.prevGrade !== undefined ? `${h.prevGrade}% → ` : ''}${h.newGrade !== null && h.newGrade !== undefined ? `${h.newGrade}%` : '—'} • ${escHtml(h.date || '')} • ${escHtml(h.changedBy || '')}${h.comment || h.reason ? ` — ${escHtml(h.comment || h.reason)}` : ''}</div>`).join('')}</div>`
             : '';
+          const pins = Array.isArray(r.annotations) ? r.annotations : [];
           const imgHtml = r.imageUrl
-            ? `<div style="margin:10px 0;"><img src="${escHtml(r.imageUrl)}" alt="Отправленная работа" style="max-width:100%;max-height:260px;border-radius:10px;border:1px solid var(--border);" /></div>`
+            ? `
+              <div class="tch-annot-stage" style="margin:10px 0;max-width:560px;">
+                <img src="${escHtml(r.imageUrl)}" alt="Отправленная работа" class="tch-annot-img" />
+                ${pins.map((p, pi) => `
+                  <span class="tch-annot-pin ${p.type === 'good' ? 'is-good' : 'is-err'}" style="left:${Number(p.x)}%;top:${Number(p.y)}%;" title="${escHtml(p.note || (p.type === 'good' ? 'Выполнено хорошо' : 'Ошибка'))}">${pi + 1}</span>
+                `).join('')}
+              </div>
+              ${pins.length ? `
+                <div class="tch-annot-legend" style="margin-bottom:10px;">
+                  ${pins.map((p, pi) => `<div class="tch-annot-legend-row"><span class="tch-annot-dot ${p.type === 'good' ? 'is-good' : 'is-err'}">${pi + 1}</span><span>${p.type === 'good' ? 'Удачный элемент' : 'Ошибка'}: ${escHtml(p.note || 'Отметка преподавателя')}</span></div>`).join('')}
+                </div>
+              ` : ''}
+            `
             : '';
+          const dr = r.detailedReview || {};
+          const rubricHtml = (dr.goodPoints || dr.foundErrors || dr.toFix) ? `
+            <div class="acc-rubric-grid" style="margin:10px 0;">
+              ${dr.goodPoints ? `<div class="acc-rubric-box is-good"><strong>✓ Что выполнено хорошо</strong><div>${escHtml(dr.goodPoints)}</div></div>` : ''}
+              ${dr.foundErrors ? `<div class="acc-rubric-box is-err"><strong>✕ Обнаруженные ошибки</strong><div>${escHtml(dr.foundErrors)}</div></div>` : ''}
+              ${dr.toFix ? `<div class="acc-rubric-box is-fix"><strong>🔧 Что необходимо исправить</strong><div>${escHtml(dr.toFix)}</div></div>` : ''}
+            </div>
+          ` : '';
           const resubmitHtml = (r.subId && r.rawStatus === 'needs_revision')
             ? `
               <form id="acc-resubmit-form" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
@@ -1608,6 +1680,7 @@ window.GrafikaEdu = (function () {
             <strong>${escHtml(r.title)}</strong> — Оценка: <strong class="accent-cyan">${escHtml(r.grade)}</strong> (${escHtml(r.statusTxt)})<br/>
             ${r.workSummary ? `<div style="margin-top:4px;"><strong>Отправленная работа:</strong> ${escHtml(r.workSummary)}</div>` : ''}
             ${imgHtml}
+            ${rubricHtml}
             ${r.comment ? `<span><strong>Комментарий преподавателя:</strong> ${escHtml(r.comment)}</span><br/>` : '<span class="mono-muted">Комментарий преподавателя пока не добавлен.</span><br/>'}
             <span class="mono-muted">Дата: ${escHtml(r.date)}${r.teacherName ? ` • Проверил(а): ${escHtml(r.teacherName)}` : ''}</span>
             ${histHtml}
