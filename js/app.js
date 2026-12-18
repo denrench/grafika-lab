@@ -1285,21 +1285,49 @@
       }
     });
 
-    // Logout Button (In Guest Mode: opens Login; when authenticated: invalidates server session & locks all protected pages)
-    const logoutBtn = document.getElementById('btn-logout-topbar');
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', () => {
-        if (isGuestMode) {
-          exitGuestMode('auth-panel-login');
-          return;
-        }
-        pendingAuthRedirect = null;
-        window.GrafikaAuth.logout();
-        lockProtectedViews('auth-panel-login');
-        window.history.replaceState(null, '', window.location.pathname + '#auth');
-        showToast('Вы вышли из аккаунта');
-      });
+    // Secure Logout Handler (confirmation + server session revocation + Back/bfcache protection)
+    async function performSecureLogout() {
+      if (typeof window.confirm === 'function' && !window.confirm('Вы действительно хотите выйти из аккаунта?')) {
+        return;
+      }
+      pendingAuthRedirect = null;
+      try {
+        localStorage.setItem('grafix_intro_video_seen', '1');
+        localStorage.setItem('grafix_has_registered', '1');
+      } catch (e) {}
+      await window.GrafikaAuth.logout();
+      lockProtectedViews('auth-panel-login');
+      try {
+        window.history.replaceState({ loggedOut: true }, '', window.location.pathname + '#auth');
+      } catch (e) {}
+      showToast('Вы вышли из аккаунта. Все данные и прогресс сохранены.');
     }
+
+    ['btn-logout-topbar', 'btn-logout-account'].forEach(btnId => {
+      const btn = document.getElementById(btnId);
+      if (btn && !btn.dataset.logoutBound) {
+        btn.dataset.logoutBound = '1';
+        btn.addEventListener('click', () => {
+          performSecureLogout();
+        });
+      }
+    });
+
+    // Guard against browser Back button or bfcache restoring a protected page after logout
+    const enforceAuthOnHistoryReturn = () => {
+      const hasToken = window.GrafikaApi && window.GrafikaApi.getToken();
+      const verified = window.GrafikaAuth && window.GrafikaAuth.isServerVerified && window.GrafikaAuth.isServerVerified();
+      if (!hasToken || !verified) {
+        lockProtectedViews('auth-panel-login');
+        try {
+          window.history.replaceState({ loggedOut: true }, '', window.location.pathname + '#auth');
+        } catch (e) {}
+      }
+    };
+    window.addEventListener('popstate', enforceAuthOnHistoryReturn);
+    window.addEventListener('pageshow', (e) => {
+      if (e && e.persisted) enforceAuthOnHistoryReturn();
+    });
 
     // About & Help buttons on minimalist auth page (clean dedicated info modal)
     const aboutBtn = document.getElementById('auth-about-btn');

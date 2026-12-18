@@ -394,11 +394,13 @@ window.GrafikaAuth = (function () {
     );
   }
 
-  function logout() {
+  async function logout() {
     serverVerifiedSession = false;
     verifiedUserCache = null;
     if (window.GrafikaApi) {
-      window.GrafikaApi.logout().catch(() => {});
+      try {
+        await window.GrafikaApi.logout();
+      } catch (e) {}
       window.GrafikaApi.setToken('');
     }
     localStorage.removeItem(STORAGE_SESSION);
